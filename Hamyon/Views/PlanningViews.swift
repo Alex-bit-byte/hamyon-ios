@@ -260,6 +260,8 @@ struct BudgetForm: View {
     @State private var draft = Budget(name: "", amount: 0)
     @State private var amountText = ""
     @State private var keypadShown = false
+    @FocusState private var nameFocused: Bool
+    @State private var amountFocus = false
     @State private var confirmingDelete = false
     @State private var problem: String?
 
@@ -271,7 +273,8 @@ struct BudgetForm: View {
                 Section {
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Еда и кафе»"))
                         .accessibilityLabel("Название")
-                    AmountInput(title: "Лимит", text: $amountText, tint: Palette.accent, currency: book.baseCurrency, keypadShown: $keypadShown)
+                        .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
+                    AmountInput(title: "Лимит", text: $amountText, tint: Palette.accent, currency: book.baseCurrency, keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                     Picker("Период", selection: $draft.period) {
                         ForEach(BudgetPeriod.allCases) { Text($0.title).tag($0) }
                     }
@@ -535,6 +538,8 @@ struct PlannedForm: View {
     @State private var draft = PlannedPayment(name: "", amount: 0, accountID: UUID(), startDate: .now)
     @State private var amountText = ""
     @State private var keypadShown = false
+    @FocusState private var nameFocused: Bool
+    @State private var amountFocus = false
     @State private var hasEnd = false
     @State private var confirmingDelete = false
     @State private var problem: String?
@@ -552,7 +557,8 @@ struct PlannedForm: View {
                     .labelsHidden()
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Аренда»"))
                         .accessibilityLabel("Название")
-                    AmountInput(title: "Сумма", text: $amountText, tint: draft.type.tint, currency: book.currency(of: draft.accountID), keypadShown: $keypadShown)
+                        .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
+                    AmountInput(title: "Сумма", text: $amountText, tint: draft.type.tint, currency: book.currency(of: draft.accountID), keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                 }
                 .cardRows()
                 Section {

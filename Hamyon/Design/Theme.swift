@@ -189,7 +189,7 @@ struct AmountText: View {
         } else if amount == 0 {
             Text("–").foregroundStyle(.tertiary).accessibilityLabel("ноль")
         } else {
-            Text(amount, format: .number.precision(.fractionLength(0...2)))
+            Text(amount, format: .number.precision(.fractionLength(AppSettings.shared.showDecimals ? 0...2 : 0...0)))
                 .foregroundStyle(tint)
                 .monospacedDigit()
                 .fontWeight(.semibold)
@@ -284,7 +284,7 @@ struct BalancePill: View {
 
     var body: some View {
         let tint = amount < 0 ? Palette.expense : Palette.income
-        Text(amount, format: .number.precision(.fractionLength(0...2)))
+        Text(amount, format: .number.precision(.fractionLength(AppSettings.shared.showDecimals ? 0...2 : 0...0)))
             .font(.body.weight(.bold).monospacedDigit())
             .foregroundStyle(tint)
             .padding(.horizontal, 10)

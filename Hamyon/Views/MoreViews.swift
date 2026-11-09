@@ -2,25 +2,22 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum MoreSection: Hashable {
-    case accounts, categories, labels, templates, currencies, reminders, theme, data
+    case accounts, categories, labels, templates, currencies, reminders, theme, data, general, security, widgets
 }
 
-/// Settings as tiles, like the settings of Finans.
+/// "More": a way to the settings and a few words about the app.
 struct MoreView: View {
-    @Environment(Store.self) private var store
-
     var body: some View {
-        let book = store.book
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
-                tile(.accounts, "Счета", "\(book.accounts.count) · порядок и архив", "wallet.bifold.fill", AppColors.color(0))
-                tile(.categories, "Категории", "\(book.categories.filter { $0.parentID == nil }.count) основных", "square.grid.2x2.fill", AppColors.color(1))
-                tile(.labels, "Метки", book.labels.isEmpty ? "Группы записей" : "\(book.labels.count)", "tag.fill", AppColors.color(3))
-                tile(.templates, "Шаблоны", book.templates.isEmpty ? "Частые записи в одно касание" : "\(book.templates.count)", "doc.on.doc.fill", AppColors.color(6))
-                tile(.currencies, "Валюты", "Основная \(book.baseCurrency) · всего \(book.currencies.count)", "dollarsign.arrow.circlepath", AppColors.color(4))
-                tile(.reminders, "Напоминания", remindersLine, "bell.badge.fill", AppColors.color(5))
-                tile(.theme, "Тема", "\(AppTheme.shared.color.title), \(AppTheme.shared.appearance.title.lowercased())", "paintpalette.fill", AppTheme.shared.color.accent)
-                tile(.data, "Данные", "Копия, CSV, загрузка", "externaldrive.fill", AppColors.color(9))
+                NavigationLink { SettingsView() } label: {
+                    SettingsTile(title: "Настройки", subtitle: "Счета, категории, безопасность, данные", icon: "gearshape.fill", tint: AppColors.color(1))
+                }
+                .buttonStyle(.plain)
+                NavigationLink { AboutView() } label: {
+                    SettingsTile(title: "О приложении", subtitle: "Версия и где хранятся данные", icon: "info.circle.fill", tint: AppColors.color(4))
+                }
+                .buttonStyle(.plain)
             }
             .padding(16)
             .frame(maxWidth: 1000)
@@ -29,29 +26,29 @@ struct MoreView: View {
         .background { AppBackground() }
         .navigationTitle("Ещё")
         .inlineTitle()
-        .navigationDestination(for: MoreSection.self) { section in
-            switch section {
-            case .accounts: AccountsManager()
-            case .categories: CategoriesManager()
-            case .labels: LabelsManager()
-            case .templates: TemplatesManager()
-            case .currencies: CurrenciesManager()
-            case .reminders: RemindersForm()
-            case .theme: ThemeForm().navigationTitle("Тема").inlineTitle()
-            case .data: DataManager()
+    }
+}
+
+struct AboutView: View {
+    private var version: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "1.0") (\(info?["CFBundleVersion"] as? String ?? "1"))"
+    }
+
+    var body: some View {
+        List {
+            Section {
+                AmountLineText(title: "Версия", value: version)
+                AmountLineText(title: "Данные", value: "только на этом устройстве")
+                AmountLineText(title: "Аккаунт и реклама", value: "не нужны")
+            } footer: {
+                Text("Hamyon ведёт учёт личных финансов без банков и подписок. Резервную копию можно сохранить в Настройки → Данные.")
             }
+            .cardRows()
         }
-    }
-
-    private var remindersLine: String {
-        let settings = ReminderSettings.shared
-        let on = [settings.payments, settings.debts, settings.budgets].filter { $0 }.count
-        return on == 0 ? "Выключены" : "Платежи, долги, бюджеты: \(on) из 3"
-    }
-
-    private func tile(_ section: MoreSection, _ title: String, _ subtitle: String, _ icon: String, _ tint: Color) -> some View {
-        NavigationLink(value: section) { SettingsTile(title: title, subtitle: subtitle, icon: icon, tint: tint) }
-            .buttonStyle(.plain)
+        .appListStyle()
+        .navigationTitle("О приложении")
+        .inlineTitle()
     }
 }
 

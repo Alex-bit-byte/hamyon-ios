@@ -4,7 +4,7 @@ import SwiftUI
 struct RecordsView: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
-    @State private var period = Period(mode: .month)
+    @State private var period = Period(mode: AppSettings.shared.recordsPeriod)
     @State private var filter = RecordFilter()
     @State private var search = ""
     @State private var editingFilter = false

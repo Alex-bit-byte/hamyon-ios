@@ -91,6 +91,8 @@ struct AccountForm: View {
     @State private var balanceText = ""
     @State private var balanceNegative = false
     @State private var keypadShown = false
+    @FocusState private var nameFocused: Bool
+    @State private var amountFocus = false
     @State private var confirmingDelete = false
     @State private var problem: String?
 
@@ -102,6 +104,7 @@ struct AccountForm: View {
                 Section {
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Карта Алиф»"))
                         .accessibilityLabel("Название")
+                        .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
                     Picker("Тип", selection: $draft.kind) {
                         ForEach(AccountKind.allCases) { Label($0.title, systemImage: $0.icon).tag($0) }
                     }
@@ -120,7 +123,7 @@ struct AccountForm: View {
                 Section {
                     AmountInput(title: "Начальный баланс", text: $balanceText,
                                 tint: balanceNegative ? Palette.expense : Palette.income, currency: draft.currency,
-                                keypadShown: $keypadShown)
+                                keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                     Toggle("Баланс отрицательный (долг по карте)", isOn: $balanceNegative)
                 } header: {
                     Text("Сколько было на счёте до первой записи")

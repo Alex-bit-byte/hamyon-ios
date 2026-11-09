@@ -116,7 +116,8 @@ enum Money {
     static func format(_ amount: Minor, _ currency: String, sign: Bool = false, masked: Bool? = nil) -> String {
         if masked ?? Privacy.shared.hidden { return "••• \(CurrencyCatalog.symbol(currency))" }
         let value = decimal(amount)
-        let number = value.formatted(.number.precision(.fractionLength(amount % 100 == 0 ? 0 : 2)).locale(Locale(identifier: "ru_RU")))
+        let cents = AppSettings.shared.showDecimals && amount % 100 != 0
+        let number = value.formatted(.number.precision(.fractionLength(cents ? 2 : 0)).locale(Locale(identifier: "ru_RU")))
         let prefix = sign && amount > 0 ? "+" : ""
         return "\(prefix)\(number) \(CurrencyCatalog.symbol(currency))"
     }

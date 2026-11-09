@@ -20,7 +20,7 @@ enum StatisticsPage: String, CaseIterable, Identifiable {
 struct StatisticsView: View {
     @Environment(Store.self) private var store
     @State private var page = StatisticsPage.spending
-    @State private var period = Period(mode: .month)
+    @State private var period = Period(mode: AppSettings.shared.statisticsPeriod)
     /// Empty means the usual set: every account that counts in statistics.
     @State private var accountIDs: Set<UUID> = []
     @State private var showIncome = false

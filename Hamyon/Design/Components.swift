@@ -445,6 +445,8 @@ struct AmountInput: View {
     /// The form opens ready to type the amount: the text cursor here on the Mac, the keypad up on the iPhone
     /// (when the amount is still empty, so editing an existing item keeps the form in view).
     var autofocus = true
+    /// Set to true to move typing here (from the name field above it); it switches itself off.
+    var takeFocus: Binding<Bool>?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -491,6 +493,15 @@ struct AmountInput: View {
         #if os(iOS)
         .onAppear { if autofocus, text.isEmpty { keypadShown?.wrappedValue = true } }
         #endif
+        .onChange(of: takeFocus?.wrappedValue ?? false) { _, go in
+            guard go else { return }
+            #if os(macOS)
+            focused = true
+            #else
+            keypadShown?.wrappedValue = true
+            #endif
+            takeFocus?.wrappedValue = false
+        }
         .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -500,6 +511,18 @@ struct AmountInput: View {
 }
 
 extension View {
+    /// The name field of a form: typed into first, and Return (or Next) moves on to the amount.
+    func firstField(_ focused: FocusState<Bool>.Binding, goToAmount: Binding<Bool>, startsFocused: @autoclosure @escaping () -> Bool = true) -> some View {
+        self.focused(focused)
+            .submitLabel(.next)
+            .onSubmit { focused.wrappedValue = false; goToAmount.wrappedValue = true }
+            .task {
+                // After the panel has risen, or the focus does not stick.
+                try? await Task.sleep(for: .milliseconds(450))
+                if startsFocused() { focused.wrappedValue = true }
+            }
+    }
+
     /// Keeps a text field to an amount: digits and one comma, nothing else.
     func amountOnly(_ text: Binding<String>, decimals: Int = 2) -> some View {
         onChange(of: text.wrappedValue) { _, value in

@@ -37,6 +37,7 @@ struct DashboardView: View {
         .background { AppBackground() }
         .navigationTitle("Главная")
         .inlineTitle()
+        .toolbar { HomeToolbar() }
         .addRecordButton()
         .navigationDestination(for: UUID.self) { AccountDetailView(accountID: $0) }
         .entryPanel(isPresented: $addingAccount, height: 640) {

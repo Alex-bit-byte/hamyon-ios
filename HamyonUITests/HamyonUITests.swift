@@ -44,6 +44,10 @@ final class HamyonUITests: XCTestCase {
 
     /// Types an amount on the app's own keypad.
     private func typeOnKeypad(_ digits: String) {
+        // Forms with a name open on the name; Return moves on to the amount.
+        if !app.buttons["1"].waitForExistence(timeout: 1.5), app.keyboards.count > 0 {
+            app.typeText("\n")
+        }
         for key in digits {
             let button = app.buttons[String(key)]
             XCTAssertTrue(button.waitForExistence(timeout: 3), "клавиша \(key)")
@@ -298,7 +302,7 @@ final class HamyonUITests: XCTestCase {
 
     func testX1_everyTabOpens() {
         launchDemo()
-        for (tabTitle, marker) in [("Записи", "Доходы"), ("Статистика", "Потрачено за период"), ("Планы", "Бюджеты сейчас"), ("Ещё", "Категории"), ("Главная", "Общий баланс")] {
+        for (tabTitle, marker) in [("Записи", "Доходы"), ("Статистика", "Потрачено за период"), ("Планы", "Бюджеты сейчас"), ("Ещё", "О приложении"), ("Главная", "Общий баланс")] {
             tab(tabTitle)
             XCTAssertTrue(text(containing: marker).waitForExistence(timeout: 3) || button(containing: marker).exists, "\(tabTitle): \(marker)")
         }
@@ -310,5 +314,43 @@ final class HamyonUITests: XCTestCase {
         app.buttons["Новая запись"].tap()
         XCTAssertTrue(app.buttons["Стереть"].waitForExistence(timeout: 3), "клавиша стирания подписана")
         XCTAssertTrue(button(containing: "Сумма").exists, "поле суммы подписано")
+    }
+
+    /// Every row of the settings opens its own screen, and Home brings the user back.
+    func testSettingsRowsOpenTheirScreens() {
+        launchDemo()
+        app.buttons["Настройки"].firstMatch.tap()
+        let rows: [(row: String, screen: String)] = [
+            ("Общие", "Копейки в суммах"), ("Тема", "Режим"), ("Счета", "Наличные"), ("Валюты", "Основная"),
+            ("Категории", "Расходы"), ("Метки", "Метки группируют"), ("Шаблоны", "nav:Шаблоны"),
+            ("Уведомления", "Плановые платежи"), ("Безопасность", "Требовать вход при запуске"), ("Данные", "Резервная копия"),
+        ]
+        for (row, screen) in rows {
+            let link = button(containing: row)
+            XCTAssertTrue(link.waitForExistence(timeout: 3), "строка \(row)")
+            link.tap()
+            let marker = screen.hasPrefix("nav:")
+                ? app.navigationBars[String(screen.dropFirst(4))]
+                : app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", screen)).firstMatch
+            XCTAssertTrue(marker.waitForExistence(timeout: 3), "\(row): экран не открылся (нет «\(screen)»)")
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+        // The home widgets open as a panel.
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Виджеты")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["На главной"].waitForExistence(timeout: 3), "виджеты главной")
+    }
+
+    /// The bell on Home and the "More" tab lead to their screens.
+    func testBellAndMoreTabOpen() {
+        launchDemo()
+        app.buttons["Уведомления"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Настроить уведомления"].waitForExistence(timeout: 3) || app.buttons["Настроить уведомления"].waitForExistence(timeout: 3), "экран уведомлений")
+        app.navigationBars.buttons.firstMatch.tap()
+        tab("Ещё")
+        button(containing: "О приложении").tap()
+        XCTAssertTrue(app.staticTexts["Версия"].waitForExistence(timeout: 3), "о приложении")
+        app.navigationBars.buttons.firstMatch.tap()
+        button(containing: "Настройки").tap()
+        XCTAssertTrue(app.navigationBars["Настройки"].waitForExistence(timeout: 3), "настройки из «Ещё»")
     }
 }

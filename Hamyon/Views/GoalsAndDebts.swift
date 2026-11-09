@@ -148,6 +148,8 @@ struct GoalForm: View {
     @State private var savedText = ""
     @State private var hasDate = false
     @State private var keypadShown = false
+    @FocusState private var nameFocused: Bool
+    @State private var amountFocus = false
     @State private var confirmingDelete = false
     @State private var problem: String?
 
@@ -158,7 +160,8 @@ struct GoalForm: View {
                 Section {
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Отпуск»"))
                         .accessibilityLabel("Название")
-                    AmountInput(title: "Нужно накопить", text: $targetText, tint: Palette.savingsButton, currency: currency, keypadShown: $keypadShown)
+                        .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
+                    AmountInput(title: "Нужно накопить", text: $targetText, tint: Palette.savingsButton, currency: currency, keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                     HStack {
                         Text("Уже есть")
                         TextField("", text: $savedText, prompt: Text("0"))
@@ -426,6 +429,8 @@ struct DebtForm: View {
     @State private var amountText = ""
     @State private var hasDue = false
     @State private var keypadShown = false
+    @FocusState private var nameFocused: Bool
+    @State private var amountFocus = false
     @State private var problem: String?
 
     var body: some View {
@@ -440,8 +445,9 @@ struct DebtForm: View {
                     .labelsHidden()
                     .disabled(debt != nil)
                     TextField(draft.direction == .lent ? "Кому" : "У кого", text: $draft.person)
+                        .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.person.isEmpty)
                     AmountInput(title: "Сумма", text: $amountText, tint: draft.direction == .lent ? Palette.loan : Palette.balance,
-                                currency: book.currency(of: draft.accountID), keypadShown: $keypadShown)
+                                currency: book.currency(of: draft.accountID), keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                     Picker(draft.direction == .lent ? "С какого счёта" : "На какой счёт", selection: $draft.accountID) {
                         ForEach(book.sortedAccounts()) { Text($0.name).tag($0.id) }
                     }

@@ -3,6 +3,8 @@ import SwiftUI
 @main struct HamyonApp: App {
     @State private var store = HamyonApp.makeStore()
     @State private var router = Router()
+    @State private var lock = AppLock.shared
+    @Environment(\.scenePhase) private var scenePhase
     /// UI tests and demos start straight on the main screen.
     @State private var showingSplash = !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
 
@@ -29,6 +31,7 @@ import SwiftUI
                 } else {
                     OnboardingView()
                 }
+                if lock.locked { LockScreen(lock: lock) }
                 if showingSplash {
                     SplashView(onReveal: {}, onFinish: { showingSplash = false })
                 }
@@ -37,6 +40,11 @@ import SwiftUI
             // The Mac window toolbar sits above the content, so hide it while the splash is shown.
             .toolbar(showingSplash ? .hidden : .automatic, for: .windowToolbar)
             #endif
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { lock.lockIfNeeded() }
+                if phase == .active { Task { await lock.unlock() } }
+            }
+            .task { await lock.unlock() }
             .environment(store)
             .environment(router)
             .preferredColorScheme(AppTheme.shared.appearance.scheme)
@@ -92,4 +100,24 @@ struct RecordEditorRequest: Identifiable {
 
 enum AppTab: Hashable {
     case home, records, statistics, planning, more
+}
+
+/// Covers the app until the device says it is the owner.
+struct LockScreen: View {
+    let lock: AppLock
+
+    var body: some View {
+        ZStack {
+            AppBackground()
+            VStack(spacing: 18) {
+                Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(Palette.accent)
+                Text("Hamyon закрыт").font(.title2.weight(.semibold))
+                Button("Открыть") { Task { await lock.unlock() } }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Palette.accent)
+                    .controlSize(.large)
+            }
+        }
+        .ignoresSafeArea()
+    }
 }
