@@ -747,6 +747,7 @@ extension DataManager {
         date.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "ru_RU")))
     }
 
+
     fileprivate func resetChoices(_ book: Book) -> [DialogChoice] {
         var choices: [DialogChoice] = []
         if !book.records.isEmpty {
@@ -773,7 +774,7 @@ struct MonthPickerForm: View {
                     ForEach(months, id: \.self) { month in
                         Button { onPick(month); close() } label: {
                             HStack {
-                                Text(DataManager.monthTitle(month).capitalized).foregroundStyle(.primary)
+                                Text(DataManager.monthTitle(month).prefix(1).uppercased() + DataManager.monthTitle(month).dropFirst()).foregroundStyle(.primary)
                                 Spacer()
                                 Text("\(counts[month]?.count ?? 0)").foregroundStyle(.secondary).monospacedDigit()
                             }

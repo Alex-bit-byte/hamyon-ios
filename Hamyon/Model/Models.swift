@@ -346,4 +346,6 @@ struct Book: Codable, Equatable {
     var debts: [Debt] = []
     var widgets: [DashboardWidget] = [.balanceTrend, .lastRecords, .spending, .planned, .budgets]
     var isSetUp = false
+    /// Savings the user sets for a month, by "yyyy-MM". Optional so files saved before it existed still load.
+    var monthlySavings: [String: Minor]?
 }

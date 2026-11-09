@@ -10,7 +10,7 @@ enum StatisticsPage: String, CaseIterable, Identifiable {
         switch self {
         case .balance: "Баланс"
         case .spending: "Расходы"
-        case .flow: "Поток"
+        case .flow: "Обзор"
         case .report: "Отчёт"
         }
     }
@@ -37,11 +37,11 @@ struct StatisticsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                PeriodBar(period: $period)
+                if page != .flow { PeriodBar(period: $period) }
                 switch page {
                 case .balance: balancePage
                 case .spending: spendingPage
-                case .flow: flowPage
+                case .flow: YearOverview(accountIDs: ids)
                 case .report: reportPage
                 }
             }
@@ -162,52 +162,6 @@ struct StatisticsView: View {
                 }
                 .card()
             }
-        }
-    }
-
-    private var flowPage: some View {
-        let points = book.cashFlow(in: period, accounts: ids)
-        let income = book.total(.income, in: period.range, accounts: ids)
-        let expense = book.total(.expense, in: period.range, accounts: ids)
-        let previousNet = book.total(.income, in: period.previous.range, accounts: ids) - book.total(.expense, in: period.previous.range, accounts: ids)
-        let monthly = period.mode == .year || period.mode == .all
-        return VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .firstTextBaseline) {
-                    HeroAmount(caption: "Приход минус уход", amount: income - expense, currency: book.baseCurrency)
-                    if period.mode != .all { ChangeBadge(current: income - expense, previous: previousNet) }
-                }
-                if points.allSatisfy({ $0.income == 0 && $0.expense == 0 }) {
-                    EmptyHint(title: "Нет движения", message: "За период не было доходов и расходов.", icon: "chart.bar")
-                } else {
-                    Chart {
-                        ForEach(points) { point in
-                            BarMark(x: .value("Дата", point.start, unit: monthly ? .month : .day),
-                                    y: .value("Сумма", Money.double(point.income)))
-                                .foregroundStyle(by: .value("Тип", "Доходы"))
-                                .position(by: .value("Тип", "Доходы"))
-                            BarMark(x: .value("Дата", point.start, unit: monthly ? .month : .day),
-                                    y: .value("Сумма", Money.double(point.expense)))
-                                .foregroundStyle(by: .value("Тип", "Расходы"))
-                                .position(by: .value("Тип", "Расходы"))
-                        }
-                    }
-                    .chartForegroundStyleScale(["Доходы": Palette.income, "Расходы": Palette.expense])
-                    .chartYAxis {
-                        AxisMarks { value in
-                            AxisGridLine()
-                            AxisValueLabel { if let number = value.as(Double.self) { Text(Money.compact(Minor(number * 100))) } }
-                        }
-                    }
-                    .frame(height: 240)
-                }
-            }
-            .card()
-            VStack(alignment: .leading, spacing: 10) {
-                FlowLine(title: "Доходы", amount: income, total: max(income, expense), tint: Palette.income, currency: book.baseCurrency)
-                FlowLine(title: "Расходы", amount: expense, total: max(income, expense), tint: Palette.expense, currency: book.baseCurrency)
-            }
-            .card()
         }
     }
 

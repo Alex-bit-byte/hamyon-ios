@@ -589,3 +589,53 @@ extension Book {
         max(0, debt.amount - repaid(debt))
     }
 }
+
+
+// MARK: - Year overview
+
+/// One month of the overview table, in the base currency.
+struct OverviewMonth: Identifiable {
+    var id: Date { start }
+    let start: Date
+    let income: Minor
+    /// Money that went out on debts: lent, or paid back.
+    let debts: Minor
+    let expenses: Minor
+    let savings: Minor
+
+    /// What is left of the month after everything above.
+    var rest: Minor { income - debts - expenses - savings }
+    var isEmpty: Bool { income == 0 && debts == 0 && expenses == 0 && savings == 0 }
+}
+
+extension Book {
+    static func monthKey(_ date: Date) -> String {
+        let parts = AppCalendar.current.dateComponents([.year, .month], from: date)
+        return String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
+    }
+
+    func savings(inMonthOf date: Date) -> Minor {
+        monthlySavings?[Book.monthKey(date)] ?? 0
+    }
+
+    /// The twelve months of a year: income, debts, other expenses and the savings set by hand.
+    func overview(year: Int, accounts ids: Set<UUID>? = nil) -> [OverviewMonth] {
+        let calendar = AppCalendar.current
+        return (1...12).compactMap { month -> OverviewMonth? in
+            guard let start = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+                  let interval = calendar.dateInterval(of: .month, for: start) else { return nil }
+            let range = DateRange(start: interval.start, end: interval.end.addingTimeInterval(-1))
+            var income: Minor = 0, debts: Minor = 0, expenses: Minor = 0
+            for record in statRecords(in: range, accounts: ids) {
+                let amount = toBase(record.amount, currency(of: record.accountID))
+                switch (record.type, record.debtID != nil) {
+                case (.income, false): income += amount
+                case (.expense, true): debts += amount
+                case (.expense, false): expenses += amount
+                default: break
+                }
+            }
+            return OverviewMonth(start: interval.start, income: income, debts: debts, expenses: expenses, savings: savings(inMonthOf: start))
+        }
+    }
+}
