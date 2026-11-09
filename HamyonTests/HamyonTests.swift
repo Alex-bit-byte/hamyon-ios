@@ -471,7 +471,7 @@ struct GoalAndDebtTests {
 }
 
 struct StoreTests {
-    @Test func overviewSplitsIncomeDebtsAndExpensesPerMonth() throws {
+    @Test func overviewSplitsIncomeDebtsAndExpensesPerMonth() {
         var (book, cash, _, food, _) = sample()
         let debt = UUID()
         book.records = [
@@ -481,19 +481,11 @@ struct StoreTests {
             Record(type: .income, amount: 50_00, accountID: cash, date: date("2026-11-05"), debtID: debt),
         ]
         let store = Store(fileURL: nil, book: book)
-        store.setSavings(200_00, inMonthOf: date("2026-11-15"))
         let november = store.book.overview(year: 2026)[10]
         #expect(november.income == 1000_00)
         #expect(november.expenses == 100_00)
         #expect(november.debts == 300_00)
-        #expect(november.savings == 200_00)
-        #expect(november.rest == 400_00)
-        store.setSavings(0, inMonthOf: date("2026-11-15"))
-        #expect(store.book.monthlySavings == nil)
-        // A file saved before savings existed still opens.
-        let old = try JSONSerialization.jsonObject(with: Store.encode(store.book)) as! [String: Any]
-        #expect(old["monthlySavings"] == nil)
-        _ = try Store.decode(Store.encode(store.book))
+        #expect(november.rest == 600_00)
     }
 
     @Test func erasingAMonthKeepsOtherMonthsAndAccounts() {

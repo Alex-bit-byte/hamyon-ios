@@ -88,14 +88,6 @@ final class Store {
         update { $0 = restored }
     }
 
-    func setSavings(_ amount: Minor, inMonthOf date: Date) {
-        update { book in
-            var all = book.monthlySavings ?? [:]
-            all[Book.monthKey(date)] = amount > 0 ? amount : nil
-            book.monthlySavings = all.isEmpty ? nil : all
-        }
-    }
-
     /// Wipes everything; the app goes back to its first-run setup.
     func eraseAll() {
         update { $0 = Book() }

@@ -601,24 +601,13 @@ struct OverviewMonth: Identifiable {
     /// Money that went out on debts: lent, or paid back.
     let debts: Minor
     let expenses: Minor
-    let savings: Minor
 
-    /// What is left of the month after everything above.
-    var rest: Minor { income - debts - expenses - savings }
-    var isEmpty: Bool { income == 0 && debts == 0 && expenses == 0 && savings == 0 }
+    /// What is left of the month after debts and expenses.
+    var rest: Minor { income - debts - expenses }
 }
 
 extension Book {
-    static func monthKey(_ date: Date) -> String {
-        let parts = AppCalendar.current.dateComponents([.year, .month], from: date)
-        return String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
-    }
-
-    func savings(inMonthOf date: Date) -> Minor {
-        monthlySavings?[Book.monthKey(date)] ?? 0
-    }
-
-    /// The twelve months of a year: income, debts, other expenses and the savings set by hand.
+    /// The twelve months of a year: income, debts and other expenses.
     func overview(year: Int, accounts ids: Set<UUID>? = nil) -> [OverviewMonth] {
         let calendar = AppCalendar.current
         return (1...12).compactMap { month -> OverviewMonth? in
@@ -635,7 +624,7 @@ extension Book {
                 default: break
                 }
             }
-            return OverviewMonth(start: interval.start, income: income, debts: debts, expenses: expenses, savings: savings(inMonthOf: start))
+            return OverviewMonth(start: interval.start, income: income, debts: debts, expenses: expenses)
         }
     }
 }
