@@ -1,0 +1,161 @@
+import Foundation
+import Observation
+import UserNotifications
+
+/// Which reminders the user wants, kept on the device.
+@Observable
+final class ReminderSettings {
+    static let shared = ReminderSettings()
+
+    var payments: Bool { didSet { UserDefaults.standard.set(payments, forKey: "HamyonRemindPayments") } }
+    var debts: Bool { didSet { UserDefaults.standard.set(debts, forKey: "HamyonRemindDebts") } }
+    var budgets: Bool { didSet { UserDefaults.standard.set(budgets, forKey: "HamyonRemindBudgets") } }
+
+    private init() {
+        let defaults = UserDefaults.standard
+        payments = defaults.object(forKey: "HamyonRemindPayments") as? Bool ?? true
+        debts = defaults.object(forKey: "HamyonRemindDebts") as? Bool ?? true
+        budgets = defaults.object(forKey: "HamyonRemindBudgets") as? Bool ?? true
+    }
+}
+
+/// One notification to show at a time.
+struct Notice: Equatable {
+    let id: String
+    let date: Date
+    let title: String
+    let body: String
+}
+
+enum Reminders {
+    /// The system keeps at most 64 pending notifications per app; leave room for the immediate ones.
+    static let limit = 60
+
+    /// Reminders for planned payments (the day before at 10:00 and on the day at 9:00) and debt due dates,
+    /// for the next 60 days, earliest first.
+    static func notices(for book: Book, payments: Bool = true, debts: Bool = true, now: Date = .now) -> [Notice] {
+        let calendar = AppCalendar.current
+        let horizon = DateRange(start: now, end: calendar.date(byAdding: .day, value: 60, to: now) ?? now)
+        var result: [Notice] = []
+
+        func at(_ day: Date, hour: Int, dayOffset: Int) -> Date? {
+            guard let shifted = calendar.date(byAdding: .day, value: dayOffset, to: day.startOfDay) else { return nil }
+            return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: shifted)
+        }
+
+        if payments {
+            for payment in book.planned where payment.remind {
+                let wide = DateRange(start: now.startOfDay, end: horizon.end)
+                for date in book.occurrences(of: payment, in: wide).prefix(3) {
+                    let amount = Money.format(payment.amount, book.currency(of: payment.accountID))
+                    let action = payment.autoConfirm ? "запишется сам" : "подтвердите в «Планах»"
+                    if let before = at(date, hour: 10, dayOffset: -1), horizon.contains(before) {
+                        result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).before", date: before,
+                                             title: "Завтра: \(payment.name)", body: "\(amount), \(action)."))
+                    }
+                    if let onDay = at(date, hour: 9, dayOffset: 0), horizon.contains(onDay) {
+                        result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).day", date: onDay,
+                                             title: "Сегодня: \(payment.name)", body: "\(amount), \(action)."))
+                    }
+                }
+            }
+        }
+
+        if debts {
+            for debt in book.debts where debt.state == .active {
+                guard let due = debt.dueDate else { continue }
+                let left = Money.format(book.remaining(debt), book.currency(of: debt.accountID))
+                let who = debt.direction == .lent ? "\(debt.person) должен вернуть \(left)" : "Вернуть \(debt.person): \(left)"
+                if let before = at(due, hour: 10, dayOffset: -1), horizon.contains(before) {
+                    result.append(Notice(id: "debt.\(debt.id).before", date: before, title: "Завтра срок долга", body: who))
+                }
+                if let onDay = at(due, hour: 9, dayOffset: 0), horizon.contains(onDay) {
+                    result.append(Notice(id: "debt.\(debt.id).day", date: onDay, title: "Сегодня срок долга", body: who))
+                }
+            }
+        }
+
+        return Array(result.sorted { $0.date < $1.date }.prefix(limit))
+    }
+
+    /// Budgets that a change pushed over their warning share or over the limit: one line each.
+    static func budgetAlerts(before: Book, after: Book, now: Date = .now) -> [Notice] {
+        after.budgets.compactMap { budget in
+            guard let old = before.budgets.first(where: { $0.id == budget.id }) else { return nil }
+            let was = before.status(of: old, at: now)
+            let is_ = after.status(of: budget, at: now)
+            guard is_.range.contains(now) else { return nil }
+            let warn = Double(budget.alertPercent) / 100
+            let currency = after.baseCurrency
+            if was.progress <= 1, is_.progress > 1 {
+                return Notice(id: "budget.\(budget.id).over", date: now, title: "Бюджет «\(budget.name)» превышен",
+                              body: "Потрачено \(Money.format(is_.spent, currency)) из \(Money.format(is_.limit, currency)).")
+            }
+            if was.progress < warn, is_.progress >= warn, is_.progress <= 1 {
+                return Notice(id: "budget.\(budget.id).warn", date: now, title: "Бюджет «\(budget.name)»: \(Int((is_.progress * 100).rounded())) %",
+                              body: "Осталось \(Money.format(is_.remaining, currency)).")
+            }
+            return nil
+        }
+    }
+}
+
+/// Puts the reminders into the system's notification queue.
+final class Notifier {
+    static let shared = Notifier()
+    private let center = UNUserNotificationCenter.current()
+    private var pending: Task<Void, Never>?
+
+    /// Called after every change of the book (and at launch, with `before` nil).
+    func bookChanged(before: Book?, after: Book) {
+        let settings = ReminderSettings.shared
+        if let before, settings.budgets {
+            let alerts = Reminders.budgetAlerts(before: before, after: after)
+            if !alerts.isEmpty { Task { await self.deliver(alerts, now: true) } }
+        }
+        // Many edits in a row reschedule once.
+        pending?.cancel()
+        pending = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            await self.reschedule(after)
+        }
+    }
+
+    func reschedule(_ book: Book) async {
+        let settings = ReminderSettings.shared
+        let notices = Reminders.notices(for: book, payments: settings.payments, debts: settings.debts)
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("hamyon.") }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        await deliver(notices, now: false)
+    }
+
+    /// Asks once; later calls return the stored answer.
+    func authorized() async -> Bool {
+        let status = await center.notificationSettings().authorizationStatus
+        switch status {
+        case .authorized, .provisional, .ephemeral: return true
+        case .denied: return false
+        default: return (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        }
+    }
+
+    private func deliver(_ notices: [Notice], now: Bool) async {
+        guard !notices.isEmpty, await authorized() else { return }
+        let calendar = AppCalendar.current
+        for notice in notices {
+            let content = UNMutableNotificationContent()
+            content.title = notice.title
+            content.body = notice.body
+            content.sound = .default
+            let trigger: UNNotificationTrigger
+            if now {
+                trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+            } else {
+                let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: notice.date)
+                trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+            }
+            try? await center.add(UNNotificationRequest(identifier: "hamyon." + notice.id, content: content, trigger: trigger))
+        }
+    }
+}

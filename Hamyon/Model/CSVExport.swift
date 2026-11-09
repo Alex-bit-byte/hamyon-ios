@@ -1,0 +1,36 @@
+import Foundation
+
+enum CSVExport {
+    /// One line per record, oldest first, separated by semicolons (what Excel expects with a Russian locale).
+    static func records(_ book: Book) -> String {
+        let header = ["Дата", "Тип", "Сумма", "Валюта", "Счёт", "На счёт", "Категория", "Подкатегория", "Получатель", "Заметка", "Метки", "Способ оплаты"]
+        var lines = [header.joined(separator: ";")]
+        let dateStyle = Date.ISO8601FormatStyle(timeZone: .current).year().month().day().time(includingFractionalSeconds: false)
+        for record in book.records.sorted(by: { $0.date < $1.date }) {
+            let category = book.category(record.categoryID)
+            let parent = category?.parentID.flatMap { book.category($0) }
+            let signed = record.type == .expense ? -record.amount : record.amount
+            let fields = [
+                record.date.formatted(dateStyle),
+                record.type.title,
+                Money.editable(signed).isEmpty ? "0" : Money.editable(signed),
+                book.currency(of: record.accountID),
+                book.account(record.accountID)?.name ?? "",
+                book.account(record.toAccountID)?.name ?? "",
+                parent?.name ?? category?.name ?? "",
+                parent == nil ? "" : (category?.name ?? ""),
+                record.payee,
+                record.note,
+                record.labelIDs.compactMap { book.label($0)?.name }.joined(separator: ", "),
+                record.paymentType.title,
+            ]
+            lines.append(fields.map(escape).joined(separator: ";"))
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    static func escape(_ field: String) -> String {
+        guard field.contains(where: { $0 == ";" || $0 == "\"" || $0 == "\n" || $0 == "," }) else { return field }
+        return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+}

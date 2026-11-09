@@ -1,0 +1,77 @@
+feature,area,priority,original,clone,notes
+First launch: pick base currency and create a cash account,onboarding,must,yes,yes,S01
+Accounts list as tiles with balances,accounts,must,yes,yes,S02
+Create and edit account (name type currency initial balance color),accounts,must,yes,yes,S04
+Exclude account from statistics,accounts,should,yes,yes,S04
+Archive account,accounts,should,yes,yes,S04
+Delete account with its records,accounts,must,yes,yes,S04
+Account detail with balance and records,accounts,must,yes,yes,S03
+Total balance in base currency,dashboard,must,yes,yes,S02
+Add expense record,records,must,yes,yes,F01
+Add income record,records,must,yes,yes,F01
+Transfer between accounts,records,must,yes,yes,F02
+Transfer between currencies with two amounts,records,should,yes,yes,F02
+Record date and time,records,must,yes,yes,S06
+Record note and payee,records,must,yes,yes,S06
+Record labels (up to 5),records,should,yes,yes,S06
+Record payment type,records,could,yes,yes,S06
+Record status (cleared uncleared reconciled),records,could,yes,yes,S06
+Edit and delete record,records,must,yes,yes,S07
+Duplicate (clone) record,records,should,yes,yes,S07
+Records list grouped by day with day totals,records,must,yes,yes,S05
+Period navigator (week month year all custom),records,must,yes,yes,S05; week month year all and a custom range
+Filter records by account category label type,records,should,yes,yes,F09
+Search records by note and payee,records,should,yes,yes,F09
+Two-level categories with icon and color,categories,must,yes,yes,S07 S23
+Edit categories and add subcategories,categories,should,yes,yes,S23
+Hide category,categories,could,yes,yes,S23
+Labels management,labels,should,yes,yes,S24
+Record templates,templates,should,yes,yes,S25
+Dashboard: last records widget,dashboard,must,yes,yes,S02
+Dashboard: expense structure widget,dashboard,should,yes,yes,S02
+Dashboard: balance trend widget,dashboard,should,yes,yes,S02
+Dashboard: upcoming planned payments widget,dashboard,should,yes,yes,S02
+Dashboard: budgets widget,dashboard,could,yes,yes,S02
+Customize dashboard widgets (show hide order),dashboard,could,yes,yes,S02
+Statistics: balance trend,statistics,must,yes,yes,S08
+Statistics: spending by category pie,statistics,must,yes,yes,S08
+Statistics: cash flow income vs expense,statistics,must,yes,yes,S08
+Statistics: report table with change vs previous period,statistics,should,yes,yes,S08
+Statistics account selector,statistics,should,yes,yes,S08
+Budgets with week month year and one-time periods,budgets,must,yes,yes,S10 S12
+Budget by categories accounts labels,budgets,should,yes,yes,S12
+Budget spent remaining predicted expected balance,budgets,should,yes,yes,S11
+Budget overspend warning,budgets,should,yes,yes,"S10; colours, text and a local notification when crossing the warning share or the limit"
+Planned payments with recurrence,planned,must,yes,yes,S13 S14
+Confirm or skip a planned payment,planned,must,yes,yes,F05
+Auto-confirm planned payments on launch,planned,should,yes,yes,F05
+Planned payment reminders (local notifications),planned,could,yes,yes,S14; remind flag stored; notifications not scheduled yet; also asked in reviews (App Store CA)
+Goals with target saved date,goals,must,yes,yes,S15 S17
+Add money to goal and progress,goals,must,yes,yes,S16
+Goal pause and reached states,goals,should,yes,yes,S16
+Monthly amount needed for goal,goals,should,yes,yes,S16
+Debts lent and borrowed,debts,must,yes,yes,S18 S20
+Debt repayments and remaining amount,debts,must,yes,yes,S19
+Close and forgive debt,debts,should,yes,yes,S19
+Multiple currencies with manual rates,currencies,should,yes,yes,S22
+Export records to CSV,data,should,yes,yes,S26
+Backup and restore JSON,data,should,yes,yes,S26
+Theme colors and light dark mode (from Finans),settings,must,no,yes,design from Finans
+Shopping lists,shopping,could,yes,no,S27 Android only in original; not built (could)
+Record in a currency other than the account (currency chip in the form),records,should,yes,yes,"S06; currency chip, converted at the manual rate, paid amount kept on the record"
+Statistics: balance forecast to the end of the period,statistics,should,yes,yes,S08 Баланс + home widget; planned payments + 90-day usual net
+"Rolling periods: 12 weeks, 6 months, 1 year",records,could,yes,no,S08 period bar in Wallet
+Budget: free money after planned payments,budgets,should,no,yes,fix; 6 Google Play reviews 2026 ask for it
+Change the base currency without losing data,currencies,should,no,yes,fix; App Store CA + Google Play
+Correct the converted amount for a payment in another currency,records,could,no,yes,fix; Google Play
+Running account balance on each record,accounts,should,no,yes,"fix; App Store AU, US"
+Search records by amount,records,could,no,yes,fix; Google Play
+Hide amounts (privacy) remembered across launches,settings,could,no,yes,fix; Google Play
+Month calendar with daily income and expense,records,could,no,yes,fix; Google Play
+Bank sync,integrations,skip,yes,skip,partner contracts with banks
+Apple Pay transaction import,integrations,skip,yes,skip,Apple Pay notification access
+Cloud sync and web app,sync,skip,yes,skip,needs backend; later
+Group sharing,sync,skip,yes,skip,needs backend
+Investments with live prices,investments,skip,yes,skip,needs licensed price feed
+Automatic categorization (ML) and rules,records,skip,yes,skip,only for bank records in original
+Receipt photos warranty location,records,skip,yes,skip,later

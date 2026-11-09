@@ -1,0 +1,581 @@
+import SwiftUI
+
+/// The colours accounts, categories, labels and goals can take: the same muted tones as the rest of the app.
+enum AppColors {
+    static let all: [Color] = [
+        Color(light: 0x4C8561, dark: 0x8FC5A0), // sage
+        Color(light: 0xB0703C, dark: 0xE2A774), // clay
+        Color(light: 0x5F7FA6, dark: 0x9DB8DA), // slate blue
+        Color(light: 0x8A6BB0, dark: 0xBCA5DD), // lavender
+        Color(light: 0xA9833F, dark: 0xD6B170), // sand
+        Color(light: 0xBA6657, dark: 0xE0897A), // terracotta
+        Color(light: 0x4A9A9A, dark: 0x7CCBC9), // teal
+        Color(light: 0xC06A8C, dark: 0xE49DBB), // rose
+        Color(light: 0x6E8B3D, dark: 0xA9C67A), // olive
+        Color(light: 0x5B7488, dark: 0x9DB3C2), // steel
+        Color(light: 0x8C5A3C, dark: 0xC99878), // walnut
+        Color(light: 0x7A7A86, dark: 0xB4B4BE), // grey
+    ]
+
+    static func color(_ index: Int) -> Color { all[((index % all.count) + all.count) % all.count] }
+}
+
+extension RecordType {
+    var tint: Color {
+        switch self {
+        case .expense: Palette.expense
+        case .income: Palette.income
+        case .transfer: Palette.balance
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .expense: "arrow.up.right"
+        case .income: "arrow.down.left"
+        case .transfer: "arrow.left.arrow.right"
+        }
+    }
+}
+
+/// An SF Symbol on a tinted circle: categories, accounts, goals.
+struct IconBadge: View {
+    let icon: String
+    let tint: Color
+    var size: CGFloat = 36
+    var filled = false
+
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: size * 0.44, weight: .semibold))
+            .foregroundStyle(filled ? .white : tint)
+            .frame(width: size, height: size)
+            .background(filled ? tint : tint.opacity(0.16), in: Circle())
+            .accessibilityHidden(true)
+    }
+}
+
+/// An amount with its currency, coloured by direction: red with a minus for spending, green with a plus for income.
+struct MoneyText: View {
+    let amount: Minor
+    let currency: String
+    var type: RecordType?
+    var font: Font = .body.weight(.semibold)
+
+    var body: some View {
+        Text(text)
+            .font(font.monospacedDigit())
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    private var text: String {
+        switch type {
+        case .expense: "−" + Money.format(amount, currency)
+        case .income: "+" + Money.format(amount, currency)
+        default: Money.format(amount, currency)
+        }
+    }
+
+    private var tint: Color {
+        switch type {
+        case .expense: Palette.expense
+        case .income: Palette.income
+        case .transfer: Palette.balance
+        case nil: amount < 0 ? Palette.expense : .primary
+        }
+    }
+}
+
+/// One record in a list: category icon, title, account and note, amount.
+struct RecordRow: View {
+    let record: Record
+    let book: Book
+    /// Inside an account the transfer direction is shown from that account's side.
+    var accountID: UUID?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            IconBadge(icon: icon, tint: tint, size: 40)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.rowTitle).lineLimit(1)
+                Text(subtitle).font(.rowDetail).foregroundStyle(.secondary).lineLimit(1)
+                if !labels.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(labels) { label in
+                            Text(label.name)
+                                .font(.caption2.weight(.semibold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .foregroundStyle(AppColors.color(label.color))
+                                .background(AppColors.color(label.color).opacity(0.14), in: Capsule())
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 3) {
+                MoneyText(amount: shownAmount, currency: shownCurrency, type: shownType, font: .adaptive(.body.weight(.semibold), mac: .system(size: 17, weight: .semibold)))
+                Text(record.date.formatted(.dateTime.hour().minute())).font(.rowCaption).foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var category: Category? { book.category(record.categoryID) }
+    private var labels: [RecordLabel] { record.labelIDs.compactMap(book.label) }
+
+    private var icon: String {
+        if record.type == .transfer { return "arrow.left.arrow.right" }
+        return category?.icon ?? "questionmark"
+    }
+
+    private var tint: Color {
+        if record.type == .transfer { return Palette.balance }
+        return category.map { AppColors.color($0.color) } ?? .gray
+    }
+
+    private var title: String {
+        if record.type == .transfer {
+            let from = book.account(record.accountID)?.name ?? "?"
+            let to = book.account(record.toAccountID)?.name ?? "?"
+            return "\(from) → \(to)"
+        }
+        return category?.name ?? "Без категории"
+    }
+
+    private var subtitle: String {
+        var parts: [String] = []
+        if record.type != .transfer, let account = book.account(record.accountID) { parts.append(account.name) }
+        if !record.payee.isEmpty { parts.append(record.payee) }
+        if !record.note.isEmpty, record.note != record.payee { parts.append(record.note) }
+        return parts.isEmpty ? record.type.title : parts.joined(separator: " · ")
+    }
+
+    /// Inside one account, a transfer shows as money in or out of it.
+    private var shownType: RecordType {
+        guard record.type == .transfer, let accountID else { return record.type }
+        return record.accountID == accountID ? .expense : .income
+    }
+
+    private var shownAmount: Minor {
+        if record.type == .transfer, let accountID, record.toAccountID == accountID { return record.toAmount ?? record.amount }
+        return record.amount
+    }
+
+    private var shownCurrency: String {
+        if record.type == .transfer, let accountID, record.toAccountID == accountID { return book.currency(of: record.toAccountID) }
+        return book.currency(of: record.accountID)
+    }
+}
+
+/// The period switcher: arrows on the sides, the period in the middle, a menu for week, month, year or everything.
+struct PeriodBar: View {
+    @Binding var period: Period
+    @State private var choosingDates = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            CircleIconButton(icon: "chevron.left", label: "Предыдущий период") { period = period.shifted(by: -1) }
+                .disabled(period.mode == .all)
+                .opacity(period.mode == .all ? 0.3 : 1)
+            Spacer(minLength: 0)
+            Menu {
+                Picker("Период", selection: Binding(get: { period.mode }, set: { period = Period(mode: $0, anchor: .now) })) {
+                    ForEach(PeriodMode.presets) { Text($0.title).tag($0) }
+                }
+                Button("Свой период…") { choosingDates = true }
+                if !period.isCurrent() && period.mode != .all && period.mode != .custom {
+                    Button("Вернуться к текущему") { period = Period(mode: period.mode, anchor: .now) }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(period.title).font(.headline)
+                    Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(Color.cardBackground, in: Capsule())
+                .overlay { Capsule().strokeBorder(Color.cardStroke) }
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .fixedSize()
+            Spacer(minLength: 0)
+            let atNow = period.mode == .all || period.range.end > .now
+            CircleIconButton(icon: "chevron.right", label: "Следующий период") { period = period.shifted(by: 1) }
+                .disabled(atNow)
+                .opacity(atNow ? 0.3 : 1)
+        }
+        .sheet(isPresented: $choosingDates) {
+            CustomPeriodForm(period: $period)
+                .appAppearance()
+                .presentationDetents([.medium, .large])
+        }
+    }
+}
+
+/// Two dates for a period of one's own.
+private struct CustomPeriodForm: View {
+    @Binding var period: Period
+    @Environment(\.dismiss) private var dismiss
+    @State private var start = Date.now
+    @State private var end = Date.now
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker("С", selection: $start, displayedComponents: .date)
+                DatePicker("По", selection: $end, in: start..., displayedComponents: .date)
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
+            .navigationTitle("Свой период")
+            .inlineTitle()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Показать") { period = .custom(from: start, to: end); dismiss() }
+                }
+            }
+            .onAppear {
+                let range = period.range
+                if range != .everything {
+                    start = range.start
+                    end = AppCalendar.current.date(byAdding: .day, value: -1, to: range.end) ?? range.end
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 260)
+        #endif
+    }
+}
+
+/// A thin bar that fills up: the theme colour, sand from the warning share, red over the limit.
+struct ProgressBar: View {
+    let value: Double
+    var warnAt = 0.8
+    var tint: Color?
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.08))
+                Capsule().fill(color).frame(width: max(8, geo.size.width * min(1, max(0, value))))
+            }
+        }
+        .frame(height: 10)
+        .accessibilityValue("\(Int((value * 100).rounded())) процентов")
+    }
+
+    private var color: Color {
+        if let tint, value <= warnAt { return tint }
+        if value > 1 { return Palette.expense }
+        if value >= warnAt { return Palette.loan }
+        return Palette.accent
+    }
+}
+
+/// A form row that opens a picker: icon, title, value. The navigation link around it adds the chevron.
+struct PickerRow: View {
+    let title: String
+    let value: String
+    let icon: String
+    var tint: Color = Palette.accent
+
+    var body: some View {
+        HStack(spacing: 12) {
+            IconBadge(icon: icon, tint: tint, size: 30)
+            Text(title)
+            Spacer()
+            Text(value).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// The headline amount of a screen: a caption over a large number.
+struct HeroAmount: View {
+    let caption: String
+    let amount: Minor
+    let currency: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(caption).font(.adaptive(.subheadline.weight(.semibold), mac: .system(size: 15, weight: .semibold))).foregroundStyle(.secondary)
+            Text(Money.format(amount, currency))
+                .font(.system(size: 34, weight: .bold).monospacedDigit())
+                .foregroundStyle(amount < 0 ? Palette.expense : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A round colour swatch picker.
+struct ColorChoice: View {
+    @Binding var selection: Int
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 6), spacing: 10) {
+            ForEach(AppColors.all.indices, id: \.self) { index in
+                Button { selection = index } label: {
+                    Circle()
+                        .fill(AppColors.color(index))
+                        .frame(width: 34, height: 34)
+                        .overlay {
+                            if selection == index {
+                                Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Цвет \(index + 1)")
+                .accessibilityAddTraits(selection == index ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// A grid of icons to choose from.
+struct IconChoice: View {
+    @Binding var selection: String
+    let tint: Color
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 8)], spacing: 8) {
+            ForEach(DefaultData.icons, id: \.self) { icon in
+                Button { selection = icon } label: {
+                    IconBadge(icon: icon, tint: tint, size: 40, filled: selection == icon)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(icon)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// The text of an empty list: an icon, a line and an optional button.
+struct EmptyHint: View {
+    let title: String
+    let message: String
+    let icon: String
+    var actionTitle: String?
+    var action: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: icon).font(.system(size: 34, weight: .semibold)).foregroundStyle(Palette.accent)
+            Text(title).font(.headline)
+            Text(message).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .buttonStyle(.borderedProminent)
+                    .tint(Palette.accentStrong)
+                    .padding(.top, 4)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+    }
+}
+
+extension Palette {
+    /// For filled buttons with white text: the theme colour darkened enough to read on.
+    static let accentStrong = Color(light: 0x3F6B4B, dark: 0x3F6B4B)
+}
+
+/// The big coloured amount cell of the forms. On the iPhone it is typed on the app's keypad
+/// (`amountKeypad`), so a tap only brings the keypad back; on the Mac it is a text field.
+struct AmountInput: View {
+    let title: String
+    @Binding var text: String
+    let tint: Color
+    var currency: String
+    /// iPhone: whether the keypad is showing and typing into this cell.
+    var keypadShown: Binding<Bool>?
+    /// The form opens ready to type the amount: the text cursor here on the Mac, the keypad up on the iPhone
+    /// (when the amount is still empty, so editing an existing item keeps the form in view).
+    var autofocus = true
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            #if os(iOS)
+            Button { keypadShown?.wrappedValue = true } label: {
+                HStack {
+                    Text(text.isEmpty ? "0" : text)
+                        .foregroundStyle(text.isEmpty ? tint.opacity(0.45) : tint)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 34, weight: .bold).monospacedDigit())
+            // VoiceOver reads "Сумма, 450", not a bare number that sounds like a keypad key.
+            .accessibilityLabel(title)
+            .accessibilityValue(text.isEmpty ? "ноль" : text)
+            .accessibilityHint("Вводится на цифровой панели")
+            #else
+            // No title: a grouped Mac form would show it as a label beside the field.
+            TextField("", text: $text, prompt: Text("0"))
+                .amountOnly($text)
+                .focused($focused)
+                .task {
+                    guard autofocus else { return }
+                    // After the panel has risen, or the focus does not stick.
+                    try? await Task.sleep(for: .milliseconds(350))
+                    focused = true
+                }
+                .labelsHidden()
+                .multilineTextAlignment(.leading)
+                .accessibilityLabel(title)
+                .font(.system(size: 30, weight: .bold).monospacedDigit())
+                .foregroundStyle(tint)
+                .textFieldStyle(.plain)
+            #endif
+            Text(CurrencyCatalog.symbol(currency))
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(tint.opacity(0.8))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        #if os(iOS)
+        .onAppear { if autofocus, text.isEmpty { keypadShown?.wrappedValue = true } }
+        #endif
+        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(tint.opacity(keypadShown?.wrappedValue == true ? 0.9 : 0.45), lineWidth: keypadShown?.wrappedValue == true ? 2 : 1.5)
+        }
+    }
+}
+
+extension View {
+    /// Keeps a text field to an amount: digits and one comma, nothing else.
+    func amountOnly(_ text: Binding<String>, decimals: Int = 2) -> some View {
+        onChange(of: text.wrappedValue) { _, value in
+            let clean = Money.sanitize(value, decimals: decimals)
+            if clean != value { text.wrappedValue = clean }
+        }
+    }
+
+    /// iPhone: the app's number pad under the form while `shown` is on. The Mac types into the field.
+    func amountKeypad(text: Binding<String>, shown: Binding<Bool>, doneTitle: String = "Готово") -> some View {
+        #if os(iOS)
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            if shown.wrappedValue {
+                AmountKeypad(text: text, nextTitle: doneTitle) { shown.wrappedValue = false }
+                    .transition(.move(edge: .bottom))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: shown.wrappedValue)
+        #else
+        self
+        #endif
+    }
+}
+
+extension Font {
+    /// One font on the iPhone, a larger one on the Mac, where Finans also sets its text bigger.
+    static func adaptive(_ phone: Font, mac: Font) -> Font {
+        #if os(macOS)
+        mac
+        #else
+        phone
+        #endif
+    }
+
+    /// Row titles: body on the iPhone, 17 on the Mac.
+    static let rowTitle = adaptive(.body.weight(.medium), mac: .system(size: 17, weight: .medium))
+    /// Second lines of rows.
+    static let rowDetail = adaptive(.footnote, mac: .system(size: 14))
+    /// Small captions in rows and tiles.
+    static let rowCaption = adaptive(.caption, mac: .system(size: 12))
+}
+
+/// The container of every add and edit form. On the iPhone a navigation stack for the bar and pushed pickers;
+/// on the Mac the form sits in the window panel (`entryPanel`) as it is, with the header from `formChrome`,
+/// because a navigation stack there would move its buttons into the window's toolbar.
+struct FormChrome<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        #if os(macOS)
+        content
+        #else
+        NavigationStack { content }
+        #endif
+    }
+}
+
+extension View {
+    /// Title, cancel and confirm of a form: the navigation bar on the iPhone, the panel's own header on the Mac, like Finans.
+    func formChrome<Cancel: View, Confirm: View>(
+        _ title: String,
+        @ViewBuilder cancel: () -> Cancel,
+        @ViewBuilder confirm: () -> Confirm
+    ) -> some View {
+        #if os(macOS)
+        safeAreaInset(edge: .top, spacing: 0) {
+            ZStack {
+                Text(title).font(.headline).lineLimit(1).padding(.horizontal, 130)
+                HStack {
+                    cancel()
+                        .keyboardShortcut(.cancelAction)
+                    Spacer()
+                    confirm()
+                        .buttonStyle(.borderedProminent)
+                        .tint(Palette.accentStrong)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .background(Color.screenBottom)
+        }
+        #else
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { cancel() }
+                ToolbarItem(placement: .confirmationAction) { confirm() }
+            }
+        #endif
+    }
+}
+
+/// A form row that opens a picker: pushed on the iPhone, in a popover beside the row on the Mac (the panel has no navigation).
+struct PickerLink<Destination: View, Label: View>: View {
+    @ViewBuilder let destination: () -> Destination
+    @ViewBuilder let label: () -> Label
+    @State private var showing = false
+
+    var body: some View {
+        #if os(macOS)
+        Button { showing = true } label: {
+            HStack {
+                label()
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $showing, arrowEdge: .trailing) {
+            destination()
+                .frame(width: 460, height: 480)
+                .appAppearance()
+        }
+        #else
+        NavigationLink(destination: destination, label: label)
+        #endif
+    }
+}

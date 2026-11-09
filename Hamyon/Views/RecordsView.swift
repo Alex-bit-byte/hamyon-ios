@@ -1,0 +1,324 @@
+import SwiftUI
+
+/// All records of the period, by day, with search and a filter.
+struct RecordsView: View {
+    @Environment(Store.self) private var store
+    @Environment(Router.self) private var router
+    @State private var period = Period(mode: .month)
+    @State private var filter = RecordFilter()
+    @State private var search = ""
+    @State private var editingFilter = false
+    @State private var deleting: Record?
+    /// The month as a calendar of days instead of one long list.
+    @State private var showingCalendar = false
+    @State private var selectedDay: Date?
+
+    private var book: Book { store.book }
+
+    private var records: [Record] {
+        var current = filter
+        current.range = period.range
+        current.text = search
+        return book.records(matching: current)
+    }
+
+    var body: some View {
+        let records = records
+        let allDays = book.groupedByDay(records)
+        let days = showingCalendar && selectedDay != nil ? allDays.filter { $0.day == selectedDay } : allDays
+        List {
+            #if os(macOS)
+            // The system search field leaves a gap on the first layout, so the Mac gets its own, in the list.
+            Section {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Заметка, получатель, категория или сумма", text: $search)
+                        .textFieldStyle(.plain)
+                    if !search.isEmpty {
+                        Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Очистить поиск")
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color.cardBackground, in: Capsule())
+                .overlay { Capsule().strokeBorder(Color.cardStroke) }
+                .frame(maxWidth: 380)
+                .frame(maxWidth: .infinity)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            }
+            #endif
+            Section {
+                PeriodBar(period: $period)
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            }
+            Section {
+                summary(records)
+            }
+            .cardRows()
+            if days.isEmpty {
+                Section {
+                    EmptyHint(
+                        title: book.records.isEmpty ? "Записей пока нет" : "Ничего не найдено",
+                        message: book.records.isEmpty
+                            ? "Каждая трата и каждый доход попадают сюда, по дням."
+                            : "В этом периоде нет записей, подходящих под поиск и фильтр.",
+                        icon: book.records.isEmpty ? "square.and.pencil" : "magnifyingglass",
+                        actionTitle: book.records.isEmpty ? "Новая запись" : nil,
+                        action: book.records.isEmpty ? { router.newRecord() } : nil
+                    )
+                }
+                .cardRows()
+            }
+            if showingCalendar {
+                Section {
+                    MonthCalendar(month: period.anchor, records: records, book: book, selected: $selectedDay)
+                }
+                .cardRows()
+            }
+            ForEach(days, id: \.day) { day in
+                Section {
+                    ForEach(day.records) { record in
+                        Button { router.edit(record) } label: { RecordRow(record: record, book: book) }
+                            .buttonStyle(.plain)
+                            .contextMenu { menu(for: record) }
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) { deleting = record } label: { Label("Удалить", systemImage: "trash") }
+                                Button { store.duplicate(record: record.id) } label: { Label("Копия", systemImage: "plus.square.on.square") }
+                                    .tint(Palette.balance)
+                            }
+                    }
+                } header: {
+                    HStack {
+                        Text(day.day.dayTitle)
+                        Spacer()
+                        let net = book.net(day.records)
+                        if net != 0 { Text(Money.format(net, book.baseCurrency, sign: true)).monospacedDigit() }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                }
+                .cardRows()
+            }
+        }
+        .appListStyle()
+        #if os(iOS)
+        .searchable(text: $search, prompt: "Заметка, получатель, категория или сумма")
+        #endif
+        .navigationTitle("Записи")
+        .inlineTitle()
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Button {
+                    showingCalendar.toggle()
+                    selectedDay = nil
+                    // The calendar shows one month.
+                    if showingCalendar, period.mode != .month { period = Period(mode: .month, anchor: .now) }
+                } label: {
+                    Label(showingCalendar ? "Списком" : "Календарь", systemImage: showingCalendar ? "list.bullet" : "calendar")
+                }
+            }
+            ToolbarItem(placement: .automatic) {
+                Button { editingFilter = true } label: {
+                    Label("Фильтр", systemImage: filter.isNarrowed ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                }
+            }
+        }
+        .addRecordButton()
+        .onChange(of: period) { selectedDay = nil }
+        .entryPanel(isPresented: $editingFilter, height: 680) {
+            FilterForm(filter: $filter).appAppearance()
+        }
+        .appDialog(item: $deleting, title: { _ in "Удалить запись?" }, message: { _ in "Баланс счёта пересчитается." }) { record in
+            [DialogChoice(title: "Удалить", icon: "trash") { store.delete(record: record.id) }]
+        }
+    }
+
+    private func summary(_ records: [Record]) -> some View {
+        let income = records.filter { $0.type == .income }.reduce(Minor(0)) { $0 + book.toBase($1.amount, book.currency(of: $1.accountID)) }
+        let expense = records.filter { $0.type == .expense }.reduce(Minor(0)) { $0 + book.toBase($1.amount, book.currency(of: $1.accountID)) }
+        return HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Доходы").font(.caption).foregroundStyle(.secondary)
+                MoneyText(amount: income, currency: book.baseCurrency, type: .income)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Расходы").font(.caption).foregroundStyle(.secondary)
+                MoneyText(amount: expense, currency: book.baseCurrency, type: .expense)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("Итого").font(.caption).foregroundStyle(.secondary)
+                MoneyText(amount: income - expense, currency: book.baseCurrency)
+            }
+        }
+    }
+
+    @ViewBuilder private func menu(for record: Record) -> some View {
+        Button { router.edit(record) } label: { Label("Изменить", systemImage: "pencil") }
+        Button { store.duplicate(record: record.id) } label: { Label("Создать копию", systemImage: "plus.square.on.square") }
+        Button(role: .destructive) { deleting = record } label: { Label("Удалить", systemImage: "trash") }
+    }
+}
+
+/// Which accounts, categories, labels and types the records list shows.
+struct FilterForm: View {
+    @Binding var filter: RecordFilter
+    @Environment(Store.self) private var store
+    private let close = SheetCloser()
+    @State private var draft = RecordFilter()
+
+    private var book: Book { store.book }
+
+    var body: some View {
+        FormChrome {
+            Form {
+                Section("Тип") {
+                    ForEach(RecordType.allCases) { type in
+                        toggleRow(type.title, icon: type.icon, tint: type.tint, on: draft.types.contains(type)) {
+                            draft.types.formSymmetricDifference([type])
+                        }
+                    }
+                }
+                .cardRows()
+                Section("Счета") {
+                    ForEach(book.sortedAccounts(includeArchived: true)) { account in
+                        toggleRow(account.name, icon: account.kind.icon, tint: AppColors.color(account.color), on: draft.accountIDs.contains(account.id)) {
+                            draft.accountIDs.formSymmetricDifference([account.id])
+                        }
+                    }
+                }
+                .cardRows()
+                Section("Категории") {
+                    ForEach(book.topCategories(.expense) + book.topCategories(.income)) { category in
+                        toggleRow(category.name, icon: category.icon, tint: AppColors.color(category.color), on: draft.categoryIDs.contains(category.id)) {
+                            draft.categoryIDs.formSymmetricDifference([category.id])
+                        }
+                    }
+                }
+                .cardRows()
+                if !book.labels.isEmpty {
+                    Section("Метки") {
+                        ForEach(book.labels) { label in
+                            toggleRow(label.name, icon: "tag.fill", tint: AppColors.color(label.color), on: draft.labelIDs.contains(label.id)) {
+                                draft.labelIDs.formSymmetricDifference([label.id])
+                            }
+                        }
+                    }
+                    .cardRows()
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
+            .formChrome("Фильтр") {
+                Button("Сбросить") { filter = RecordFilter(); close() }
+            } confirm: {
+                Button("Показать") { filter = draft; close() }
+            }
+            .onAppear { draft = filter }
+        }
+    }
+
+    private func toggleRow(_ title: String, icon: String, tint: Color, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                IconBadge(icon: icon, tint: tint, size: 28)
+                Text(title).foregroundStyle(.primary)
+                Spacer()
+                Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(on ? Palette.accent : Color.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// One month as a grid of days, Monday first: what came in and went out each day. A tap shows that day's records.
+struct MonthCalendar: View {
+    let month: Date
+    let records: [Record]
+    let book: Book
+    @Binding var selected: Date?
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+    private let weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+
+    var body: some View {
+        let calendar = AppCalendar.current
+        let range = Period(mode: .month, anchor: month).range
+        let firstWeekday = (calendar.component(.weekday, from: range.start) + 5) % 7 // Monday is 0
+        let dayCount = range.days
+        let totals = dailyTotals()
+        VStack(spacing: 6) {
+            LazyVGrid(columns: columns, spacing: 4) {
+                ForEach(weekdays, id: \.self) { Text($0).font(.caption2.weight(.semibold)).foregroundStyle(.secondary) }
+                // Blanks get negative ids, so they never clash with the days in the same grid.
+                ForEach(-firstWeekday..<0, id: \.self) { _ in Color.clear.frame(height: 52) }
+                ForEach(0..<dayCount, id: \.self) { offset in
+                    let day = calendar.date(byAdding: .day, value: offset, to: range.start) ?? range.start
+                    cell(day: day, number: offset + 1, totals: totals[day] ?? (0, 0))
+                }
+            }
+            if selected != nil {
+                Button("Показать весь месяц") { selected = nil }
+                    .font(.footnote.weight(.semibold))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Palette.accent)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// Income and expense per day in the base currency; transfers left out.
+    private func dailyTotals() -> [Date: (income: Minor, expense: Minor)] {
+        var result: [Date: (income: Minor, expense: Minor)] = [:]
+        for record in records where record.type != .transfer {
+            let value = book.toBase(record.amount, book.currency(of: record.accountID))
+            var day = result[record.date.startOfDay] ?? (0, 0)
+            if record.type == .income { day.income += value } else { day.expense += value }
+            result[record.date.startOfDay] = day
+        }
+        return result
+    }
+
+    private func cell(day: Date, number: Int, totals: (income: Minor, expense: Minor)) -> some View {
+        let isSelected = selected == day
+        let isToday = AppCalendar.current.isDateInToday(day)
+        return Button { selected = isSelected ? nil : day } label: {
+            VStack(spacing: 1) {
+                Text("\(number)")
+                    .font(.footnote.weight(isToday ? .bold : .medium))
+                    .foregroundStyle(isToday ? Palette.accent : .primary)
+                Text(totals.income > 0 ? "+" + Money.compact(totals.income) : " ")
+                    .font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.income)
+                Text(totals.expense > 0 ? "−" + Money.compact(totals.expense) : " ")
+                    .font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.expense)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(isSelected ? Palette.accent.opacity(0.2) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                if isToday { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Palette.accent.opacity(0.6)) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibility(day: day, totals: totals))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func accessibility(day: Date, totals: (income: Minor, expense: Minor)) -> String {
+        var parts = [day.dayTitle]
+        if totals.income > 0 { parts.append("пришло \(Money.format(totals.income, book.baseCurrency))") }
+        if totals.expense > 0 { parts.append("ушло \(Money.format(totals.expense, book.baseCurrency))") }
+        return parts.joined(separator: ", ")
+    }
+}

@@ -1,0 +1,711 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+enum MoreSection: Hashable {
+    case accounts, categories, labels, templates, currencies, theme, data
+}
+
+/// Settings as tiles, like the settings of Finans.
+struct MoreView: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let book = store.book
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+                tile(.accounts, "Счета", "\(book.accounts.count) · порядок и архив", "wallet.bifold.fill", AppColors.color(0))
+                tile(.categories, "Категории", "\(book.categories.filter { $0.parentID == nil }.count) основных", "square.grid.2x2.fill", AppColors.color(1))
+                tile(.labels, "Метки", book.labels.isEmpty ? "Группы записей" : "\(book.labels.count)", "tag.fill", AppColors.color(3))
+                tile(.templates, "Шаблоны", book.templates.isEmpty ? "Частые записи в одно касание" : "\(book.templates.count)", "doc.on.doc.fill", AppColors.color(6))
+                tile(.currencies, "Валюты", "Основная \(book.baseCurrency) · всего \(book.currencies.count)", "dollarsign.arrow.circlepath", AppColors.color(4))
+                tile(.theme, "Тема", "\(AppTheme.shared.color.title), \(AppTheme.shared.appearance.title.lowercased())", "paintpalette.fill", AppTheme.shared.color.accent)
+                tile(.data, "Данные", "Копия, CSV, загрузка", "externaldrive.fill", AppColors.color(9))
+            }
+            .padding(16)
+            .frame(maxWidth: 1000)
+            .frame(maxWidth: .infinity)
+        }
+        .background { AppBackground() }
+        .navigationTitle("Ещё")
+        .inlineTitle()
+        .navigationDestination(for: MoreSection.self) { section in
+            switch section {
+            case .accounts: AccountsManager()
+            case .categories: CategoriesManager()
+            case .labels: LabelsManager()
+            case .templates: TemplatesManager()
+            case .currencies: CurrenciesManager()
+            case .theme: ThemeForm().navigationTitle("Тема").inlineTitle()
+            case .data: DataManager()
+            }
+        }
+    }
+
+    private func tile(_ section: MoreSection, _ title: String, _ subtitle: String, _ icon: String, _ tint: Color) -> some View {
+        NavigationLink(value: section) { SettingsTile(title: title, subtitle: subtitle, icon: icon, tint: tint) }
+            .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Accounts
+
+struct AccountsManager: View {
+    @Environment(Store.self) private var store
+    @State private var editing: AccountEditorRequest?
+
+    var body: some View {
+        let book = store.book
+        let active = book.sortedAccounts()
+        let archived = book.accounts.filter(\.archived)
+        List {
+            Section {
+                ForEach(active) { account in row(account, book: book) }
+                    .onMove { from, to in
+                        var ids = active.map(\.id)
+                        ids.move(fromOffsets: from, toOffset: to)
+                        store.moveAccounts(ids)
+                    }
+            } footer: {
+                Text("Перетащите, чтобы поменять порядок на главной.")
+            }
+            .cardRows()
+            if !archived.isEmpty {
+                Section("Архив") {
+                    ForEach(archived) { account in row(account, book: book) }
+                }
+                .cardRows()
+            }
+        }
+        .appListStyle()
+        .navigationTitle("Счета")
+        .inlineTitle()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { editing = AccountEditorRequest(account: nil) } label: { Label("Новый счёт", systemImage: "plus") }
+            }
+        }
+        .entryPanel(item: $editing, height: 700) { AccountForm(account: $0.account).appAppearance() }
+    }
+
+    private func row(_ account: Account, book: Book) -> some View {
+        Button { editing = AccountEditorRequest(account: account) } label: {
+            HStack(spacing: 12) {
+                IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(account.name).foregroundStyle(.primary)
+                    Text(account.kind.title + (account.excludedFromStats ? " · вне статистики" : ""))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer()
+                MoneyText(amount: book.balance(of: account.id), currency: account.currency)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct AccountEditorRequest: Identifiable {
+    let id = UUID()
+    let account: Account?
+}
+
+// MARK: - Categories
+
+struct CategoriesManager: View {
+    @Environment(Store.self) private var store
+    @State private var kind = CategoryKind.expense
+    @State private var editing: CategoryEditorRequest?
+
+    var body: some View {
+        let book = store.book
+        List {
+            Section {
+                Picker("Вид", selection: $kind) {
+                    ForEach(CategoryKind.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
+            .listRowBackground(Color.clear)
+            ForEach(book.topCategories(kind)) { category in
+                Section {
+                    categoryRow(category, isChild: false)
+                    ForEach(book.children(of: category.id)) { child in categoryRow(child, isChild: true) }
+                    Button { editing = CategoryEditorRequest(category: nil, parent: category, kind: kind) } label: {
+                        Label("Подкатегория", systemImage: "plus").font(.subheadline)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Palette.accent)
+                }
+                .cardRows()
+            }
+        }
+        .appListStyle()
+        .navigationTitle("Категории")
+        .inlineTitle()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { editing = CategoryEditorRequest(category: nil, parent: nil, kind: kind) } label: { Label("Новая категория", systemImage: "plus") }
+            }
+        }
+        .entryPanel(item: $editing, height: 720) { CategoryForm(request: $0).appAppearance() }
+    }
+
+    private func categoryRow(_ category: Category, isChild: Bool) -> some View {
+        Button { editing = CategoryEditorRequest(category: category, parent: nil, kind: category.kind) } label: {
+            HStack(spacing: 12) {
+                IconBadge(icon: category.icon, tint: AppColors.color(category.color), size: isChild ? 30 : 38)
+                Text(category.name)
+                    .font(isChild ? .body : .body.weight(.semibold))
+                    .foregroundStyle(category.hidden ? .secondary : .primary)
+                Spacer()
+                if category.hidden { Image(systemName: "eye.slash").foregroundStyle(.tertiary) }
+            }
+            .padding(.leading, isChild ? 18 : 0)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct CategoryEditorRequest: Identifiable {
+    let id = UUID()
+    let category: Category?
+    let parent: Category?
+    let kind: CategoryKind
+}
+
+struct CategoryForm: View {
+    let request: CategoryEditorRequest
+    @Environment(Store.self) private var store
+    private let close = SheetCloser()
+    @State private var draft = Category(name: "", icon: "square.grid.2x2.fill", color: 0)
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        FormChrome {
+            Form {
+                Section {
+                    HStack(spacing: 12) {
+                        IconBadge(icon: draft.icon, tint: AppColors.color(draft.color), size: 44, filled: true)
+                        TextField("Название", text: $draft.name)
+                    }
+                    if request.category?.parentID == nil, request.parent == nil {
+                        Picker("Вид", selection: $draft.kind) {
+                            ForEach(CategoryKind.allCases) { Text($0.title).tag($0) }
+                        }
+                    }
+                    Toggle("Скрыть из выбора и графиков", isOn: $draft.hidden)
+                }
+                .cardRows()
+                Section("Значок") { IconChoice(selection: $draft.icon, tint: AppColors.color(draft.color)) }.cardRows()
+                Section("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                if let category = request.category {
+                    Section {
+                        Button(role: .destructive) { confirmingDelete = true } label: {
+                            Label("Удалить категорию", systemImage: "trash").foregroundStyle(Palette.expense)
+                        }
+                    }
+                    .cardRows()
+                    .appDialog(isPresented: $confirmingDelete, title: "Удалить «\(category.name)»?",
+                               message: category.parentID == nil
+                                ? "Подкатегории удалятся тоже. Записи останутся без категории."
+                                : "Записи перейдут в родительскую категорию.",
+                               choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(category: category.id); close() }])
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
+            .formChrome(request.category == nil ? (request.parent == nil ? "Новая категория" : "Новая подкатегория") : "Категория") {
+                Button("Отмена") { close() }
+            } confirm: {
+                Button("Сохранить") {
+                        var category = draft
+                        category.name = category.name.trimmingCharacters(in: .whitespaces)
+                        guard !category.name.isEmpty else { return }
+                        store.save(category)
+                        close()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .onAppear {
+                if let category = request.category {
+                    draft = category
+                } else if let parent = request.parent {
+                    draft = Category(name: "", parentID: parent.id, kind: parent.kind, icon: parent.icon, color: parent.color)
+                } else {
+                    draft = Category(name: "", kind: request.kind, icon: "square.grid.2x2.fill", color: store.book.categories.count)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Labels
+
+struct LabelsManager: View {
+    @Environment(Store.self) private var store
+    @State private var editing: RecordLabel?
+    @State private var newName = ""
+
+    var body: some View {
+        let book = store.book
+        List {
+            Section {
+                HStack {
+                    TextField("Новая метка", text: $newName).onSubmit(add)
+                    Button("Добавить", action: add).disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            } footer: {
+                Text("Метки группируют записи поперёк категорий: «Отпуск 2026», «Работа», «Для мамы».")
+            }
+            .cardRows()
+            if !book.labels.isEmpty {
+                Section {
+                    ForEach(book.labels) { label in
+                        Button { editing = label } label: {
+                            HStack {
+                                Circle().fill(AppColors.color(label.color)).frame(width: 14, height: 14)
+                                Text(label.name).foregroundStyle(label.archived ? .secondary : .primary)
+                                Spacer()
+                                Text("\(book.records.filter { $0.labelIDs.contains(label.id) }.count)").foregroundStyle(.secondary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .cardRows()
+            }
+        }
+        .appListStyle()
+        .navigationTitle("Метки")
+        .inlineTitle()
+        .entryPanel(item: $editing, height: 520) { LabelForm(label: $0).appAppearance() }
+    }
+
+    private func add() {
+        let name = newName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        store.save(RecordLabel(name: name, color: store.book.labels.count))
+        newName = ""
+    }
+}
+
+struct LabelForm: View {
+    let label: RecordLabel
+    @Environment(Store.self) private var store
+    private let close = SheetCloser()
+    @State private var draft = RecordLabel(name: "")
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        FormChrome {
+            Form {
+                Section {
+                    TextField("Название", text: $draft.name)
+                    Toggle("В архиве (не предлагать)", isOn: $draft.archived)
+                }
+                .cardRows()
+                Section("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                Section {
+                    Button(role: .destructive) { confirmingDelete = true } label: {
+                        Label("Удалить метку", systemImage: "trash").foregroundStyle(Palette.expense)
+                    }
+                }
+                .cardRows()
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
+            .formChrome("Метка") {
+                Button("Отмена") { close() }
+            } confirm: {
+                Button("Сохранить") { store.save(draft); close() }
+                        .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .appDialog(isPresented: $confirmingDelete, title: "Удалить метку «\(label.name)»?", message: "Она снимется со всех записей.",
+                       choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(label: label.id); close() }])
+            .onAppear { draft = label }
+        }
+    }
+}
+
+// MARK: - Templates
+
+struct TemplatesManager: View {
+    @Environment(Store.self) private var store
+    @Environment(Router.self) private var router
+    @State private var editing: TemplateEditorRequest?
+
+    var body: some View {
+        let book = store.book
+        List {
+            if book.templates.isEmpty {
+                Section {
+                    EmptyHint(title: "Шаблонов нет", message: "Шаблон заполняет запись за вас: кофе каждое утро, проезд, обед. Выбирается в форме новой записи.",
+                              icon: "doc.on.doc", actionTitle: "Создать шаблон") { editing = TemplateEditorRequest(template: nil) }
+                }
+                .cardRows()
+            } else {
+                Section {
+                    ForEach(book.templates) { template in
+                        HStack(spacing: 12) {
+                            let category = book.category(template.categoryID)
+                            IconBadge(icon: category?.icon ?? template.type.icon, tint: category.map { AppColors.color($0.color) } ?? template.type.tint)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(template.name)
+                                Text(category?.name ?? template.type.title).font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if template.amount > 0 {
+                                MoneyText(amount: template.amount, currency: book.currency(of: template.accountID), type: template.type)
+                            }
+                            Menu {
+                                Button { router.newRecord(template: template) } label: { Label("Записать по шаблону", systemImage: "square.and.pencil") }
+                                Button { editing = TemplateEditorRequest(template: template) } label: { Label("Изменить", systemImage: "pencil") }
+                                Button(role: .destructive) { store.delete(template: template.id) } label: { Label("Удалить", systemImage: "trash") }
+                            } label: {
+                                Image(systemName: "ellipsis.circle").font(.title3)
+                            }
+                            .menuStyle(.button)
+                            .buttonStyle(.plain)
+                            .fixedSize()
+                        }
+                    }
+                }
+                .cardRows()
+            }
+        }
+        .appListStyle()
+        .navigationTitle("Шаблоны")
+        .inlineTitle()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { editing = TemplateEditorRequest(template: nil) } label: { Label("Новый шаблон", systemImage: "plus") }
+            }
+        }
+        .entryPanel(item: $editing, height: 720) { TemplateForm(template: $0.template).appAppearance() }
+    }
+}
+
+struct TemplateEditorRequest: Identifiable {
+    let id = UUID()
+    let template: RecordTemplate?
+}
+
+struct TemplateForm: View {
+    let template: RecordTemplate?
+    @Environment(Store.self) private var store
+    private let close = SheetCloser()
+    @State private var draft = RecordTemplate(name: "")
+    @State private var amountText = ""
+    @State private var keypadShown = false
+
+    var body: some View {
+        let book = store.book
+        FormChrome {
+            Form {
+                Section {
+                    TextField("Название шаблона", text: $draft.name)
+                    Picker("Тип", selection: $draft.type) {
+                        ForEach(RecordType.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    AmountInput(title: "Сумма (можно оставить пустой)", text: $amountText, tint: draft.type.tint,
+                                currency: book.currency(of: draft.accountID), keypadShown: $keypadShown)
+                    Picker("Счёт", selection: Binding(get: { draft.accountID }, set: { draft.accountID = $0 })) {
+                        Text("Любой").tag(UUID?.none)
+                        ForEach(book.sortedAccounts()) { Text($0.name).tag(UUID?.some($0.id)) }
+                    }
+                    if draft.type == .transfer {
+                        Picker("На счёт", selection: Binding(get: { draft.toAccountID }, set: { draft.toAccountID = $0 })) {
+                            Text("Выберите").tag(UUID?.none)
+                            ForEach(book.sortedAccounts()) { Text($0.name).tag(UUID?.some($0.id)) }
+                        }
+                    } else {
+                        PickerLink {
+                            CategoryPicker(kind: draft.type == .income ? .income : .expense, selection: $draft.categoryID)
+                        } label: {
+                            let category = book.category(draft.categoryID)
+                            PickerRow(title: "Категория", value: category?.name ?? "Выберите", icon: category?.icon ?? "square.grid.2x2",
+                                      tint: category.map { AppColors.color($0.color) } ?? Palette.accent)
+                        }
+                    }
+                    TextField("Получатель", text: $draft.payee)
+                    TextField("Заметка", text: $draft.note)
+                    Picker("Способ оплаты", selection: $draft.paymentType) {
+                        ForEach(PaymentType.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+                .cardRows()
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
+            .formChrome(template == nil ? "Новый шаблон" : "Шаблон") {
+                Button("Отмена") { close() }
+            } confirm: {
+                Button("Сохранить") {
+                        var saved = draft
+                        saved.name = saved.name.trimmingCharacters(in: .whitespaces)
+                        saved.amount = Money.parse(amountText) ?? 0
+                        store.save(saved)
+                        close()
+                    }
+                    .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .amountKeypad(text: $amountText, shown: $keypadShown)
+            .onAppear {
+                if let template { draft = template; amountText = Money.editable(template.amount) }
+            }
+        }
+    }
+}
+
+// MARK: - Currencies
+
+struct CurrenciesManager: View {
+    @Environment(Store.self) private var store
+    @State private var editing: CurrencyEditorRequest?
+
+    var body: some View {
+        let book = store.book
+        List {
+            Section {
+                HStack {
+                    Text("\(book.baseCurrency) · \(CurrencyCatalog.name(book.baseCurrency))").font(.body.weight(.semibold))
+                    Spacer()
+                    Text("Основная").foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("Общий баланс, статистика и бюджеты считаются в основной валюте.")
+            }
+            .cardRows()
+            let others = book.currencies.filter { $0.code != book.baseCurrency }
+            Section {
+                ForEach(others) { currency in
+                    Button { editing = CurrencyEditorRequest(code: currency.code) } label: {
+                        HStack {
+                            Text("\(currency.code) · \(CurrencyCatalog.name(currency.code))").foregroundStyle(.primary)
+                            Spacer()
+                            Text("1 = \(currency.rate.formatted(.number.precision(.fractionLength(0...4)).locale(Locale(identifier: "ru_RU")))) \(CurrencyCatalog.symbol(book.baseCurrency))")
+                                .foregroundStyle(.secondary).monospacedDigit()
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                Menu {
+                    ForEach(CurrencyCatalog.all.filter { code in !book.currencies.contains { $0.code == code.code } }) { entry in
+                        Button("\(entry.code) · \(entry.name)") { editing = CurrencyEditorRequest(code: entry.code) }
+                    }
+                } label: {
+                    Label("Добавить валюту", systemImage: "plus")
+                }
+            } header: {
+                Text("Другие валюты")
+            } footer: {
+                Text("Курс вводится вручную: сколько основной валюты стоит одна единица.")
+            }
+            .cardRows()
+        }
+        .appListStyle()
+        .navigationTitle("Валюты")
+        .inlineTitle()
+        .entryPanel(item: $editing, height: 420) { CurrencyForm(code: $0.code).appAppearance() }
+    }
+}
+
+struct CurrencyEditorRequest: Identifiable {
+    let id = UUID()
+    let code: String
+}
+
+struct CurrencyForm: View {
+    let code: String
+    @Environment(Store.self) private var store
+    private let close = SheetCloser()
+    @State private var rateText = ""
+    @State private var problem: String?
+    @FocusState private var rateFocused: Bool
+
+    var body: some View {
+        let book = store.book
+        let used = book.accounts.contains { $0.currency == code }
+        FormChrome {
+            Form {
+                Section {
+                    HStack {
+                        Text("1 \(code) =")
+                        TextField("", text: $rateText, prompt: Text("Курс"))
+                            .amountOnly($rateText, decimals: 6)
+                            .labelsHidden()
+                            .focused($rateFocused)
+                            .task {
+                                try? await Task.sleep(for: .milliseconds(350))
+                                rateFocused = true
+                            }
+                            .multilineTextAlignment(.trailing)
+                            #if os(iOS)
+                            .keyboardType(.decimalPad)
+                            #endif
+                        Text(CurrencyCatalog.symbol(book.baseCurrency))
+                    }
+                    .font(.title3.weight(.semibold))
+                } footer: {
+                    if let problem { Text(problem).foregroundStyle(Palette.expense) }
+                }
+                .cardRows()
+                if book.currencies.contains(where: { $0.code == code }) {
+                    Section {
+                        Button(role: .destructive) { store.delete(currency: code); close() } label: {
+                            Label("Удалить валюту", systemImage: "trash").foregroundStyle(Palette.expense)
+                        }
+                        .disabled(used)
+                    } footer: {
+                        if used { Text("Валюту используют счета, удалить её нельзя.") }
+                    }
+                    .cardRows()
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
+            .formChrome(CurrencyCatalog.name(code)) {
+                Button("Отмена") { close() }
+            } confirm: {
+                Button("Сохранить") {
+                        let normalized = rateText.replacingOccurrences(of: ",", with: ".").filter { !$0.isWhitespace }
+                        guard let rate = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")), rate > 0 else {
+                            problem = "Введите курс больше нуля, например 10,95."
+                            return
+                        }
+                        store.setRate(code, rate: rate)
+                        close()
+                    }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .onAppear {
+                if let rate = book.currencies.first(where: { $0.code == code })?.rate {
+                    rateText = rate.formatted(.number.grouping(.never).precision(.fractionLength(0...6)).locale(Locale(identifier: "ru_RU")))
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Data
+
+struct DataManager: View {
+    @Environment(Store.self) private var store
+    @State private var exportingBackup = false
+    @State private var exportingCSV = false
+    @State private var importing = false
+    @State private var confirmingRestore: Data?
+    @State private var message: String?
+    @State private var backup = BackupDocument(data: Data())
+    @State private var csv = CSVDocument(text: "")
+
+    var body: some View {
+        let book = store.book
+        List {
+            Section {
+                AmountLineText(title: "Записей", value: "\(book.records.count)")
+                AmountLineText(title: "Счетов", value: "\(book.accounts.count)")
+                AmountLineText(title: "Хранятся", value: "только на этом устройстве")
+            }
+            .cardRows()
+            Section {
+                Button {
+                    do {
+                        backup = BackupDocument(data: try store.backupData())
+                        exportingBackup = true
+                    } catch {
+                        message = "Не удалось собрать копию: \(error.localizedDescription)"
+                    }
+                } label: { Label("Сохранить резервную копию…", systemImage: "square.and.arrow.down") }
+                Button { importing = true } label: { Label("Загрузить копию…", systemImage: "square.and.arrow.up") }
+            } header: {
+                Text("Резервная копия")
+            } footer: {
+                Text("Копия — один файл JSON со всеми данными. Через него можно перенести данные между Mac и iPhone.")
+            }
+            .cardRows()
+            Section {
+                Button {
+                    csv = CSVDocument(text: CSVExport.records(book))
+                    exportingCSV = true
+                } label: { Label("Выгрузить записи в CSV…", systemImage: "tablecells") }
+            } footer: {
+                Text("Таблица для Numbers или Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки.")
+            }
+            .cardRows()
+        }
+        .appListStyle()
+        .navigationTitle("Данные")
+        .inlineTitle()
+        .fileExporter(isPresented: $exportingBackup, document: backup, contentType: .json,
+                      defaultFilename: "Hamyon \(Date.now.formatted(.iso8601.year().month().day()))") { result in
+            if case .failure(let error) = result { message = "Не удалось сохранить: \(error.localizedDescription)" }
+        }
+        .fileExporter(isPresented: $exportingCSV, document: csv, contentType: .commaSeparatedText,
+                      defaultFilename: "Hamyon записи \(Date.now.formatted(.iso8601.year().month().day()))") { result in
+            if case .failure(let error) = result { message = "Не удалось сохранить: \(error.localizedDescription)" }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            do {
+                let url = try result.get()
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let data = try Data(contentsOf: url)
+                _ = try Store.decode(data)
+                confirmingRestore = data
+            } catch {
+                message = "Файл не похож на копию Hamyon: \(error.localizedDescription)"
+            }
+        }
+        .appDialog(isPresented: Binding(get: { confirmingRestore != nil }, set: { if !$0 { confirmingRestore = nil } }),
+                   title: "Заменить данные копией?",
+                   message: "Всё, что сейчас в приложении, заменится данными из файла.",
+                   choices: [DialogChoice(title: "Заменить", icon: "arrow.triangle.2.circlepath") {
+                       guard let data = confirmingRestore else { return }
+                       do { try store.restore(from: data); message = "Копия загружена." } catch { message = "Не удалось загрузить: \(error.localizedDescription)" }
+                   }])
+        .alert("Данные", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("Понятно", role: .cancel) {}
+        } message: { Text(message ?? "") }
+    }
+}
+
+struct AmountLineText: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
+        }
+    }
+}
+
+struct CSVDocument: FileDocument {
+    static let readableContentTypes: [UTType] = [.commaSeparatedText]
+    var text: String
+
+    init(text: String) { self.text = text }
+
+    init(configuration: ReadConfiguration) throws {
+        text = String(decoding: configuration.file.regularFileContents ?? Data(), as: UTF8.self)
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        // A byte order mark so Excel opens Cyrillic text correctly.
+        FileWrapper(regularFileWithContents: Data("\u{FEFF}".utf8) + Data(text.utf8))
+    }
+}

@@ -1,0 +1,56 @@
+{
+  "mode": "layout",
+  "original": {
+    "width": 1024,
+    "height": 800
+  },
+  "clone": {
+    "width": 1180,
+    "height": 820
+  },
+  "compared_at": {
+    "width": 480,
+    "height": 334
+  },
+  "height_delta_pct": -10.9,
+  "score": 11.3,
+  "verdict": "different",
+  "regions": [
+    {
+      "x": 0,
+      "y": 0,
+      "w": 938,
+      "h": 512,
+      "cells": 43,
+      "where": "top centre"
+    },
+    {
+      "x": 682,
+      "y": 0,
+      "w": 85,
+      "h": 85,
+      "cells": 1,
+      "where": "top right"
+    },
+    {
+      "x": 0,
+      "y": 682,
+      "w": 85,
+      "h": 85,
+      "cells": 1,
+      "where": "bottom left"
+    },
+    {
+      "x": 938,
+      "y": 682,
+      "w": 85,
+      "h": 85,
+      "cells": 1,
+      "where": "bottom right"
+    }
+  ],
+  "files": {
+    "original": "screens/S09-planning-mac.png",
+    "clone": "clone-screens/S09-planning-mac.png"
+  }
+}

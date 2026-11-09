@@ -1,0 +1,40 @@
+{
+  "mode": "layout",
+  "original": {
+    "width": 1024,
+    "height": 800
+  },
+  "clone": {
+    "width": 1180,
+    "height": 820
+  },
+  "compared_at": {
+    "width": 480,
+    "height": 334
+  },
+  "height_delta_pct": -10.9,
+  "score": 16.4,
+  "verdict": "different",
+  "regions": [
+    {
+      "x": 0,
+      "y": 0,
+      "w": 1024,
+      "h": 768,
+      "cells": 66,
+      "where": "middle centre"
+    },
+    {
+      "x": 426,
+      "y": 0,
+      "w": 341,
+      "h": 256,
+      "cells": 7,
+      "where": "top centre"
+    }
+  ],
+  "files": {
+    "original": "screens/S06-record-form-mac.png",
+    "clone": "clone-screens/S06-record-form-mac.png"
+  }
+}

@@ -1,0 +1,91 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// First launch: pick the main currency; the app then makes a cash account and the starting categories.
+struct OnboardingView: View {
+    @Environment(Store.self) private var store
+    @State private var base = "TJS"
+    @State private var restoring = false
+    @State private var problem: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Image(systemName: "wallet.bifold.fill")
+                        .font(.system(size: 44, weight: .semibold))
+                        .foregroundStyle(Palette.accent)
+                    Text("Hamyon").font(.largeTitle.weight(.bold))
+                    Text("Все счета, траты и планы в одном месте. Данные хранятся только на этом устройстве.")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Основная валюта").headingFont()
+                    Text("В ней считаются общий баланс, статистика и бюджеты. Поменять её потом нельзя, но можно добавить другие валюты.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                        ForEach(CurrencyCatalog.all) { entry in
+                            Button { base = entry.code } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("\(entry.code) · \(entry.symbol)").font(.headline)
+                                    Text(entry.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(12)
+                                .background(base == entry.code ? Palette.accent.opacity(0.18) : Color.cardBackground,
+                                            in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(base == entry.code ? Palette.accent : Color.cardStroke, lineWidth: base == entry.code ? 2 : 1)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(base == entry.code ? .isSelected : [])
+                        }
+                    }
+                }
+                .card()
+            }
+            .padding(24)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 10) {
+                Button { store.setUp(base: base) } label: {
+                    Text("Начать")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(Palette.accentStrong, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.defaultAction)
+                Button("Загрузить резервную копию…") { restoring = true }
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
+        }
+        .background { AppBackground() }
+        .fileImporter(isPresented: $restoring, allowedContentTypes: [.json]) { result in
+            do {
+                let url = try result.get()
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                try store.restore(from: Data(contentsOf: url))
+            } catch {
+                problem = "Не удалось загрузить копию: \(error.localizedDescription)"
+            }
+        }
+        .alert("Копия", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button("Понятно", role: .cancel) {}
+        } message: { Text(problem ?? "") }
+    }
+}
