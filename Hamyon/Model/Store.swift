@@ -281,6 +281,8 @@ extension Store {
         NoticeInbox.shared.dismiss(target: .payment(id))
     }
 
+    func undoLast(planned id: UUID) { update { $0.undoLast(id) } }
+
     func skip(planned id: UUID) {
         update { $0.skip(id) }
         NoticeInbox.shared.dismiss(target: .payment(id))

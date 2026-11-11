@@ -532,6 +532,21 @@ extension Book {
         planned[index].handled += 1
     }
 
+    /// The last occurrence that was recorded or skipped, and the record it made (nil for a skip).
+    func lastHandled(of payment: PlannedPayment) -> (date: Date, record: Record?)? {
+        guard payment.handled > 0, let date = occurrence(payment.handled - 1, of: payment) else { return nil }
+        let record = records.first { $0.plannedPaymentID == payment.id && AppCalendar.current.isDate($0.date, equalTo: date, toGranularity: .minute) }
+        return (date, record)
+    }
+
+    /// Takes back the last "Записать" or "Пропустить": the record goes and the payment is due again.
+    mutating func undoLast(_ paymentID: UUID) {
+        guard let index = planned.firstIndex(where: { $0.id == paymentID }),
+              let last = lastHandled(of: planned[index]) else { return }
+        if let record = last.record { records.removeAll { $0.id == record.id } }
+        planned[index].handled -= 1
+    }
+
     mutating func skip(_ paymentID: UUID) {
         guard let index = planned.firstIndex(where: { $0.id == paymentID }), nextDate(of: planned[index]) != nil else { return }
         planned[index].handled += 1

@@ -721,6 +721,21 @@ struct PlannedForm: View {
                 }
                 .cardRows()
                 if let payment {
+                    if let current = book.planned.first(where: { $0.id == payment.id }), let last = book.lastHandled(of: current) {
+                        Section {
+                            Button {
+                                store.undoLast(planned: payment.id)
+                                draft.handled = store.book.planned.first(where: { $0.id == payment.id })?.handled ?? draft.handled
+                            } label: {
+                                Label("\(last.record == nil ? "Отменить пропуск" : "Отменить запись") за \(last.date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "ru_RU"))))",
+                                      systemImage: "arrow.uturn.backward")
+                            }
+                        } footer: {
+                            Text("Платёж снова будет ждать подтверждения" + (last.record == nil ? "." : ", а запись удалится из списка.")
+                                 + (current.autoConfirm ? " При автозаписи он запишется снова, если срок уже наступил: выключите её выше." : ""))
+                        }
+                        .cardRows()
+                    }
                     Section {
                         Button(role: .destructive) { confirmingDelete = true } label: {
                             Label("Удалить платёж", systemImage: "trash").foregroundStyle(Palette.expense)
