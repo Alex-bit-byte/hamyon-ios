@@ -42,10 +42,18 @@ extension Book {
     }
 
     /// A tap on a category in a multiple choice (budgets). A chosen parent stands for the whole category,
-    /// but its subcategories stay unticked; tapping one of them narrows the choice to that subcategory.
+    /// but its subcategories stay unticked; tapping one of them narrows the choice to that subcategory. Choosing a different category clears the previous one.
     func toggling(_ id: UUID, in selection: [UUID]) -> [UUID] {
         guard let category = category(id) else { return selection }
         var result = selection
+        // Only one category at a time: choosing another one drops the ticks of the previous one.
+        let group = category.parentID ?? id
+        if !result.contains(id) {
+            result.removeAll { other in
+                guard let c = self.category(other) else { return true }
+                return (c.parentID ?? c.id) != group
+            }
+        }
         if result.contains(id) {
             result.removeAll { $0 == id }
         } else if let parentID = category.parentID {

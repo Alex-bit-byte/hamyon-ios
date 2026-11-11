@@ -9,7 +9,7 @@ struct RootView: View {
         @Bindable var router = router
         TabView(selection: Binding(get: { router.tab }, set: { router.select($0) })) {
             Tab("Главная", systemImage: "house", value: AppTab.home) {
-                NavigationStack { DashboardView() }.id(router.resets[.home, default: 0])
+                NavigationStack(path: $router.homePath) { DashboardView() }.id(router.resets[.home, default: 0])
             }
             Tab("Записи", systemImage: "list.bullet.rectangle", value: AppTab.records) {
                 NavigationStack { RecordsView() }.id(router.resets[.records, default: 0])
@@ -37,6 +37,13 @@ struct RootView: View {
             RecordForm(request: request)
                 .appAppearance()
         }
+        .task {
+            // Reminders whose time has come move into the notifications list.
+            while !Task.isCancelled {
+                NoticeInbox.shared.sync(store.book)
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
         .onAppear {
             store.runDuePayments()
             if !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") {
@@ -44,7 +51,7 @@ struct RootView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { store.runDuePayments() }
+            if phase == .active { store.runDuePayments(); NoticeInbox.shared.sync(store.book) }
         }
         .alert("Данные", isPresented: Binding(get: { store.loadProblem != nil }, set: { if !$0 { store.loadProblem = nil } })) {
             Button("Понятно", role: .cancel) {}

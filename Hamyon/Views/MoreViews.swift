@@ -409,6 +409,7 @@ struct TemplateForm: View {
     @State private var draft = RecordTemplate(name: "")
     @State private var amountText = ""
     @State private var keypadShown = false
+    @State private var problem: String?
 
     var body: some View {
         let book = store.book
@@ -455,6 +456,10 @@ struct TemplateForm: View {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Сохранить") {
+                        if draft.type != .transfer, store.book.category(draft.categoryID) == nil {
+                            problem = "Выберите категорию."
+                            return
+                        }
                         var saved = draft
                         saved.name = saved.name.trimmingCharacters(in: .whitespaces)
                         saved.amount = Money.parse(amountText) ?? 0
@@ -464,6 +469,9 @@ struct TemplateForm: View {
                     .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
+            .alert("Проверьте шаблон", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("Понятно", role: .cancel) {}
+            } message: { Text(problem ?? "") }
             .onAppear {
                 if let template { draft = template; amountText = Money.editable(template.amount) }
             }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LoanRef: Hashable { let id: UUID }
 struct DebtRef: Hashable { let id: UUID }
+struct PaymentRef: Hashable { let id: UUID }
 
 enum PlanningSection: Hashable {
     case budgets, planned, goals, debts, loans
@@ -22,20 +23,6 @@ struct PlanningView: View {
                     tile(.goals, title: "Цели", subtitle: goalsLine, icon: "flag.fill", tint: Palette.savingsButton)
                     tile(.debts, title: "Долги", subtitle: debtsLine, icon: "arrow.left.arrow.right", tint: Palette.loan)
                     tile(.loans, title: "Кредиты", subtitle: loansLine, icon: "percent", tint: Palette.expense)
-                }
-                let due = book.duePayments()
-                let dueLoans = book.dueLoans()
-                if !due.isEmpty || !dueLoans.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Label("Ждут подтверждения", systemImage: "bell.badge").headingFont()
-                        ForEach(due) { payment in
-                            DuePaymentRow(payment: payment)
-                        }
-                        ForEach(dueLoans, id: \.loan.id) { item in
-                            DueLoanRow(loan: item.loan, installment: item.installment)
-                        }
-                    }
-                    .card()
                 }
                 if !book.budgets.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {
@@ -70,6 +57,7 @@ struct PlanningView: View {
         .navigationDestination(for: UUID.self) { BudgetDetailView(budgetID: $0) }
         .navigationDestination(for: LoanRef.self) { LoanDetailView(loanID: $0.id) }
         .navigationDestination(for: DebtRef.self) { DebtDetailView(debtID: $0.id) }
+        .navigationDestination(for: PaymentRef.self) { PaymentConfirmView(paymentID: $0.id) }
     }
 
     private func tile(_ section: PlanningSection, title: String, subtitle: String, icon: String, tint: Color) -> some View {
@@ -494,6 +482,56 @@ struct DueLoanRow: View {
     }
 }
 
+/// Where a payment reminder leads: the payment with "Записать" and "Пропустить".
+struct PaymentConfirmView: View {
+    let paymentID: UUID
+    @Environment(Store.self) private var store
+    @Environment(Router.self) private var router
+    @State private var editing: PlannedEditorRequest?
+
+    var body: some View {
+        let book = store.book
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let payment = book.planned.first(where: { $0.id == paymentID }), let date = book.nextDate(of: payment) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        PlannedRow(payment: payment, date: date, book: book)
+                        Text(payment.autoConfirm
+                             ? "Платёж запишется сам в день оплаты. Можно записать сейчас или пропустить этот раз."
+                             : "Запишите платёж, когда он оплачен, или пропустите этот раз.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Button { store.confirm(planned: payment.id); router.openNotifications() } label: {
+                            Label("Записать", systemImage: "checkmark").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Palette.accentStrong)
+                        Button { store.skip(planned: payment.id); router.openNotifications() } label: {
+                            Label("Пропустить", systemImage: "forward.end").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        Button { editing = PlannedEditorRequest(payment: payment) } label: {
+                            Label("Изменить платёж", systemImage: "pencil").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Palette.accent)
+                    }
+                    .card()
+                } else {
+                    EmptyHint(title: "Платёж уже обработан", message: "Он записан, пропущен или удалён.", icon: "checkmark.circle")
+                        .card()
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 700)
+            .frame(maxWidth: .infinity)
+        }
+        .background { AppBackground() }
+        .navigationTitle("Платёж")
+        .inlineTitle()
+        .entryPanel(item: $editing, height: 780) { PlannedForm(payment: $0.payment).appAppearance() }
+    }
+}
+
 struct PlannedPaymentsView: View {
     @Environment(Store.self) private var store
     @State private var editing: PlannedEditorRequest?
@@ -502,6 +540,7 @@ struct PlannedPaymentsView: View {
         let book = store.book
         let active = book.planned.compactMap { payment in book.nextDate(of: payment).map { (payment, $0) } }.sorted { $0.1 < $1.1 }
         let finished = book.planned.filter { book.nextDate(of: $0) == nil }
+        let dueIDs = Set(book.duePayments().map(\.id))
         List {
             if book.planned.isEmpty {
                 Section {
@@ -524,10 +563,25 @@ struct PlannedPaymentsView: View {
                 .cardRows()
                 Section("Предстоящие") {
                     ForEach(active, id: \.0.id) { payment, date in
-                        Button { editing = PlannedEditorRequest(payment: payment) } label: {
-                            PlannedRow(payment: payment, date: date, book: book)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Button { editing = PlannedEditorRequest(payment: payment) } label: {
+                                PlannedRow(payment: payment, date: date, book: book)
+                            }
+                            .buttonStyle(.plain)
+                            if dueIDs.contains(payment.id) {
+                                HStack(spacing: 10) {
+                                    Button { store.confirm(planned: payment.id) } label: {
+                                        Label("Записать", systemImage: "checkmark").frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(Palette.accentStrong)
+                                    Button { store.skip(planned: payment.id) } label: {
+                                        Label("Пропустить", systemImage: "forward.end").frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(.bordered)
+                                }
+                            }
                         }
-                        .buttonStyle(.plain)
                         .swipeActions(edge: .leading) {
                             Button { store.confirm(planned: payment.id) } label: { Label("Записать", systemImage: "checkmark") }
                                 .tint(Palette.income)
@@ -642,7 +696,15 @@ struct PlannedForm: View {
                         }
                     }
                     Toggle("Записывать автоматически", isOn: $draft.autoConfirm)
-                    Toggle("Напоминать накануне и в день платежа", isOn: $draft.remind)
+                    Toggle("Напоминать о платеже", isOn: $draft.remind)
+                    if draft.remind {
+                        Toggle("Накануне", isOn: Binding(get: { draft.remindsDayBefore }, set: { draft.remindDayBefore = $0 }))
+                        Toggle("В день платежа", isOn: Binding(get: { draft.remindsOnDay }, set: { draft.remindOnDay = $0 }))
+                        DatePicker("Время", selection: Binding(
+                            get: { AppCalendar.current.date(bySettingHour: draft.reminderMinutes / 60, minute: draft.reminderMinutes % 60, second: 0, of: .now) ?? .now },
+                            set: { let c = AppCalendar.current.dateComponents([.hour, .minute], from: $0); draft.remindMinutes = (c.hour ?? 9) * 60 + (c.minute ?? 0) }
+                        ), displayedComponents: .hourAndMinute)
+                    }
                 } header: {
                     Text("График")
                 } footer: {
@@ -712,6 +774,7 @@ struct PlannedForm: View {
             problem = "Выберите другой счёт для перевода."
             return
         }
+        if draft.type != .transfer, book.category(draft.categoryID) == nil { problem = "Выберите категорию."; return }
         var payment = draft
         payment.name = name
         payment.amount = amount

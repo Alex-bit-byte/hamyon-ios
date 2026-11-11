@@ -47,7 +47,7 @@ import SwiftUI
             .task { await lock.unlock() }
             .task {
                 guard !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") else { return }
-                Notifier.shared.onOpen = { router.open($0) }
+                Notifier.shared.onOpen = { router.openNotifications() }
                 Notifier.shared.listen()
             }
             .environment(store)
@@ -78,12 +78,17 @@ final class Router {
     private(set) var resets: [AppTab: Int] = [:]
     /// What is open inside the Planning tab, so a notification can open a loan or a debt directly.
     var planningPath = NavigationPath()
+    /// What is open inside the Home tab.
+    var homePath = NavigationPath()
 
     /// A tap on a tab: switches to it, and a tap on Home (or on the tab already open) goes back to its first screen.
     func select(_ new: AppTab) {
         if new == tab || new == .home { resets[new, default: 0] += 1 }
         // Leaving a tab closes its panels and the record form.
         if new != tab { resets[tab, default: 0] += 1 }
+        // A rebuilt stack starts from its first screen, so the pushed screens go too.
+        if new == tab || new == .home || tab == .home { homePath = NavigationPath() }
+        if new == tab || tab == .planning { planningPath = NavigationPath() }
         editor = nil
         tab = new
     }
@@ -92,11 +97,36 @@ final class Router {
     func open(_ target: NoticeTarget) {
         var path = NavigationPath()
         switch target {
-        case .payment: path.append(PlanningSection.planned)
+        case .payment(let id): path.append(PlanningSection.planned); path.append(PaymentRef(id: id))
         case .loan(let id): path.append(PlanningSection.loans); path.append(LoanRef(id: id))
         case .debt(let id): path.append(PlanningSection.debts); path.append(DebtRef(id: id))
         case .budget(let id): path.append(PlanningSection.budgets); path.append(id)
         }
+        select(.planning)
+        planningPath = path
+    }
+
+    /// Back to a clean Home, for example after all data was erased.
+    func resetToHome() {
+        planningPath = NavigationPath()
+        homePath = NavigationPath()
+        editor = nil
+        for tab in [AppTab.home, .records, .statistics, .planning, .more] { resets[tab, default: 0] += 1 }
+        tab = .home
+    }
+
+    /// Opens the notifications list (a tap on a delivered notification).
+    func openNotifications() {
+        var path = NavigationPath()
+        path.append(NotificationsRoute())
+        select(.home)
+        homePath = path
+    }
+
+    /// Opens one of the sections of the Planning tab.
+    func open(section: PlanningSection) {
+        var path = NavigationPath()
+        path.append(section)
         select(.planning)
         planningPath = path
     }
@@ -109,6 +139,8 @@ final class Router {
         editor = RecordEditorRequest(existing: record, type: record.type, accountID: record.accountID, template: nil)
     }
 }
+
+struct NotificationsRoute: Hashable {}
 
 struct RecordEditorRequest: Identifiable {
     let id = UUID()

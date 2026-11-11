@@ -56,6 +56,8 @@ struct RecordForm: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                    // Switching between expense, income and transfer keeps the keypad open.
+                    .inputZone()
                     if isNew, !book.templates.isEmpty {
                         Menu {
                             ForEach(book.templates) { template in
@@ -285,6 +287,10 @@ struct RecordForm: View {
         }
         guard book.account(draft.accountID) != nil else {
             problem = "Выберите счёт."
+            return false
+        }
+        if draft.type != .transfer, book.category(draft.categoryID) == nil {
+            problem = "Выберите категорию."
             return false
         }
         var record = draft

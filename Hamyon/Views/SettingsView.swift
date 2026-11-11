@@ -131,12 +131,13 @@ struct SecuritySettings: View {
 struct NotificationsView: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
+    private let inbox = NoticeInbox.shared
 
     private func days(of notices: [Notice]) -> [(day: Date, notices: [Notice])] {
         let calendar = AppCalendar.current
         return Dictionary(grouping: notices) { calendar.startOfDay(for: $0.date) }
             .map { (day: $0.key, notices: $0.value.sorted { $0.date < $1.date }) }
-            .sorted { $0.day < $1.day }
+            .sorted { $0.day > $1.day }
     }
 
     private func heading(for day: Date) -> String {
@@ -158,8 +159,7 @@ struct NotificationsView: View {
     }
 
     var body: some View {
-        let settings = ReminderSettings.shared
-        let notices = Reminders.notices(for: store.book, payments: settings.payments, debts: settings.debts, loans: settings.loans)
+        let notices = inbox.list
         List {
             Section {
                 NavigationLink { RemindersForm() } label: { Label("Настроить уведомления", systemImage: "gearshape") }
@@ -167,7 +167,7 @@ struct NotificationsView: View {
             .cardRows()
             if notices.isEmpty {
                 Section {
-                    EmptyHint(title: "Пока ничего", message: "Здесь появятся напоминания о плановых платежах и сроках долгов.", icon: "bell")
+                    EmptyHint(title: "Пока ничего", message: "Напоминания появятся здесь в назначенный день и время. Смахните влево, чтобы убрать.", icon: "bell")
                 }
                 .cardRows()
             } else {
@@ -191,6 +191,9 @@ struct NotificationsView: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) { inbox.dismiss(notice.id) } label: { Label("Удалить", systemImage: "trash") }
+                            }
                         }
                     } header: {
                         Text(heading(for: group.day))
@@ -202,6 +205,12 @@ struct NotificationsView: View {
         .appListStyle()
         .navigationTitle("Уведомления")
         .inlineTitle()
+        .onAppear { inbox.sync(store.book) }
+        .toolbar {
+            if !notices.isEmpty {
+                ToolbarItem(placement: .primaryAction) { Button("Очистить") { inbox.dismissAll() } }
+            }
+        }
     }
 }
 
@@ -212,7 +221,12 @@ struct HomeToolbar: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: placement) {
             NavigationLink { NotificationsView() } label: {
-                Image(systemName: hasSoon ? "bell.badge.fill" : "bell")
+                Image(systemName: "bell")
+                    .overlay(alignment: .topTrailing) {
+                        if hasSoon {
+                            Circle().fill(.red).frame(width: 9, height: 9).offset(x: 3, y: -2)
+                        }
+                    }
             }
             .accessibilityLabel("Уведомления")
             NavigationLink { SettingsView() } label: { Image(systemName: "gearshape") }
@@ -228,10 +242,6 @@ struct HomeToolbar: ToolbarContent {
         #endif
     }
 
-    /// A reminder due within two days.
-    private var hasSoon: Bool {
-        let settings = ReminderSettings.shared
-        let soon = Date.now.addingTimeInterval(2 * 86_400)
-        return Reminders.notices(for: store.book, payments: settings.payments, debts: settings.debts, loans: settings.loans).contains { $0.date <= soon }
-    }
+    /// Something has arrived and has not been swiped away.
+    private var hasSoon: Bool { !NoticeInbox.shared.arrived.isEmpty }
 }

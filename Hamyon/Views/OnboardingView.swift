@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 /// First launch: pick the main currency; the app then makes a cash account and the starting categories.
 struct OnboardingView: View {
     @Environment(Store.self) private var store
+    @Environment(Router.self) private var router
     @State private var base = "TJS"
     @State private var restoring = false
     @State private var problem: String?
@@ -84,6 +85,8 @@ struct OnboardingView: View {
                 problem = "Не удалось загрузить копию: \(error.localizedDescription)"
             }
         }
+        // After a reset the next screen is always Home, whatever was open before.
+        .onAppear { router.resetToHome() }
         .alert("Копия", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("Понятно", role: .cancel) {}
         } message: { Text(problem ?? "") }

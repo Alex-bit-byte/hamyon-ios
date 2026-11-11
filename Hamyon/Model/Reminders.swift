@@ -15,15 +15,15 @@ final class ReminderSettings {
     private init() {
         let defaults = UserDefaults.standard
         payments = defaults.object(forKey: "HamyonRemindPayments") as? Bool ?? true
-        debts = defaults.object(forKey: "HamyonRemindDebts") as? Bool ?? true
-        budgets = defaults.object(forKey: "HamyonRemindBudgets") as? Bool ?? true
+        debts = defaults.object(forKey: "HamyonRemindDebts") as? Bool ?? false
+        budgets = defaults.object(forKey: "HamyonRemindBudgets") as? Bool ?? false
         loans = defaults.object(forKey: "HamyonRemindLoans") as? Bool ?? true
     }
 }
 
 /// One notification to show at a time.
 /// What a notification leads to when it is tapped.
-enum NoticeTarget: Hashable {
+enum NoticeTarget: Hashable, Codable {
     case payment(UUID), loan(UUID), debt(UUID), budget(UUID)
 
     var key: String {
@@ -33,6 +33,19 @@ enum NoticeTarget: Hashable {
         case .debt(let id): return "debt:\(id)"
         case .budget(let id): return "budget:\(id)"
         }
+    }
+
+    init(from decoder: Decoder) throws {
+        let key = try decoder.singleValueContainer().decode(String.self)
+        guard let value = NoticeTarget(key: key) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown target"))
+        }
+        self = value
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(key)
     }
 
     init?(key: String) {
@@ -48,7 +61,7 @@ enum NoticeTarget: Hashable {
     }
 }
 
-struct Notice: Equatable {
+struct Notice: Equatable, Codable {
     let id: String
     let target: NoticeTarget
     let date: Date
@@ -67,9 +80,9 @@ enum Reminders {
         let horizon = DateRange(start: now, end: calendar.date(byAdding: .day, value: 60, to: now) ?? now)
         var result: [Notice] = []
 
-        func at(_ day: Date, hour: Int, dayOffset: Int) -> Date? {
+        func at(_ day: Date, hour: Int, minute: Int = 0, dayOffset: Int) -> Date? {
             guard let shifted = calendar.date(byAdding: .day, value: dayOffset, to: day.startOfDay) else { return nil }
-            return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: shifted)
+            return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: shifted)
         }
 
         if payments {
@@ -78,11 +91,11 @@ enum Reminders {
                 for date in book.occurrences(of: payment, in: wide).prefix(3) {
                     let amount = Money.format(payment.amount, book.currency(of: payment.accountID))
                     let action = payment.autoConfirm ? "запишется сам" : "подтвердите в «Планах»"
-                    if let before = at(date, hour: 10, dayOffset: -1), horizon.contains(before) {
+                    if payment.remindsDayBefore, let before = at(date, hour: payment.reminderMinutes / 60, minute: payment.reminderMinutes % 60, dayOffset: -1), horizon.contains(before) {
                         result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).before", target: .payment(payment.id), date: before,
                                              title: "Завтра: \(payment.name)", body: "\(amount), \(action)."))
                     }
-                    if let onDay = at(date, hour: 9, dayOffset: 0), horizon.contains(onDay) {
+                    if payment.remindsOnDay, let onDay = at(date, hour: payment.reminderMinutes / 60, minute: payment.reminderMinutes % 60, dayOffset: 0), horizon.contains(onDay) {
                         result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).day", target: .payment(payment.id), date: onDay,
                                              title: "Сегодня: \(payment.name)", body: "\(amount), \(action)."))
                     }
@@ -153,7 +166,11 @@ final class Notifier {
     private let center = UNUserNotificationCenter.current()
     private var pending: Task<Void, Never>?
     /// Called when the user taps a delivered notification.
-    var onOpen: ((NoticeTarget) -> Void)?
+    var onOpen: (() -> Void)? {
+        didSet { if opened, let onOpen { opened = false; onOpen() } }
+    }
+    /// A notification was tapped before the app was ready to react (launch from a notification).
+    fileprivate var opened = false
     private lazy var responder = Responder(owner: self)
 
     /// Starts listening for taps on notifications.
@@ -164,9 +181,9 @@ final class Notifier {
         init(owner: Notifier) { self.owner = owner }
 
         func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-            guard let key = response.notification.request.content.userInfo["target"] as? String,
-                  let target = NoticeTarget(key: key) else { return }
-            await MainActor.run { owner.onOpen?(target) }
+            await MainActor.run {
+                if let open = owner.onOpen { open() } else { owner.opened = true }
+            }
         }
 
         func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
@@ -179,7 +196,10 @@ final class Notifier {
         let settings = ReminderSettings.shared
         if let before, settings.budgets {
             let alerts = Reminders.budgetAlerts(before: before, after: after)
-            if !alerts.isEmpty { Task { await self.deliver(alerts, now: true) } }
+            if !alerts.isEmpty {
+                NoticeInbox.shared.add(alerts)
+                Task { await self.deliver(alerts, now: true) }
+            }
         }
         // Many edits in a row reschedule once.
         pending?.cancel()
@@ -193,6 +213,7 @@ final class Notifier {
     func reschedule(_ book: Book) async {
         let settings = ReminderSettings.shared
         let notices = Reminders.notices(for: book, payments: settings.payments, debts: settings.debts, loans: settings.loans)
+        NoticeInbox.shared.sync(book)
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("hamyon.") }
         center.removePendingNotificationRequests(withIdentifiers: old)
         await deliver(notices, now: false)
@@ -221,6 +242,7 @@ final class Notifier {
             if now {
                 trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
             } else {
+                guard notice.date > Date.now.addingTimeInterval(5) else { continue }
                 let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: notice.date)
                 trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
             }

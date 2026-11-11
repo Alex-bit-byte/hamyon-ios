@@ -241,7 +241,16 @@ struct PlannedPayment: Codable, Hashable, Identifiable {
     var paymentType: PaymentType = .cash
     /// How many occurrences have been confirmed or skipped. The next one is occurrence number `handled`.
     var handled = 0
-    var remind = true
+    var remind = false
+    /// Which reminders to send; nil means yes (older files).
+    var remindDayBefore: Bool?
+    var remindOnDay: Bool?
+    /// Time of day for both reminders, in minutes after midnight; nil means 09:00.
+    var remindMinutes: Int?
+
+    var remindsDayBefore: Bool { remindDayBefore ?? true }
+    var remindsOnDay: Bool { remindOnDay ?? true }
+    var reminderMinutes: Int { remindMinutes ?? 9 * 60 }
 }
 
 enum GoalState: String, Codable, CaseIterable, Identifiable {
@@ -376,7 +385,7 @@ struct Loan: Codable, Hashable, Identifiable {
     /// How many payments are recorded.
     var handled = 0
     var extras: [LoanExtraPayment] = []
-    var remind = true
+    var remind = false
     /// Records each payment by itself on its date instead of waiting for a confirmation.
     var autoPay = false
     var color: Int = 0

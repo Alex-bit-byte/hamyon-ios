@@ -40,6 +40,7 @@ struct DashboardView: View {
         .toolbar { HomeToolbar() }
         .addRecordButton()
         .navigationDestination(for: UUID.self) { AccountDetailView(accountID: $0) }
+        .navigationDestination(for: NotificationsRoute.self) { _ in NotificationsView() }
         .entryPanel(isPresented: $addingAccount, height: 640) {
             AccountForm(account: nil).appAppearance()
         }
@@ -135,7 +136,14 @@ struct WidgetCard: View {
                 Label(widget.title, systemImage: widget.icon).headingFont()
                 Spacer()
                 if let target {
-                    Button("Все") { router.tab = target }
+                    Button("Все") {
+                        switch widget {
+                        case .planned: router.open(section: .planned)
+                        case .budgets: router.open(section: .budgets)
+                        case .goals: router.open(section: .goals)
+                        default: router.tab = target
+                        }
+                    }
                         .buttonStyle(.plain)
                         .foregroundStyle(Palette.accent)
                         .font(.subheadline.weight(.semibold))

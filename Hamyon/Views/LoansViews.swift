@@ -44,7 +44,17 @@ struct LoansView: View {
             if !active.isEmpty {
                 Section {
                     ForEach(active) { loan in
-                        NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, book: book) }
+                        VStack(alignment: .leading, spacing: 10) {
+                            NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, book: book) }
+                            if let due = book.dueLoans().first(where: { $0.loan.id == loan.id }) {
+                                Button { store.payNextInstallment(of: loan.id) } label: {
+                                    Label("Записать платёж \(Money.format(due.installment.payment, book.currency(of: loan.accountID)))", systemImage: "checkmark")
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(Palette.accentStrong)
+                            }
+                        }
                     }
                 } header: {
                     HStack {

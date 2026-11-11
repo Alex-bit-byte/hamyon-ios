@@ -276,8 +276,15 @@ extension Store {
         }
     }
 
-    func confirm(planned id: UUID) { update { $0.confirm(id) } }
-    func skip(planned id: UUID) { update { $0.skip(id) } }
+    func confirm(planned id: UUID) {
+        update { $0.confirm(id) }
+        NoticeInbox.shared.dismiss(target: .payment(id))
+    }
+
+    func skip(planned id: UUID) {
+        update { $0.skip(id) }
+        NoticeInbox.shared.dismiss(target: .payment(id))
+    }
 
     func save(_ goal: Goal) {
         update { book in
@@ -395,6 +402,7 @@ extension Store {
 
     /// Records the next payment of a loan and moves the schedule on.
     func payNextInstallment(of loanID: UUID) {
+        defer { NoticeInbox.shared.dismiss(target: .loan(loanID)) }
         update { book in
             guard var loans = book.loans, let index = loans.firstIndex(where: { $0.id == loanID }),
                   let next = book.summary(of: loans[index]).nextInstallment else { return }
