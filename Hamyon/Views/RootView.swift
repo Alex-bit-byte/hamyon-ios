@@ -18,7 +18,7 @@ struct RootView: View {
                 NavigationStack { StatisticsView() }.id(router.resets[.statistics, default: 0])
             }
             Tab("Планы", systemImage: "calendar", value: AppTab.planning) {
-                NavigationStack { PlanningView() }.id(router.resets[.planning, default: 0])
+                NavigationStack(path: $router.planningPath) { PlanningView() }.id(router.resets[.planning, default: 0])
             }
             Tab("Ещё", systemImage: "ellipsis.circle", value: AppTab.more) {
                 NavigationStack { MoreView() }.id(router.resets[.more, default: 0])

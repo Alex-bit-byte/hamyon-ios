@@ -130,6 +130,32 @@ struct SecuritySettings: View {
 /// What is coming: the reminders Hamyon will send in the next weeks.
 struct NotificationsView: View {
     @Environment(Store.self) private var store
+    @Environment(Router.self) private var router
+
+    private func days(of notices: [Notice]) -> [(day: Date, notices: [Notice])] {
+        let calendar = AppCalendar.current
+        return Dictionary(grouping: notices) { calendar.startOfDay(for: $0.date) }
+            .map { (day: $0.key, notices: $0.value.sorted { $0.date < $1.date }) }
+            .sorted { $0.day < $1.day }
+    }
+
+    private func heading(for day: Date) -> String {
+        let calendar = AppCalendar.current
+        let raw = day.formatted(.dateTime.day().month(.wide).weekday(.wide).locale(Locale(identifier: "ru_RU")))
+        let text = raw.prefix(1).uppercased() + raw.dropFirst()
+        if calendar.isDateInToday(day) { return "Сегодня, " + raw }
+        if calendar.isDateInTomorrow(day) { return "Завтра, " + raw }
+        return text
+    }
+
+    private func icon(for target: NoticeTarget) -> String {
+        switch target {
+        case .payment: return "calendar"
+        case .loan: return "percent"
+        case .debt: return "arrow.left.arrow.right"
+        case .budget: return "gauge.with.dots.needle.33percent"
+        }
+    }
 
     var body: some View {
         let settings = ReminderSettings.shared
@@ -145,23 +171,32 @@ struct NotificationsView: View {
                 }
                 .cardRows()
             } else {
-                Section {
-                    ForEach(notices, id: \.id) { notice in
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack {
-                                Text(notice.title).fontWeight(.semibold)
-                                Spacer()
-                                Text(notice.date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "ru_RU"))))
-                                    .font(.caption).foregroundStyle(.secondary)
+                ForEach(days(of: notices), id: \.day) { group in
+                    Section {
+                        ForEach(group.notices, id: \.id) { notice in
+                            Button { router.open(notice.target) } label: {
+                                HStack(alignment: .top, spacing: 12) {
+                                    Image(systemName: icon(for: notice.target))
+                                        .foregroundStyle(Palette.accent)
+                                        .frame(width: 22)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(notice.title).fontWeight(.semibold).foregroundStyle(.primary)
+                                        Text(notice.body).font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                    Spacer(minLength: 8)
+                                    Text(notice.date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "ru_RU"))))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                .padding(.vertical, 2)
+                                .contentShape(Rectangle())
                             }
-                            Text(notice.body).font(.subheadline).foregroundStyle(.secondary)
+                            .buttonStyle(.plain)
                         }
-                        .padding(.vertical, 2)
+                    } header: {
+                        Text(heading(for: group.day))
                     }
-                } header: {
-                    Text("Ближайшие")
+                    .cardRows()
                 }
-                .cardRows()
             }
         }
         .appListStyle()

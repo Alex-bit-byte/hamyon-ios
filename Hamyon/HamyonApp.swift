@@ -45,6 +45,11 @@ import SwiftUI
                 if phase == .active { Task { await lock.unlock() } }
             }
             .task { await lock.unlock() }
+            .task {
+                guard !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") else { return }
+                Notifier.shared.onOpen = { router.open($0) }
+                Notifier.shared.listen()
+            }
             .environment(store)
             .environment(router)
             .preferredColorScheme(AppTheme.shared.appearance.scheme)
@@ -71,6 +76,8 @@ final class Router {
     var editor: RecordEditorRequest?
     /// Bumped to rebuild a tab's navigation stack, which brings it back to its first screen.
     private(set) var resets: [AppTab: Int] = [:]
+    /// What is open inside the Planning tab, so a notification can open a loan or a debt directly.
+    var planningPath = NavigationPath()
 
     /// A tap on a tab: switches to it, and a tap on Home (or on the tab already open) goes back to its first screen.
     func select(_ new: AppTab) {
@@ -79,6 +86,19 @@ final class Router {
         if new != tab { resets[tab, default: 0] += 1 }
         editor = nil
         tab = new
+    }
+
+    /// Opens the screen a notification points at.
+    func open(_ target: NoticeTarget) {
+        var path = NavigationPath()
+        switch target {
+        case .payment: path.append(PlanningSection.planned)
+        case .loan(let id): path.append(PlanningSection.loans); path.append(LoanRef(id: id))
+        case .debt(let id): path.append(PlanningSection.debts); path.append(DebtRef(id: id))
+        case .budget(let id): path.append(PlanningSection.budgets); path.append(id)
+        }
+        select(.planning)
+        planningPath = path
     }
 
     func newRecord(type: RecordType = .expense, accountID: UUID? = nil, template: RecordTemplate? = nil) {

@@ -22,8 +22,35 @@ final class ReminderSettings {
 }
 
 /// One notification to show at a time.
+/// What a notification leads to when it is tapped.
+enum NoticeTarget: Hashable {
+    case payment(UUID), loan(UUID), debt(UUID), budget(UUID)
+
+    var key: String {
+        switch self {
+        case .payment(let id): return "payment:\(id)"
+        case .loan(let id): return "loan:\(id)"
+        case .debt(let id): return "debt:\(id)"
+        case .budget(let id): return "budget:\(id)"
+        }
+    }
+
+    init?(key: String) {
+        let parts = key.split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2, let id = UUID(uuidString: parts[1]) else { return nil }
+        switch parts[0] {
+        case "payment": self = .payment(id)
+        case "loan": self = .loan(id)
+        case "debt": self = .debt(id)
+        case "budget": self = .budget(id)
+        default: return nil
+        }
+    }
+}
+
 struct Notice: Equatable {
     let id: String
+    let target: NoticeTarget
     let date: Date
     let title: String
     let body: String
@@ -52,11 +79,11 @@ enum Reminders {
                     let amount = Money.format(payment.amount, book.currency(of: payment.accountID))
                     let action = payment.autoConfirm ? "запишется сам" : "подтвердите в «Планах»"
                     if let before = at(date, hour: 10, dayOffset: -1), horizon.contains(before) {
-                        result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).before", date: before,
+                        result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).before", target: .payment(payment.id), date: before,
                                              title: "Завтра: \(payment.name)", body: "\(amount), \(action)."))
                     }
                     if let onDay = at(date, hour: 9, dayOffset: 0), horizon.contains(onDay) {
-                        result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).day", date: onDay,
+                        result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).day", target: .payment(payment.id), date: onDay,
                                              title: "Сегодня: \(payment.name)", body: "\(amount), \(action)."))
                     }
                 }
@@ -70,11 +97,11 @@ enum Reminders {
                     let amount = Money.format(installment.payment, currency)
                     let action = loan.autoPay ? "спишется сам" : "подтвердите в «Планах»"
                     if let before = at(installment.date, hour: 10, dayOffset: -1), horizon.contains(before) {
-                        result.append(Notice(id: "loan.\(loan.id).\(installment.index).before", date: before,
+                        result.append(Notice(id: "loan.\(loan.id).\(installment.index).before", target: .loan(loan.id), date: before,
                                              title: "Завтра платёж по кредиту", body: "\(loan.name): \(amount), \(action)."))
                     }
                     if let onDay = at(installment.date, hour: 9, dayOffset: 0), horizon.contains(onDay) {
-                        result.append(Notice(id: "loan.\(loan.id).\(installment.index).day", date: onDay,
+                        result.append(Notice(id: "loan.\(loan.id).\(installment.index).day", target: .loan(loan.id), date: onDay,
                                              title: "Сегодня платёж по кредиту", body: "\(loan.name): \(amount), \(action)."))
                     }
                 }
@@ -87,10 +114,10 @@ enum Reminders {
                 let left = Money.format(book.remaining(debt), book.currency(of: debt.accountID))
                 let who = debt.direction == .lent ? "\(debt.person) должен вернуть \(left)" : "Вернуть \(debt.person): \(left)"
                 if let before = at(due, hour: 10, dayOffset: -1), horizon.contains(before) {
-                    result.append(Notice(id: "debt.\(debt.id).before", date: before, title: "Завтра срок долга", body: who))
+                    result.append(Notice(id: "debt.\(debt.id).before", target: .debt(debt.id), date: before, title: "Завтра срок долга", body: who))
                 }
                 if let onDay = at(due, hour: 9, dayOffset: 0), horizon.contains(onDay) {
-                    result.append(Notice(id: "debt.\(debt.id).day", date: onDay, title: "Сегодня срок долга", body: who))
+                    result.append(Notice(id: "debt.\(debt.id).day", target: .debt(debt.id), date: onDay, title: "Сегодня срок долга", body: who))
                 }
             }
         }
@@ -108,11 +135,11 @@ enum Reminders {
             let warn = Double(budget.alertPercent) / 100
             let currency = after.baseCurrency
             if was.progress <= 1, is_.progress > 1 {
-                return Notice(id: "budget.\(budget.id).over", date: now, title: "Бюджет «\(budget.name)» превышен",
+                return Notice(id: "budget.\(budget.id).over", target: .budget(budget.id), date: now, title: "Бюджет «\(budget.name)» превышен",
                               body: "Потрачено \(Money.format(is_.spent, currency)) из \(Money.format(is_.limit, currency)).")
             }
             if was.progress < warn, is_.progress >= warn, is_.progress <= 1 {
-                return Notice(id: "budget.\(budget.id).warn", date: now, title: "Бюджет «\(budget.name)»: \(Int((is_.progress * 100).rounded())) %",
+                return Notice(id: "budget.\(budget.id).warn", target: .budget(budget.id), date: now, title: "Бюджет «\(budget.name)»: \(Int((is_.progress * 100).rounded())) %",
                               body: "Осталось \(Money.format(is_.remaining, currency)).")
             }
             return nil
@@ -125,6 +152,27 @@ final class Notifier {
     static let shared = Notifier()
     private let center = UNUserNotificationCenter.current()
     private var pending: Task<Void, Never>?
+    /// Called when the user taps a delivered notification.
+    var onOpen: ((NoticeTarget) -> Void)?
+    private lazy var responder = Responder(owner: self)
+
+    /// Starts listening for taps on notifications.
+    func listen() { center.delegate = responder }
+
+    fileprivate final class Responder: NSObject, UNUserNotificationCenterDelegate {
+        unowned let owner: Notifier
+        init(owner: Notifier) { self.owner = owner }
+
+        func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+            guard let key = response.notification.request.content.userInfo["target"] as? String,
+                  let target = NoticeTarget(key: key) else { return }
+            await MainActor.run { owner.onOpen?(target) }
+        }
+
+        func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+            [.banner, .sound]
+        }
+    }
 
     /// Called after every change of the book (and at launch, with `before` nil).
     func bookChanged(before: Book?, after: Book) {
@@ -168,6 +216,7 @@ final class Notifier {
             content.title = notice.title
             content.body = notice.body
             content.sound = .default
+            content.userInfo = ["target": notice.target.key]
             let trigger: UNNotificationTrigger
             if now {
                 trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)

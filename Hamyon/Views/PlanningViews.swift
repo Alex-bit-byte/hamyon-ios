@@ -1,5 +1,8 @@
 import SwiftUI
 
+struct LoanRef: Hashable { let id: UUID }
+struct DebtRef: Hashable { let id: UUID }
+
 enum PlanningSection: Hashable {
     case budgets, planned, goals, debts, loans
 }
@@ -65,6 +68,8 @@ struct PlanningView: View {
             }
         }
         .navigationDestination(for: UUID.self) { BudgetDetailView(budgetID: $0) }
+        .navigationDestination(for: LoanRef.self) { LoanDetailView(loanID: $0.id) }
+        .navigationDestination(for: DebtRef.self) { DebtDetailView(debtID: $0.id) }
     }
 
     private func tile(_ section: PlanningSection, title: String, subtitle: String, icon: String, tint: Color) -> some View {
