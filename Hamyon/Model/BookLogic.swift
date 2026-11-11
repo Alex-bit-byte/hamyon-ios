@@ -613,31 +613,66 @@ struct OverviewMonth: Identifiable {
     let income: Minor
     /// Money that went out on debts: lent, or paid back.
     let debts: Minor
-    let expenses: Minor
+    /// Loan payments made in the month, plus those still due by the schedule.
+    let loans: Minor
+    /// What the budgets set aside for the month.
+    let budget: Minor
 
-    /// What is left of the month after debts and expenses.
-    var rest: Minor { income - debts - expenses }
+    /// What is left of the income after debts, loans and budgets.
+    var free: Minor { income - debts - loans - budget }
 }
 
 extension Book {
-    /// The twelve months of a year: income, debts and other expenses.
-    func overview(year: Int, accounts ids: Set<UUID>? = nil) -> [OverviewMonth] {
+    /// What a budget sets aside for the month: a week budget counts by days, a year budget by twelfths,
+    /// a one-off budget by the share of its dates that fall in the month.
+    func budgetAmount(_ budget: Budget, in month: DateRange) -> Minor {
+        switch budget.period {
+        case .month: return budget.amount
+        case .year: return budget.amount / 12
+        case .week: return Minor((Double(budget.amount) * Double(month.days) / 7).rounded())
+        case .once:
+            guard let start = budget.start, let end = budget.end, end > start else { return 0 }
+            let from = max(start, month.start), to = min(end, month.end)
+            guard to > from else { return 0 }
+            let total = Double(DateRange(start: start, end: end).days)
+            let inside = Double(DateRange(start: from, end: to).days)
+            return Minor((Double(budget.amount) * inside / total).rounded())
+        }
+    }
+
+    /// The months of a year from January to December, carried on past December while a loan is still being paid.
+    func overview(year: Int, accounts ids: Set<UUID>? = nil, now: Date = .now) -> [OverviewMonth] {
         let calendar = AppCalendar.current
-        return (1...12).compactMap { month -> OverviewMonth? in
-            guard let start = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+        guard let first = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) else { return [] }
+        var count = 12
+        let currentYear = calendar.component(.year, from: now)
+        let loans = allLoans.filter { ids == nil || ids!.contains($0.accountID) }
+        let schedules = loans.map { ($0, summary(of: $0).schedule.filter { !$0.isPaid }) }
+        if year >= currentYear, let last = schedules.flatMap(\.1).map(\.date).max() {
+            let months = calendar.dateComponents([.month], from: first, to: last).month ?? 0
+            count = max(12, months + 1)
+        }
+        return (0..<count).compactMap { offset -> OverviewMonth? in
+            guard let start = calendar.date(byAdding: .month, value: offset, to: first),
                   let interval = calendar.dateInterval(of: .month, for: start) else { return nil }
             let range = DateRange(start: interval.start, end: interval.end.addingTimeInterval(-1))
-            var income: Minor = 0, debts: Minor = 0, expenses: Minor = 0
+            var income: Minor = 0, debts: Minor = 0, loanPaid: Minor = 0
             for record in statRecords(in: range, accounts: ids) {
                 let amount = toBase(record.amount, currency(of: record.accountID))
-                switch (record.type, record.debtID != nil || record.loanID != nil) {
-                case (.income, false): income += amount
-                case (.expense, true): debts += amount
-                case (.expense, false): expenses += amount
+                switch (record.type, record.debtID != nil, record.loanID != nil) {
+                case (.income, false, false): income += amount
+                case (.expense, true, _): debts += amount
+                case (.expense, false, true): loanPaid += amount
                 default: break
                 }
             }
-            return OverviewMonth(start: interval.start, income: income, debts: debts, expenses: expenses)
+            for (loan, installments) in schedules {
+                for installment in installments where interval.contains(installment.date) {
+                    loanPaid += toBase(installment.payment, currency(of: loan.accountID))
+                }
+            }
+            let budget = budgets.reduce(Minor(0)) { $0 + budgetAmount($1, in: DateRange(start: interval.start, end: interval.end)) }
+            return OverviewMonth(start: interval.start, income: income, debts: debts, loans: loanPaid, budget: budget)
         }
     }
 }

@@ -109,6 +109,8 @@ final class HamyonUITests: XCTestCase {
         app.buttons["Новая запись"].tap()
         typeOnKeypad("12")
         app.buttons["Готово"].tap()
+        button(containing: "Категория").tap()
+        app.buttons["Прочее"].tap()
         let details = app.buttons["Подробности"].exists ? app.buttons["Подробности"] : app.staticTexts["Подробности"]
         details.tap()
         let note = app.textFields["Заметка"].exists ? app.textFields["Заметка"] : app.textViews["Заметка"]
@@ -205,6 +207,9 @@ final class HamyonUITests: XCTestCase {
     func testF05H1_confirmADuePayment() {
         launchDemo()
         tab("Планы")
+        // The due payment is confirmed under its own row in the payments list, not on the Plans screen.
+        XCTAssertFalse(app.buttons["Записать"].exists)
+        button(containing: "Платежи").tap()
         let record = app.buttons["Записать"].firstMatch
         XCTAssertTrue(record.waitForExistence(timeout: 5))
         record.tap()
@@ -356,5 +361,80 @@ final class HamyonUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         button(containing: "Настройки").tap()
         XCTAssertTrue(app.navigationBars["Настройки"].waitForExistence(timeout: 3), "настройки из «Ещё»")
+    }
+
+    // MARK: Added with notifications, categories, overview
+
+    func testF01N2_recordWithoutACategoryIsRefused() {
+        launchFresh()
+        app.buttons["Новая запись"].tap()
+        typeOnKeypad("50")
+        app.buttons["Готово"].tap()
+        save()
+        let alert = app.alerts["Проверьте запись"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 3))
+        XCTAssertTrue(alert.staticTexts["Выберите категорию."].exists)
+    }
+
+    func testF01E6_switchingTypeKeepsTheKeypad() {
+        launchFresh()
+        app.buttons["Новая запись"].tap()
+        XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 3))
+        for type in ["Доход", "Перевод", "Расход"] {
+            app.buttons[type].firstMatch.tap()
+            XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 2), "клавиатура осталась после «\(type)»")
+        }
+    }
+
+    func testF05N1_plannedPaymentWithoutACategoryIsRefused() {
+        launchFresh()
+        tab("Планы")
+        button(containing: "Платежи").tap()
+        app.buttons["Новый платёж"].firstMatch.tap()
+        app.typeText("Связь\n")
+        typeOnKeypad("30")
+        app.buttons["Готово"].tap()
+        save()
+        XCTAssertTrue(app.alerts["Проверьте платёж"].waitForExistence(timeout: 3))
+    }
+
+    func testF05E1_confirmedPaymentCanBeTakenBack() {
+        launchDemo()
+        tab("Планы")
+        button(containing: "Платежи").tap()
+        app.buttons["Записать"].firstMatch.tap()
+        // Open the payment that was just recorded and take the record back.
+        button(containing: "Мобильная связь").tap()
+        let undo = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Отменить запись")).firstMatch
+        for _ in 0..<4 where !undo.exists { app.swipeUp() }
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        undo.tap()
+        XCTAssertFalse(undo.waitForExistence(timeout: 2))
+        app.navigationBars.buttons["Отмена"].tap()
+        XCTAssertTrue(app.buttons["Записать"].firstMatch.waitForExistence(timeout: 3), "платёж снова ждёт подтверждения")
+    }
+
+    func testN1_notificationsListStartsEmpty() {
+        launchDemo()
+        app.buttons["Уведомления"].tap()
+        XCTAssertTrue(text(containing: "Пока ничего").waitForExistence(timeout: 3), "будущие напоминания в ленте не показываются")
+        XCTAssertFalse(text(containing: "Завтра").exists)
+    }
+
+    func testS1_overviewShowsLoansBudgetAndFreeMoney() {
+        launchDemo()
+        tab("Статистика")
+        app.buttons["Обзор"].firstMatch.tap()
+        XCTAssertTrue(text(containing: "Свободные деньги").waitForExistence(timeout: 3))
+        XCTAssertTrue(text(containing: "Кредиты").exists)
+        XCTAssertTrue(text(containing: "Бюджет").exists)
+        XCTAssertFalse(text(containing: "Остаток").exists)
+    }
+
+    func testP1_loansTileAndDemoLoan() {
+        launchDemo()
+        tab("Планы")
+        button(containing: "Кредиты").tap()
+        XCTAssertTrue(button(containing: "Автокредит").waitForExistence(timeout: 3))
     }
 }

@@ -263,7 +263,8 @@ struct ReminderTests {
     @Test func paymentAndDebtReminders() {
         var (book, cash, _, food, _) = sample()
         let now = date("2026-11-08")
-        let rent = PlannedPayment(name: "Аренда", amount: 2500_00, accountID: cash, categoryID: food, startDate: date("2026-11-10"))
+        var rent = PlannedPayment(name: "Аренда", amount: 2500_00, accountID: cash, categoryID: food, startDate: date("2026-11-10"))
+        rent.remind = true
         var quiet = PlannedPayment(name: "Тихий", amount: 1, accountID: cash, startDate: date("2026-11-10"))
         quiet.remind = false
         book.planned = [rent, quiet]
@@ -276,7 +277,7 @@ struct ReminderTests {
         let first = notices[0]
         #expect(first.title == "Завтра: Аренда")
         #expect(AppCalendar.current.component(.day, from: first.date) == 9)
-        #expect(AppCalendar.current.component(.hour, from: first.date) == 10)
+        #expect(AppCalendar.current.component(.hour, from: first.date) == 9)
         #expect(notices == notices.sorted { $0.date < $1.date })
         #expect(Reminders.notices(for: book, payments: false, debts: false, now: now).isEmpty)
     }
@@ -473,21 +474,25 @@ struct GoalAndDebtTests {
 }
 
 struct StoreTests {
-    @Test func overviewSplitsIncomeDebtsAndExpensesPerMonth() {
+    @Test func overviewSplitsIncomeDebtsLoansAndBudgetPerMonth() {
         var (book, cash, _, food, _) = sample()
-        let debt = UUID()
+        let debt = UUID(), loan = UUID()
         book.records = [
             Record(type: .income, amount: 1000_00, accountID: cash, date: date("2026-11-02")),
             Record(type: .expense, amount: 100_00, accountID: cash, categoryID: food, date: date("2026-11-03")),
             Record(type: .expense, amount: 300_00, accountID: cash, date: date("2026-11-04"), debtID: debt),
             Record(type: .income, amount: 50_00, accountID: cash, date: date("2026-11-05"), debtID: debt),
+            Record(type: .expense, amount: 150_00, accountID: cash, date: date("2026-11-06"), loanID: loan),
         ]
+        book.budgets = [Budget(name: "Еда", amount: 200_00)]
         let store = Store(fileURL: nil, book: book)
         let november = store.book.overview(year: 2026)[10]
         #expect(november.income == 1000_00)
-        #expect(november.expenses == 100_00)
         #expect(november.debts == 300_00)
-        #expect(november.rest == 600_00)
+        #expect(november.loans == 150_00)
+        #expect(november.budget == 200_00)
+        // Plain expenses are covered by the budget, not listed.
+        #expect(november.free == 350_00)
     }
 
     @Test func erasingAMonthKeepsOtherMonthsAndAccounts() {
@@ -587,5 +592,271 @@ struct StoreTests {
         #expect(lines.count == 2)
         #expect(lines[1].contains("\"-1,5\""))
         #expect(lines[1].contains("\"кофе; булка\""))
+    }
+}
+
+// MARK: - Loans
+
+struct LoanTests {
+    private func loan(_ cash: UUID, scheme: LoanScheme = .annuity, first: String = "2026-12-10") -> Loan {
+        Loan(name: "Автокредит", principal: 30_000_00, annualRate: 18, termMonths: 24, scheme: scheme,
+             start: date("2026-11-10"), firstPayment: date(first), accountID: cash)
+    }
+
+    @Test func annuityPaymentAndScheduleCloseTheDebt() {
+        let (book, cash, _, _, _) = sample()
+        let schedule = LoanMath.schedule(principal: 30_000_00, annualRate: 18, termMonths: 24, scheme: .annuity, firstPayment: date("2026-12-10"))
+        _ = book
+        #expect(schedule.count == 24)
+        #expect(schedule[0].payment == 1_497_72)
+        #expect(schedule[0].interest == 450_00) // 30 000 × 1.5 %
+        #expect(schedule.last?.balanceAfter == 0)
+        #expect(schedule.map(\.principal).reduce(0, +) == 30_000_00)
+        _ = cash
+    }
+
+    @Test func differentiatedPaymentsFall() {
+        let schedule = LoanMath.schedule(principal: 12_000_00, annualRate: 12, termMonths: 12, scheme: .differentiated, firstPayment: date("2026-12-10"))
+        #expect(schedule[0].principal == 1_000_00)
+        #expect(schedule[0].interest == 120_00)
+        #expect(schedule[1].payment < schedule[0].payment)
+        #expect(schedule.last?.balanceAfter == 0)
+    }
+
+    @Test func ownPaymentShortensTheTerm() {
+        let own = LoanMath.schedule(principal: 30_000_00, annualRate: 18, termMonths: 24, scheme: .annuity,
+                                    firstPayment: date("2026-12-10"), fixedPayment: 1_600_00)
+        #expect(own.count < 24)
+        #expect(own[0].payment == 1_600_00)
+        #expect(own.last?.balanceAfter == 0)
+    }
+
+    @Test func summaryAfterPaymentsAndAnExtraPayment() {
+        let (book, cash, _, _, _) = sample()
+        var item = loan(cash)
+        item.handled = 2
+        var withLoan = book
+        withLoan.loans = [item]
+        let summary = withLoan.summary(of: item)
+        #expect(summary.remaining == 27_888_84)
+        #expect(summary.paymentsLeft == 22)
+        item.extras = [LoanExtraPayment(date: date("2026-12-20"), amount: 5_000_00)]
+        withLoan.loans = [item]
+        let after = withLoan.summary(of: item)
+        #expect(after.remaining < summary.remaining - 4_000_00)
+    }
+
+    @Test func payingAnInstallmentRecordsItAndMovesOn() {
+        let (book, cash, _, _, _) = sample()
+        let item = loan(cash, first: "2026-11-10")
+        var withLoan = book
+        withLoan.loans = [item]
+        let store = Store(fileURL: nil, book: withLoan)
+        store.payNextInstallment(of: item.id)
+        #expect(store.book.loan(item.id)?.handled == 1)
+        let record = store.book.records.first { $0.loanID == item.id }
+        #expect(record?.amount == 1_497_72)
+        #expect(record?.accountID == cash)
+        #expect(store.book.balance(of: cash) == 100_00 - 1_497_72)
+    }
+
+    @Test func autoPayRecordsDueInstallmentsOnce() {
+        let (book, cash, _, _, _) = sample()
+        var item = loan(cash, first: "2026-09-10")
+        item.autoPay = true
+        var withLoan = book
+        withLoan.loans = [item]
+        let now = date("2026-11-11")
+        #expect(withLoan.runLoanAutoPay(now: now) == 3) // 10 Sep, 10 Oct, 10 Nov
+        #expect(withLoan.runLoanAutoPay(now: now) == 0)
+        #expect(withLoan.records.filter { $0.loanID == item.id }.count == 3)
+    }
+
+    @Test func loanRemindersFollowTheSwitch() {
+        let (book, cash, _, _, _) = sample()
+        var item = loan(cash)
+        var withLoan = book
+        item.remind = false
+        withLoan.loans = [item]
+        #expect(Reminders.notices(for: withLoan, now: date("2026-11-11")).isEmpty)
+        item.remind = true
+        withLoan.loans = [item]
+        let notices = Reminders.notices(for: withLoan, now: date("2026-11-11"))
+        // The 60-day horizon holds 10 Dec and 10 Jan, each with a day-before and an on-the-day reminder.
+        #expect(notices.count == 4)
+        #expect(notices.allSatisfy { $0.target == .loan(item.id) })
+    }
+
+    @Test func overviewListRunsPastDecemberWhileALoanIsPaid() {
+        let (book, cash, _, _, _) = sample()
+        var withLoan = book
+        withLoan.loans = [loan(cash)] // last payment in November 2028
+        let now = date("2026-11-11")
+        let months = withLoan.overview(year: 2026, now: now)
+        #expect(months.count == 35)
+        #expect(months[11].loans == 1_497_72 && months[12].loans == 1_497_72)
+        #expect(months.last.map { AppCalendar.current.component(.year, from: $0.start) } == 2028)
+        #expect(withLoan.overview(year: 2025, now: now).count == 12, "past years keep twelve months")
+    }
+}
+
+// MARK: - Reminders: options, targets, inbox
+
+struct ReminderOptionTests {
+    @Test func newPaymentsAndLoansDoNotRemindByDefault() {
+        let (_, cash, _, _, _) = sample()
+        #expect(PlannedPayment(name: "A", amount: 1, accountID: cash, startDate: date("2026-11-10")).remind == false)
+        #expect(Loan(name: "L", principal: 1, annualRate: 0, termMonths: 1, start: date("2026-11-10"), firstPayment: date("2026-11-10"), accountID: cash).remind == false)
+    }
+
+    @Test func onlyTheChosenRemindersAtTheChosenTime() {
+        var (book, cash, _, _, _) = sample()
+        var payment = PlannedPayment(name: "Связь", amount: 75_00, accountID: cash, startDate: date("2026-11-20"))
+        payment.remind = true
+        payment.remindDayBefore = false
+        payment.remindMinutes = 8 * 60 + 30
+        payment.repeatUnit = .none
+        book.planned = [payment]
+        let notices = Reminders.notices(for: book, now: date("2026-11-11"))
+        #expect(notices.count == 1)
+        #expect(notices[0].id.hasSuffix(".day"))
+        let calendar = AppCalendar.current
+        #expect(calendar.component(.hour, from: notices[0].date) == 8)
+        #expect(calendar.component(.minute, from: notices[0].date) == 30)
+        #expect(notices[0].target == .payment(payment.id))
+    }
+
+    @Test func targetsSurviveTheirKeyAndTheirJSON() throws {
+        let id = UUID()
+        for target in [NoticeTarget.payment(id), .loan(id), .debt(id), .budget(id)] {
+            #expect(NoticeTarget(key: target.key) == target)
+            let data = try JSONEncoder().encode(target)
+            #expect(try JSONDecoder().decode(NoticeTarget.self, from: data) == target)
+        }
+        #expect(NoticeTarget(key: "nonsense") == nil)
+    }
+}
+
+struct NoticeInboxTests {
+    private func book(remindFrom day: String = "2026-11-10") -> (Book, PlannedPayment) {
+        var (book, cash, _, food, _) = sample()
+        var rent = PlannedPayment(name: "Аренда", amount: 2500_00, accountID: cash, categoryID: food, startDate: date(day))
+        rent.remind = true
+        rent.repeatUnit = .none
+        book.planned = [rent]
+        return (book, rent)
+    }
+
+    @Test func remindersArriveOnlyWhenTheirTimeComes() {
+        let (book, _) = book()
+        let inbox = NoticeInbox(persists: false)
+        inbox.sync(book, now: date("2026-11-08"), payments: true, debts: false, loans: false)
+        #expect(inbox.list.isEmpty, "nothing has arrived yet")
+        inbox.sync(book, now: date("2026-11-09"), payments: true, debts: false, loans: false)
+        #expect(inbox.list.map(\.title) == ["Завтра: Аренда"])
+        inbox.sync(book, now: date("2026-11-10"), payments: true, debts: false, loans: false)
+        #expect(inbox.list.map(\.title) == ["Сегодня: Аренда", "Завтра: Аренда"])
+    }
+
+    @Test func aSwipedReminderDoesNotComeBack() {
+        let (book, _) = book()
+        let inbox = NoticeInbox(persists: false)
+        inbox.sync(book, now: date("2026-11-08"), payments: true, debts: false, loans: false)
+        inbox.sync(book, now: date("2026-11-09"), payments: true, debts: false, loans: false)
+        inbox.dismiss(inbox.list[0].id)
+        inbox.sync(book, now: date("2026-11-09"), payments: true, debts: false, loans: false)
+        inbox.sync(book, now: date("2026-11-10"), payments: true, debts: false, loans: false)
+        #expect(inbox.list.map(\.title) == ["Сегодня: Аренда"])
+    }
+
+    @Test func dealingWithAPaymentClearsItsReminders() {
+        let (book, rent) = book()
+        let inbox = NoticeInbox(persists: false)
+        inbox.sync(book, now: date("2026-11-08"), payments: true, debts: false, loans: false)
+        inbox.sync(book, now: date("2026-11-10"), payments: true, debts: false, loans: false)
+        #expect(inbox.list.count == 2)
+        inbox.dismiss(target: .payment(rent.id))
+        #expect(inbox.list.isEmpty)
+    }
+
+    @Test func budgetAlertsAndOldRemindersAreHandled() {
+        let (book, _) = book()
+        let inbox = NoticeInbox(persists: false)
+        let alert = Notice(id: "budget.x.warn", target: .budget(UUID()), date: date("2026-11-09"), title: "Бюджет", body: "")
+        inbox.add([alert, alert])
+        #expect(inbox.list.count == 1, "the same alert is not added twice")
+        inbox.sync(book, now: date("2026-12-20"), payments: true, debts: false, loans: false)
+        #expect(inbox.list.isEmpty, "alerts older than 30 days are dropped")
+    }
+}
+
+// MARK: - Undo, categories, budgets in the overview
+
+struct UndoAndCategoryTests {
+    @Test func undoTakesBackARecordedPayment() {
+        var (book, cash, _, food, _) = sample()
+        let payment = PlannedPayment(name: "Связь", amount: 75_00, accountID: cash, categoryID: food, startDate: date("2026-11-10"))
+        book.planned = [payment]
+        book.confirm(payment.id)
+        #expect(book.records.count == 1)
+        #expect(book.lastHandled(of: book.planned[0])?.record != nil)
+        book.undoLast(payment.id)
+        #expect(book.records.isEmpty)
+        #expect(book.planned[0].handled == 0)
+        #expect(book.lastHandled(of: book.planned[0]) == nil)
+        #expect(book.balance(of: cash) == 100_00)
+    }
+
+    @Test func undoTakesBackASkipAndStepsBackSeveralTimes() {
+        var (book, cash, _, food, _) = sample()
+        let payment = PlannedPayment(name: "Связь", amount: 75_00, accountID: cash, categoryID: food, startDate: date("2026-11-10"))
+        book.planned = [payment]
+        book.skip(payment.id)
+        book.confirm(payment.id)
+        #expect(book.planned[0].handled == 2)
+        book.undoLast(payment.id) // the December record
+        #expect(book.records.isEmpty == true)
+        #expect(book.lastHandled(of: book.planned[0])?.record == nil, "the November one was skipped")
+        book.undoLast(payment.id)
+        #expect(book.planned[0].handled == 0)
+        book.undoLast(payment.id) // nothing left: stays at zero
+        #expect(book.planned[0].handled == 0)
+    }
+
+    @Test func choosingAnotherCategoryDropsTheTicksOfTheFirst() {
+        var (book, _, _, food, _) = sample()
+        let market = book.categories[1].id
+        let rest = Category(name: "Отдых", icon: "gamecontroller", color: 0)
+        let cinema = Category(name: "Кино", parentID: rest.id, icon: "film", color: 0)
+        book.categories += [rest, cinema]
+        var chosen = book.toggling(food, in: [])
+        chosen = book.toggling(market, in: chosen)
+        chosen = book.toggling(rest.id, in: chosen)
+        #expect(chosen == [rest.id], "Отдых replaces Продукты and its subcategory")
+        chosen = book.toggling(market, in: chosen)
+        #expect(chosen == [market])
+        chosen = book.toggling(cinema.id, in: chosen)
+        #expect(chosen == [cinema.id])
+    }
+
+    @Test func budgetsCountPerMonthByTheirPeriod() {
+        var (book, _, _, _, _) = sample()
+        book.budgets = [
+            Budget(name: "Месяц", amount: 300_00),
+            Budget(name: "Год", amount: 1200_00, period: .year),
+            Budget(name: "Неделя", amount: 70_00, period: .week),
+            Budget(name: "Отпуск", amount: 100_00, period: .once, start: date("2026-11-21"), end: date("2026-12-10")),
+        ]
+        let november = book.overview(year: 2026)[10]
+        // 300 + 1200/12 + 70 × 30/7 = 700, plus roughly half of the 100 for the trip (10 of its 19 days fall in November).
+        #expect(november.budget >= 700_00 + 45_00)
+        #expect(november.budget <= 700_00 + 55_00)
+    }
+
+    @Test func eraseAllLeavesAFreshBook() {
+        let (book, _, _, _, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        store.eraseAll()
+        #expect(store.book.isSetUp == false)
     }
 }

@@ -19,8 +19,13 @@ final class NoticeInbox {
         var dismissed: Set<String>
     }
 
-    private init() {
-        persists = !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
+    private convenience init() {
+        self.init(persists: !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory"))
+    }
+
+    /// `persists: false` keeps everything in memory (tests).
+    init(persists: Bool) {
+        self.persists = persists
         if persists, let data = UserDefaults.standard.data(forKey: "HamyonInbox"),
            let saved = try? JSONDecoder().decode(Saved.self, from: data) {
             arrived = saved.arrived
@@ -30,12 +35,13 @@ final class NoticeInbox {
     }
 
     /// Moves reminders whose time has come into the list, then remembers the new schedule.
-    func sync(_ book: Book, now: Date = .now) {
+    func sync(_ book: Book, now: Date = .now, payments: Bool? = nil, debts: Bool? = nil, loans: Bool? = nil) {
         for notice in scheduled where notice.date <= now && !dismissed.contains(notice.id) && !arrived.contains(where: { $0.id == notice.id }) {
             arrived.append(notice)
         }
         let settings = ReminderSettings.shared
-        scheduled = Reminders.notices(for: book, payments: settings.payments, debts: settings.debts, loans: settings.loans, now: now)
+        scheduled = Reminders.notices(for: book, payments: payments ?? settings.payments, debts: debts ?? settings.debts,
+                                      loans: loans ?? settings.loans, now: now)
         trim(now)
         save()
     }
