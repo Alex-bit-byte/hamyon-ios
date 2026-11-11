@@ -1,0 +1,512 @@
+import SwiftUI
+
+// MARK: - Helpers
+
+private func rateText(_ rate: Decimal) -> String {
+    rate.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "ru_RU")))
+}
+
+private func parseRate(_ text: String) -> Decimal? {
+    let clean = text.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
+    guard !clean.isEmpty, let value = Decimal(string: clean), value >= 0, value <= 1000 else { return nil }
+    return value
+}
+
+private func termTitle(_ months: Int) -> String {
+    let years = months / 12, rest = months % 12
+    switch (years, rest) {
+    case (0, _): return "\(rest) мес."
+    case (_, 0): return "\(years) \(years == 1 ? "год" : years < 5 ? "года" : "лет")"
+    default: return "\(years) г. \(rest) мес."
+    }
+}
+
+// MARK: - List
+
+struct LoansView: View {
+    @Environment(Store.self) private var store
+    @State private var adding = false
+
+    var body: some View {
+        let book = store.book
+        let loans = book.allLoans
+        let active = loans.filter { book.summary(of: $0).remaining > 0 }
+        let closed = loans.filter { book.summary(of: $0).remaining == 0 }
+        List {
+            if loans.isEmpty {
+                Section {
+                    EmptyHint(title: "Кредитов нет",
+                              message: "Укажите сумму, ставку и срок: Hamyon посчитает платёж, покажет график и напомнит о каждом платеже.",
+                              icon: "percent", actionTitle: "Добавить кредит") { adding = true }
+                }
+                .cardRows()
+            }
+            if !active.isEmpty {
+                Section {
+                    ForEach(active) { loan in
+                        NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, book: book) }
+                    }
+                } header: {
+                    HStack {
+                        Text("Действующие")
+                        Spacer()
+                        let total = active.reduce(Minor(0)) { $0 + book.toBase(book.summary(of: $1).remaining, book.currency(of: $1.accountID)) }
+                        Text(Money.format(total, book.baseCurrency)).monospacedDigit()
+                    }
+                }
+                .cardRows()
+            }
+            if !closed.isEmpty {
+                Section("Выплаченные") {
+                    ForEach(closed) { loan in
+                        NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, book: book) }
+                    }
+                }
+                .cardRows()
+            }
+        }
+        .appListStyle()
+        .navigationTitle("Кредиты")
+        .inlineTitle()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Label("Новый кредит", systemImage: "plus") } }
+        }
+        .entryPanel(isPresented: $adding, height: 760) { LoanForm(loan: nil).appAppearance() }
+    }
+}
+
+struct LoanRow: View {
+    let loan: Loan
+    let book: Book
+
+    var body: some View {
+        let summary = book.summary(of: loan)
+        let currency = book.currency(of: loan.accountID)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                IconBadge(icon: "percent", tint: AppColors.color(loan.color), size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(loan.name).font(.rowTitle).lineLimit(1)
+                    Text([loan.lender, "\(rateText(loan.annualRate)) % годовых"].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer()
+                Text("\(Int((summary.progress * 100).rounded())) %").font(.headline.monospacedDigit())
+            }
+            ProgressBar(value: summary.progress, warnAt: 2, tint: AppColors.color(loan.color))
+            HStack {
+                if let next = summary.nextInstallment {
+                    Text("Платёж \(Money.format(next.payment, currency)) · \(next.date.dayTitle.lowercased())")
+                } else {
+                    Text("Выплачен")
+                }
+                Spacer()
+                Text("Осталось \(Money.format(summary.remaining, currency))").fontWeight(.semibold)
+            }
+            .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Detail
+
+struct LoanDetailView: View {
+    let loanID: UUID
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var editing = false
+    @State private var paidAhead = false
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        let book = store.book
+        if let loan = book.loan(loanID) {
+            let currency = book.currency(of: loan.accountID)
+            let summary = book.summary(of: loan)
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text([loan.lender, "\(rateText(loan.annualRate)) % годовых, \(termTitle(loan.termMonths))"].filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                        HeroAmount(caption: "Осталось выплатить", amount: summary.remaining, currency: currency)
+                        ProgressBar(value: summary.progress, warnAt: 2, tint: AppColors.color(loan.color))
+                        AmountLine(title: "Сумма кредита", amount: Money.double(loan.principal))
+                        AmountLine(title: "Основной долг выплачен", amount: Money.double(summary.paidPrincipal), tint: Palette.income)
+                        AmountLine(title: "Проценты выплачены", amount: Money.double(summary.paidInterest), tint: Palette.loan)
+                        AmountLine(title: "Переплата за весь срок", amount: Money.double(summary.overpayment), tint: Palette.expense)
+                        HStack { Text("Тип платежа").foregroundStyle(.secondary); Spacer(); Text(loan.scheme == .annuity && loan.customPayment != nil ? "Аннуитетный (платёж вручную)" : loan.scheme.title) }
+                        HStack { Text("Списание").foregroundStyle(.secondary); Spacer(); Text(loan.autoPay ? "Автоматически" : "С подтверждением") }
+                        if !loan.note.isEmpty { Text(loan.note).foregroundStyle(.secondary) }
+                    }
+                }
+                .cardRows()
+                if let next = summary.nextInstallment {
+                    Section {
+                        Button { store.payNextInstallment(of: loan.id) } label: {
+                            HStack {
+                                Label("Записать платёж", systemImage: "checkmark.circle")
+                                Spacer()
+                                Text(Money.format(next.payment, currency)).foregroundStyle(.secondary).monospacedDigit()
+                            }
+                        }
+                        Button { paidAhead = true } label: { Label("Досрочный платёж", systemImage: "bolt.circle") }
+                    } footer: {
+                        Text("Ближайший платёж — \(next.date.shortDate) Он запишется расходом со счёта «\(book.account(loan.accountID)?.name ?? "")». Досрочный платёж уменьшает следующие платежи, срок остаётся.")
+                    }
+                    .cardRows()
+                }
+                Section("График платежей") {
+                    ForEach(summary.schedule) { row in
+                        installmentRow(row, isNext: row.index == summary.nextInstallment?.index, currency: currency)
+                    }
+                }
+                .cardRows()
+                Section {
+                    Button(role: .destructive) { confirmingDelete = true } label: {
+                        Label("Удалить кредит", systemImage: "trash").foregroundStyle(Palette.expense)
+                    }
+                }
+                .cardRows()
+            }
+            .appListStyle()
+            .navigationTitle(loan.name)
+            .inlineTitle()
+            .toolbar {
+                ToolbarItem(placement: .automatic) { Button { editing = true } label: { Label("Изменить", systemImage: "pencil") } }
+            }
+            .entryPanel(isPresented: $editing, height: 760) { LoanForm(loan: loan).appAppearance() }
+            .entryPanel(isPresented: $paidAhead, height: 520) { ExtraPaymentForm(loan: loan).appAppearance() }
+            .appDialog(isPresented: $confirmingDelete, title: "Удалить кредит «\(loan.name)»?",
+                       message: "Он исчезнет из списка и напоминаний. Записи о платежах останутся обычными записями.",
+                       choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(loan: loan.id); dismiss() }])
+        } else {
+            EmptyHint(title: "Кредит удалён", message: "", icon: "trash")
+        }
+    }
+
+    private func installmentRow(_ row: LoanInstallment, isNext: Bool, currency: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: row.isPaid ? "checkmark.circle.fill" : isNext ? "circle.inset.filled" : "circle")
+                .foregroundStyle(row.isPaid ? Palette.income : isNext ? Palette.accent : Color.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.date.shortDate).fontWeight(isNext ? .semibold : .regular)
+                Text("долг \(Money.format(row.principal, currency))")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text("проценты \(Money.format(row.interest, currency))")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Money.format(row.payment, currency)).fontWeight(.semibold).monospacedDigit()
+                Text("остаток \(Money.format(row.balanceAfter, currency))").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+        }
+        .opacity(row.isPaid ? 0.6 : 1)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Extra payment
+
+struct ExtraPaymentForm: View {
+    let loan: Loan
+    @Environment(Store.self) private var store
+    private let close = SheetCloser()
+    @State private var amountText = ""
+    @State private var date = Date.now
+    @State private var keypadShown = true
+    @State private var problem: String?
+
+    var body: some View {
+        let book = store.book
+        let summary = book.summary(of: loan)
+        FormChrome {
+            Form {
+                Section {
+                    AmountInput(title: "Сумма досрочного платежа", text: $amountText, tint: Palette.loan,
+                                currency: book.currency(of: loan.accountID), keypadShown: $keypadShown)
+                    DatePicker("Дата", selection: $date, displayedComponents: .date)
+                } footer: {
+                    Text("Осталось выплатить: \(Money.format(summary.remaining, book.currency(of: loan.accountID))). Срок кредита не меняется, платежи станут меньше.")
+                }
+                .cardRows()
+                Section {
+                    Button("Погасить всё") { amountText = Money.editable(summary.remaining) }
+                }
+                .cardRows()
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
+            .formChrome("Досрочный платёж") {
+                Button("Отмена") { close() }
+            } confirm: {
+                Button("Записать") {
+                    guard let amount = Money.parse(amountText), amount > 0 else { problem = "Введите сумму больше нуля."; return }
+                    guard amount <= summary.remaining else { problem = "Сумма больше остатка долга."; return }
+                    store.addExtraPayment(to: loan.id, amount: amount, date: date)
+                    close()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+            .amountKeypad(text: $amountText, shown: $keypadShown)
+            .alert("Проверьте платёж", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("Понятно", role: .cancel) {}
+            } message: { Text(problem ?? "") }
+        }
+    }
+}
+
+// MARK: - Form
+
+struct LoanForm: View {
+    let loan: Loan?
+    @Environment(Store.self) private var store
+    private let close = SheetCloser()
+    @State private var draft = Loan(name: "", principal: 0, annualRate: 0, termMonths: 12, start: .now, firstPayment: .now, accountID: UUID())
+    @State private var amountText = ""
+    @State private var rate = ""
+    @State private var credit = true
+    @State private var firstPaymentChosen = false
+    @State private var paidChosen = false
+    @State private var paymentText = ""
+    @State private var paymentEdited = false
+    @State private var keypadShown = false
+    @FocusState private var nameFocused: Bool
+    @State private var amountFocus = false
+    @State private var problem: String?
+
+    private var calculated: Minor? {
+        guard let principal = Money.parse(amountText), principal > 0, let annual = parseRate(rate) ?? (rate.isEmpty ? 0 : nil) else { return nil }
+        return LoanMath.calculatedPayment(principal: principal, annualRate: annual, termMonths: draft.termMonths,
+                                          scheme: draft.scheme, firstPayment: draft.firstPayment)
+    }
+
+    /// The payment typed by the user, when it differs from the calculated one.
+    private var custom: Minor? {
+        guard draft.scheme == .annuity, paymentEdited, let typed = Money.parse(paymentText), typed > 0, typed != calculated else { return nil }
+        return typed
+    }
+
+    /// Fills the payment field from the terms, unless the user has typed their own.
+    private func refreshPayment() {
+        guard !paymentEdited else { return }
+        paymentText = calculated.map { Money.editable($0) } ?? ""
+    }
+
+    /// Payments dated before today: for a loan taken earlier they were made outside the app.
+    private var pastCount: Int {
+        let calendar = AppCalendar.current
+        let today = Date.now.startOfDay
+        return (0..<max(1, draft.termMonths)).filter { (calendar.date(byAdding: .month, value: $0, to: draft.firstPayment) ?? .now) < today }.count
+    }
+
+    private var years: Binding<Int> {
+        Binding(get: { draft.termMonths / 12 }, set: { draft.termMonths = max(1, $0 * 12 + draft.termMonths % 12) })
+    }
+
+    private var months: Binding<Int> {
+        Binding(get: { draft.termMonths % 12 }, set: { draft.termMonths = max(1, draft.termMonths / 12 * 12 + $0) })
+    }
+
+    var body: some View {
+        let book = store.book
+        let currency = book.currency(of: draft.accountID)
+        FormChrome {
+            Form {
+                Section {
+                    TextField("Название", text: $draft.name, prompt: Text("Например, «Автокредит»"))
+                        .accessibilityLabel("Название")
+                        .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
+                    AmountInput(title: "Сумма кредита", text: $amountText, tint: Palette.loan, currency: currency,
+                                keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
+                    HStack {
+                        Text("Ставка, % годовых")
+                        TextField("", text: $rate, prompt: Text("0"))
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            #if os(iOS)
+                            .keyboardType(.decimalPad)
+                            #endif
+                            .amountOnly($rate)
+                    }
+                    TextField("Банк или кто выдал", text: $draft.lender)
+                }
+                .cardRows()
+                Section {
+                    Stepper("Лет: \(years.wrappedValue)", value: years, in: 0...40)
+                    Stepper("Месяцев: \(months.wrappedValue)", value: months, in: 0...11)
+                    Picker("Платёж", selection: $draft.scheme) {
+                        ForEach(LoanScheme.allCases) { Text($0.title).tag($0) }
+                    }
+                } header: {
+                    Text("Срок")
+                } footer: {
+                    Text(draft.scheme.hint)
+                }
+                .cardRows()
+                paymentSection(currency: currency)
+                Section {
+                    Picker("Счёт для платежей", selection: $draft.accountID) {
+                        ForEach(book.sortedAccounts()) { Text($0.name).tag($0.id) }
+                    }
+                    DatePicker("Получен", selection: $draft.start, displayedComponents: .date)
+                        .onChange(of: draft.start) { _, start in
+                            if !firstPaymentChosen { draft.firstPayment = AppCalendar.current.date(byAdding: .month, value: 1, to: start) ?? start }
+                        }
+                    DatePicker("Первый платёж", selection: Binding(get: { draft.firstPayment }, set: { draft.firstPayment = $0; firstPaymentChosen = true }),
+                               displayedComponents: .date)
+                    if loan == nil {
+                        Toggle("Зачислить сумму на счёт", isOn: $credit)
+                    }
+                    Stepper("Уже выплачено платежей: \(draft.handled)", value: Binding(get: { draft.handled },
+                            set: { draft.handled = $0; paidChosen = true }), in: 0...max(1, draft.termMonths))
+                    Toggle("Напоминать о платежах", isOn: $draft.remind)
+                    Toggle("Списывать автоматически", isOn: $draft.autoPay)
+                    TextField("Заметка", text: $draft.note, axis: .vertical)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Платежи до сегодняшнего дня считаются уже выплаченными, в записи они не попадут.")
+                        if draft.autoPay {
+                            Text("Каждый платёж запишется сам в свой день расходом со счёта. Если приложение не открывали, платежи запишутся при следующем запуске.")
+                        } else {
+                            Text("Без автосписания платёж нужно подтверждать в «Планах».")
+                        }
+                        if loan == nil, credit {
+                            Text("Сумма кредита придёт на счёт доходом в категории «Долги и займы».")
+                        }
+                    }
+                }
+                .cardRows()
+                preview(currency: currency)
+                Section("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
+            .formChrome(loan == nil ? "Новый кредит" : "Кредит") {
+                Button("Отмена") { close() }
+            } confirm: {
+                Button("Сохранить", action: save).keyboardShortcut(.defaultAction)
+            }
+            .amountKeypad(text: $amountText, shown: $keypadShown)
+            .onAppear {
+                if let loan {
+                    draft = loan
+                    amountText = Money.editable(loan.principal)
+                    rate = rateText(loan.annualRate)
+                    firstPaymentChosen = true
+                    paidChosen = true
+                    if let custom = loan.customPayment {
+                        paymentEdited = true
+                        paymentText = Money.editable(custom)
+                    } else {
+                        refreshPayment()
+                    }
+                } else {
+                    if let first = book.sortedAccounts().first { draft.accountID = first.id }
+                    draft.firstPayment = AppCalendar.current.date(byAdding: .month, value: 1, to: draft.start) ?? draft.start
+                    draft.color = book.allLoans.count
+                    draft.handled = pastCount
+                }
+            }
+            .onChange(of: draft.firstPayment) { if !paidChosen { draft.handled = pastCount }; refreshPayment() }
+            .onChange(of: draft.termMonths) { if !paidChosen { draft.handled = pastCount }; refreshPayment() }
+            .onChange(of: draft.scheme) { refreshPayment() }
+            .onChange(of: amountText) { refreshPayment() }
+            .onChange(of: rate) { refreshPayment() }
+            .alert("Проверьте кредит", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("Понятно", role: .cancel) {}
+            } message: { Text(problem ?? "") }
+        }
+    }
+
+    /// The monthly payment: worked out from the terms, and editable to the one the bank takes.
+    @ViewBuilder private func paymentSection(currency: String) -> some View {
+        if let calculated {
+            Section {
+                if draft.scheme == .annuity {
+                    HStack {
+                        Text("Платёж в месяц")
+                        TextField("", text: Binding(get: { paymentText }, set: { paymentText = $0; paymentEdited = true }), prompt: Text("0"))
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            .fontWeight(.semibold)
+                            #if os(iOS)
+                            .keyboardType(.decimalPad)
+                            #endif
+                            .amountOnly($paymentText)
+                        Text(CurrencyCatalog.symbol(currency)).foregroundStyle(.secondary)
+                    }
+                    if custom != nil {
+                        HStack {
+                            Text("По расчёту: \(Money.format(calculated, currency))").font(.footnote).foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Вернуть расчётный") { paymentEdited = false; refreshPayment() }.font(.footnote)
+                        }
+                    }
+                } else {
+                    HStack {
+                        Text("Первый платёж")
+                        Spacer()
+                        Text(Money.format(calculated, currency)).fontWeight(.semibold).monospacedDigit()
+                    }
+                }
+            } footer: {
+                Text(draft.scheme == .annuity
+                     ? "Посчитан по сумме, ставке и сроку. Если банк берёт другую сумму, впишите её: график пересчитается от неё."
+                     : "При дифференцированном платеже сумма меняется каждый месяц, весь график показан в карточке кредита.")
+            }
+            .cardRows()
+        }
+    }
+
+    /// What the terms add up to, before saving.
+    @ViewBuilder private func preview(currency: String) -> some View {
+        if let principal = Money.parse(amountText), principal > 0, let annual = parseRate(rate) ?? (rate.isEmpty ? 0 : nil) {
+            let schedule = LoanMath.schedule(principal: principal, annualRate: annual, termMonths: draft.termMonths,
+                                             scheme: draft.scheme, firstPayment: draft.firstPayment, fixedPayment: custom)
+            if let first = schedule.first, let last = schedule.last {
+                let total = schedule.reduce(Minor(0)) { $0 + $1.payment }
+                Section("Расчёт") {
+                    if draft.scheme == .annuity {
+                        AmountLine(title: "Платёж в месяц", amount: Money.double(first.payment))
+                    } else {
+                        AmountLine(title: "Первый платёж", amount: Money.double(first.payment))
+                        AmountLine(title: "Последний платёж", amount: Money.double(last.payment))
+                    }
+                    AmountLine(title: "Всего выплатите", amount: Money.double(total))
+                    AmountLine(title: "Переплата", amount: Money.double(total - principal), tint: Palette.expense)
+                }
+                .cardRows()
+            }
+        }
+    }
+
+    private func save() {
+        let name = draft.name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { problem = "Введите название кредита."; return }
+        guard let principal = Money.parse(amountText), principal > 0 else { problem = "Введите сумму кредита больше нуля."; return }
+        guard let annual = parseRate(rate) ?? (rate.isEmpty ? 0 : nil) else { problem = "Ставка должна быть числом от 0 до 1000."; return }
+        guard draft.termMonths >= 1 else { problem = "Укажите срок кредита."; return }
+        guard store.book.account(draft.accountID) != nil else { problem = "Выберите счёт."; return }
+        // A payment under the first month's interest would never repay the loan.
+        if let custom, Decimal(custom) <= Decimal(principal) * annual / 100 / 12 {
+            problem = "Платёж меньше процентов за первый месяц: так кредит не погасится."
+            return
+        }
+        var result = draft
+        result.customPayment = custom
+        result.name = name
+        result.principal = principal
+        result.annualRate = annual
+        result.lender = result.lender.trimmingCharacters(in: .whitespaces)
+        // A shorter term than the payments already made would leave nothing to pay.
+        result.handled = min(result.handled, result.termMonths)
+        store.save(result, creditToAccount: loan == nil && credit)
+        close()
+    }
+}

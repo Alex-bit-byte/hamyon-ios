@@ -838,6 +838,7 @@ struct RemindersForm: View {
             Section {
                 Toggle("Плановые платежи: накануне в 10:00 и в день в 9:00", isOn: $settings.payments)
                 Toggle("Сроки долгов: накануне и в день", isOn: $settings.debts)
+                Toggle("Платежи по кредитам: накануне и в день", isOn: $settings.loans)
                 Toggle("Бюджеты: при достижении порога и при перерасходе", isOn: $settings.budgets)
             } footer: {
                 Text("Напоминания приходят от самого устройства, интернет и аккаунт не нужны. У каждого платежа напоминание можно выключить в его форме.")
@@ -858,7 +859,7 @@ struct RemindersForm: View {
         .navigationTitle("Напоминания")
         .inlineTitle()
         .task { allowed = await Notifier.shared.authorized() }
-        .onChange(of: [settings.payments, settings.debts, settings.budgets]) {
+        .onChange(of: [settings.payments, settings.debts, settings.budgets, settings.loans]) {
             Task { await Notifier.shared.reschedule(store.book) }
         }
     }

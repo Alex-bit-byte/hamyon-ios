@@ -74,6 +74,10 @@ enum DemoData {
         book.records.append(Record(type: .income, amount: 200_00, accountID: cash,
                                    categoryID: book.categories.first { $0.name == "Долги и займы" && $0.kind == .income }?.id,
                                    date: day(8), note: "Возврат долга: Фаррух", payee: "Фаррух", debtID: debt.id))
+        let loanStart = calendar.date(byAdding: .month, value: -3, to: now) ?? now
+        book.loans = [Loan(name: "Автокредит", lender: "Банк Эсхата", principal: 30_000_00, annualRate: 18, termMonths: 24, scheme: .annuity,
+                           start: loanStart, firstPayment: calendar.date(byAdding: .month, value: 1, to: loanStart) ?? now,
+                           accountID: card.id, handled: 2, color: 2)]
         book.templates = [RecordTemplate(name: "Кофе", amount: 18_00, accountID: card.id, categoryID: category("Кофе"), payee: "Кофейня")]
         return book
     }

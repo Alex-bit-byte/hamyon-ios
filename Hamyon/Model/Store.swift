@@ -131,6 +131,8 @@ extension Store {
             book.records.removeAll { $0.accountID == id || $0.toAccountID == id }
             book.planned.removeAll { $0.accountID == id || $0.toAccountID == id }
             book.debts.removeAll { $0.accountID == id }
+            book.loans?.removeAll { $0.accountID == id }
+            if book.loans?.isEmpty == true { book.loans = nil }
             for index in book.budgets.indices { book.budgets[index].accountIDs.removeAll { $0 == id } }
             for index in book.templates.indices where book.templates[index].accountID == id {
                 book.templates[index].accountID = nil
@@ -358,6 +360,59 @@ extension Store {
         update { book in
             book.debts.removeAll { $0.id == id }
             for index in book.records.indices where book.records[index].debtID == id { book.records[index].debtID = nil }
+        }
+    }
+
+    // MARK: Loans
+
+    /// Saves a loan. A new one can also credit its amount to the account as income.
+    func save(_ loan: Loan, creditToAccount: Bool = false) {
+        update { book in
+            var all = book.loans ?? []
+            if let index = all.firstIndex(where: { $0.id == loan.id }) {
+                all[index] = loan
+            } else {
+                all.append(loan)
+                if creditToAccount {
+                    let category = book.categories.first { $0.name == "Долги и займы" && $0.parentID == nil && $0.kind == .income }?.id
+                    book.records.append(Record(type: .income, amount: loan.principal, accountID: loan.accountID, categoryID: category,
+                                               date: loan.start, note: "Кредит: \(loan.name)", payee: loan.lender, loanID: loan.id))
+                }
+            }
+            book.loans = all
+            book.runLoanAutoPay()
+        }
+    }
+
+    /// Removes a loan; its records stay as ordinary records.
+    func delete(loan id: UUID) {
+        update { book in
+            book.loans?.removeAll { $0.id == id }
+            if book.loans?.isEmpty == true { book.loans = nil }
+            for index in book.records.indices where book.records[index].loanID == id { book.records[index].loanID = nil }
+        }
+    }
+
+    /// Records the next payment of a loan and moves the schedule on.
+    func payNextInstallment(of loanID: UUID) {
+        update { book in
+            guard var loans = book.loans, let index = loans.firstIndex(where: { $0.id == loanID }),
+                  let next = book.summary(of: loans[index]).nextInstallment else { return }
+            book.records.append(book.paymentRecord(for: loans[index], installment: next))
+            loans[index].handled += 1
+            book.loans = loans
+        }
+    }
+
+    /// Money paid ahead of the schedule: leaves the account now, and the later payments get smaller.
+    func addExtraPayment(to loanID: UUID, amount: Minor, date: Date) {
+        update { book in
+            guard amount > 0, var loans = book.loans, let index = loans.firstIndex(where: { $0.id == loanID }) else { return }
+            loans[index].extras.append(LoanExtraPayment(date: date, amount: amount))
+            let category = book.categories.first { $0.name == "Долги и займы" && $0.parentID == nil && $0.kind == .expense }?.id
+            book.records.append(Record(type: .expense, amount: amount, accountID: loans[index].accountID, categoryID: category, date: date,
+                                       note: "Досрочный платёж: \(loans[index].name)", payee: loans[index].lender, loanID: loanID))
+            book.loans = loans
         }
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum PlanningSection: Hashable {
-    case budgets, planned, goals, debts
+    case budgets, planned, goals, debts, loans
 }
 
 /// The planning hub: tiles for budgets, planned payments, goals and debts, each with its headline number.
@@ -18,13 +18,18 @@ struct PlanningView: View {
                     tile(.planned, title: "Платежи", subtitle: plannedLine, icon: "calendar", tint: Palette.balance)
                     tile(.goals, title: "Цели", subtitle: goalsLine, icon: "flag.fill", tint: Palette.savingsButton)
                     tile(.debts, title: "Долги", subtitle: debtsLine, icon: "arrow.left.arrow.right", tint: Palette.loan)
+                    tile(.loans, title: "Кредиты", subtitle: loansLine, icon: "percent", tint: Palette.expense)
                 }
                 let due = book.duePayments()
-                if !due.isEmpty {
+                let dueLoans = book.dueLoans()
+                if !due.isEmpty || !dueLoans.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         Label("Ждут подтверждения", systemImage: "bell.badge").headingFont()
                         ForEach(due) { payment in
                             DuePaymentRow(payment: payment)
+                        }
+                        ForEach(dueLoans, id: \.loan.id) { item in
+                            DueLoanRow(loan: item.loan, installment: item.installment)
                         }
                     }
                     .card()
@@ -56,6 +61,7 @@ struct PlanningView: View {
             case .planned: PlannedPaymentsView()
             case .goals: GoalsView()
             case .debts: DebtsView()
+            case .loans: LoansView()
             }
         }
         .navigationDestination(for: UUID.self) { BudgetDetailView(budgetID: $0) }
@@ -84,6 +90,13 @@ struct PlanningView: View {
         if active.isEmpty { return "Копите на что-то важное" }
         let saved = active.reduce(Minor(0)) { $0 + $1.saved }
         return "Накоплено \(Money.format(saved, book.baseCurrency))"
+    }
+
+    private var loansLine: String {
+        let active = book.allLoans.filter { book.summary(of: $0).remaining > 0 }
+        if active.isEmpty { return "Платёж по ставке, график и напоминания" }
+        let left = active.reduce(Minor(0)) { $0 + book.toBase(book.summary(of: $1).remaining, book.currency(of: $1.accountID)) }
+        return "Осталось \(Money.format(left, book.baseCurrency))"
     }
 
     private var debtsLine: String {
@@ -445,6 +458,33 @@ struct DuePaymentRow: View {
                 }
                 .buttonStyle(.bordered)
             }
+        }
+    }
+}
+
+/// A loan payment that has come due: one tap records it.
+struct DueLoanRow: View {
+    let loan: Loan
+    let installment: LoanInstallment
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let book = store.book
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                IconBadge(icon: "percent", tint: AppColors.color(loan.color), size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Кредит: \(loan.name)").font(.rowTitle).lineLimit(1)
+                    Text("\(installment.date.dayTitle) · по графику").font(.footnote).foregroundStyle(Palette.expense)
+                }
+                Spacer()
+                Text(Money.format(-installment.payment, book.currency(of: loan.accountID))).fontWeight(.semibold).foregroundStyle(Palette.expense).monospacedDigit()
+            }
+            Button { store.payNextInstallment(of: loan.id) } label: {
+                Label("Записать платёж", systemImage: "checkmark").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Palette.accentStrong)
         }
     }
 }

@@ -7,8 +7,8 @@ struct SettingsView: View {
 
     private var remindersLine: String {
         let settings = ReminderSettings.shared
-        let on = [settings.payments, settings.debts, settings.budgets].filter { $0 }.count
-        return on == 0 ? "Выключены" : "\(on) из 3"
+        let on = [settings.payments, settings.debts, settings.budgets, settings.loans].filter { $0 }.count
+        return on == 0 ? "Выключены" : "\(on) из 4"
     }
 
     var body: some View {
@@ -133,7 +133,7 @@ struct NotificationsView: View {
 
     var body: some View {
         let settings = ReminderSettings.shared
-        let notices = Reminders.notices(for: store.book, payments: settings.payments, debts: settings.debts)
+        let notices = Reminders.notices(for: store.book, payments: settings.payments, debts: settings.debts, loans: settings.loans)
         List {
             Section {
                 NavigationLink { RemindersForm() } label: { Label("Настроить уведомления", systemImage: "gearshape") }
@@ -197,6 +197,6 @@ struct HomeToolbar: ToolbarContent {
     private var hasSoon: Bool {
         let settings = ReminderSettings.shared
         let soon = Date.now.addingTimeInterval(2 * 86_400)
-        return Reminders.notices(for: store.book, payments: settings.payments, debts: settings.debts).contains { $0.date <= soon }
+        return Reminders.notices(for: store.book, payments: settings.payments, debts: settings.debts, loans: settings.loans).contains { $0.date <= soon }
     }
 }

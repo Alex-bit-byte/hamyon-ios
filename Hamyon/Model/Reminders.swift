@@ -10,12 +10,14 @@ final class ReminderSettings {
     var payments: Bool { didSet { UserDefaults.standard.set(payments, forKey: "HamyonRemindPayments") } }
     var debts: Bool { didSet { UserDefaults.standard.set(debts, forKey: "HamyonRemindDebts") } }
     var budgets: Bool { didSet { UserDefaults.standard.set(budgets, forKey: "HamyonRemindBudgets") } }
+    var loans: Bool { didSet { UserDefaults.standard.set(loans, forKey: "HamyonRemindLoans") } }
 
     private init() {
         let defaults = UserDefaults.standard
         payments = defaults.object(forKey: "HamyonRemindPayments") as? Bool ?? true
         debts = defaults.object(forKey: "HamyonRemindDebts") as? Bool ?? true
         budgets = defaults.object(forKey: "HamyonRemindBudgets") as? Bool ?? true
+        loans = defaults.object(forKey: "HamyonRemindLoans") as? Bool ?? true
     }
 }
 
@@ -33,7 +35,7 @@ enum Reminders {
 
     /// Reminders for planned payments (the day before at 10:00 and on the day at 9:00) and debt due dates,
     /// for the next 60 days, earliest first.
-    static func notices(for book: Book, payments: Bool = true, debts: Bool = true, now: Date = .now) -> [Notice] {
+    static func notices(for book: Book, payments: Bool = true, debts: Bool = true, loans: Bool = true, now: Date = .now) -> [Notice] {
         let calendar = AppCalendar.current
         let horizon = DateRange(start: now, end: calendar.date(byAdding: .day, value: 60, to: now) ?? now)
         var result: [Notice] = []
@@ -56,6 +58,24 @@ enum Reminders {
                     if let onDay = at(date, hour: 9, dayOffset: 0), horizon.contains(onDay) {
                         result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).day", date: onDay,
                                              title: "Сегодня: \(payment.name)", body: "\(amount), \(action)."))
+                    }
+                }
+            }
+        }
+
+        if loans {
+            for loan in book.allLoans where loan.remind {
+                let currency = book.currency(of: loan.accountID)
+                for installment in book.summary(of: loan).schedule.filter({ !$0.isPaid }).prefix(3) {
+                    let amount = Money.format(installment.payment, currency)
+                    let action = loan.autoPay ? "спишется сам" : "подтвердите в «Планах»"
+                    if let before = at(installment.date, hour: 10, dayOffset: -1), horizon.contains(before) {
+                        result.append(Notice(id: "loan.\(loan.id).\(installment.index).before", date: before,
+                                             title: "Завтра платёж по кредиту", body: "\(loan.name): \(amount), \(action)."))
+                    }
+                    if let onDay = at(installment.date, hour: 9, dayOffset: 0), horizon.contains(onDay) {
+                        result.append(Notice(id: "loan.\(loan.id).\(installment.index).day", date: onDay,
+                                             title: "Сегодня платёж по кредиту", body: "\(loan.name): \(amount), \(action)."))
                     }
                 }
             }
@@ -124,7 +144,7 @@ final class Notifier {
 
     func reschedule(_ book: Book) async {
         let settings = ReminderSettings.shared
-        let notices = Reminders.notices(for: book, payments: settings.payments, debts: settings.debts)
+        let notices = Reminders.notices(for: book, payments: settings.payments, debts: settings.debts, loans: settings.loans)
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("hamyon.") }
         center.removePendingNotificationRequests(withIdentifiers: old)
         await deliver(notices, now: false)

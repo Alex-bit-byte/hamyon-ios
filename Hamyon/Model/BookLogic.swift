@@ -353,8 +353,10 @@ extension Book {
             planned += payment.type == .income ? value : -value
         }
 
+        planned -= loanPayments(in: rest, accounts: ids)
+
         let lookBack = DateRange(start: calendar.date(byAdding: .day, value: -90, to: today) ?? today, end: today)
-        let history = statRecords(in: lookBack, accounts: ids).filter { $0.plannedPaymentID == nil && $0.debtID == nil }
+        let history = statRecords(in: lookBack, accounts: ids).filter { $0.plannedPaymentID == nil && $0.debtID == nil && $0.loanID == nil }
         let days = rest.days
         var usual: Minor = 0
         if let first = history.map(\.date).min() {
@@ -537,6 +539,7 @@ extension Book {
                 made += 1
             }
         }
+        made += runLoanAutoPay(now: now)
         return made
     }
 }
@@ -604,7 +607,7 @@ extension Book {
             var income: Minor = 0, debts: Minor = 0, expenses: Minor = 0
             for record in statRecords(in: range, accounts: ids) {
                 let amount = toBase(record.amount, currency(of: record.accountID))
-                switch (record.type, record.debtID != nil) {
+                switch (record.type, record.debtID != nil || record.loanID != nil) {
                 case (.income, false): income += amount
                 case (.expense, true): debts += amount
                 case (.expense, false): expenses += amount

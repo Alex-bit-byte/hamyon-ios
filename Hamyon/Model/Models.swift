@@ -142,6 +142,8 @@ struct Record: Codable, Hashable, Identifiable {
     /// `amount` then holds the same money converted to the account's currency.
     var originalAmount: Minor?
     var originalCurrency: String?
+    /// A payment on a loan, or the money it paid out.
+    var loanID: UUID?
 
     static let maxLabels = 5
 }
@@ -330,6 +332,56 @@ enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum LoanScheme: String, Codable, CaseIterable, Identifiable {
+    /// Equal payments: interest shrinks, the share of the debt grows.
+    case annuity
+    /// A fixed share of the debt each month plus interest on what is left: payments shrink.
+    case differentiated
+
+    var id: String { rawValue }
+
+    var title: String { self == .annuity ? "Аннуитетный" : "Дифференцированный" }
+    var hint: String {
+        self == .annuity ? "Платёж одинаковый каждый месяц" : "Платёж уменьшается с каждым месяцем"
+    }
+}
+
+/// Money paid ahead of the schedule. The term stays, the payments get smaller.
+struct LoanExtraPayment: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var date: Date
+    var amount: Minor
+}
+
+struct Loan: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var name: String
+    /// The bank or the person.
+    var lender = ""
+    /// In the currency of `accountID`.
+    var principal: Minor
+    /// Percent per year, as the user types it: 18.5.
+    var annualRate: Decimal
+    var termMonths: Int
+    var scheme: LoanScheme = .annuity
+    /// The day the money was received.
+    var start: Date
+    /// Date of the first payment; the others fall on the same day of the following months.
+    var firstPayment: Date
+    /// The account the payments come out of.
+    var accountID: UUID
+    var note = ""
+    /// The monthly payment the bank really takes, when it differs from the calculated one. Annuity loans only.
+    var customPayment: Minor?
+    /// How many payments are recorded.
+    var handled = 0
+    var extras: [LoanExtraPayment] = []
+    var remind = true
+    /// Records each payment by itself on its date instead of waiting for a confirmation.
+    var autoPay = false
+    var color: Int = 0
+}
+
 /// Everything the user owns, saved as one JSON file.
 struct Book: Codable, Equatable {
     var version = 1
@@ -346,4 +398,6 @@ struct Book: Codable, Equatable {
     var debts: [Debt] = []
     var widgets: [DashboardWidget] = [.balanceTrend, .lastRecords, .spending, .planned, .budgets]
     var isSetUp = false
+    /// Optional so files saved before loans existed still load.
+    var loans: [Loan]?
 }

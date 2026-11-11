@@ -1,0 +1,185 @@
+import Foundation
+
+/// One payment of a loan's schedule.
+struct LoanInstallment: Identifiable, Hashable {
+    /// 0 for the first payment.
+    let index: Int
+    let date: Date
+    let payment: Minor
+    /// The part that repays the debt.
+    let principal: Minor
+    let interest: Minor
+    /// What is left to repay after this payment.
+    let balanceAfter: Minor
+    var isPaid: Bool
+
+    var id: Int { index }
+}
+
+struct LoanSummary {
+    let schedule: [LoanInstallment]
+    var nextInstallment: LoanInstallment? { schedule.first { !$0.isPaid } }
+    /// What is left of the debt now.
+    let remaining: Minor
+    let paidPrincipal: Minor
+    let paidInterest: Minor
+    /// Interest still to come.
+    let interestLeft: Minor
+    /// All the interest over the life of the loan.
+    var overpayment: Minor { paidInterest + interestLeft }
+    var paymentsLeft: Int { schedule.filter { !$0.isPaid }.count }
+    var progress: Double {
+        let total = paidPrincipal + remaining
+        return total > 0 ? Double(paidPrincipal) / Double(total) : 0
+    }
+}
+
+enum LoanMath {
+    /// The schedule for the terms alone, before anything is paid. Used by the form for its preview.
+    static func schedule(principal: Minor, annualRate: Decimal, termMonths: Int, scheme: LoanScheme,
+                         firstPayment: Date, extras: [LoanExtraPayment] = [], handled: Int = 0,
+                         fixedPayment: Minor? = nil) -> [LoanInstallment] {
+        guard principal > 0, termMonths > 0 else { return [] }
+        let calendar = AppCalendar.current
+        let monthly = annualRate / 100 / 12
+        var balance = Decimal(principal)
+        var result: [LoanInstallment] = []
+        var pendingExtras = extras.sorted { $0.date < $1.date }
+        /// The balance and months at the last restart: the payment is worked out again whenever an extra payment lands.
+        var anchorBalance = balance
+        var anchorMonths = termMonths
+
+        func annuity(_ balance: Decimal, _ months: Int) -> Decimal {
+            if monthly == 0 { return balance / Decimal(months) }
+            let growth = pow(1 + monthly, months)
+            return balance * monthly * growth / (growth - 1)
+        }
+
+        for index in 0..<termMonths {
+            let date = calendar.date(byAdding: .month, value: index, to: firstPayment) ?? firstPayment
+            // Extra payments made before this one lower the balance and restart the calculation.
+            var restarted = false
+            while let extra = pendingExtras.first, extra.date <= date {
+                pendingExtras.removeFirst()
+                balance = max(0, balance - Decimal(extra.amount))
+                restarted = true
+            }
+            if restarted { anchorBalance = balance; anchorMonths = termMonths - index }
+            if balance <= 0 { break }
+
+            let interest = whole(balance * monthly)
+            let monthsLeft = termMonths - index
+            var principalPart: Decimal
+            switch scheme {
+            case .annuity:
+                // The bank's own payment, when the user gave it, replaces the calculated one.
+                let payment = fixedPayment.map { Decimal($0) } ?? whole(annuity(anchorBalance, anchorMonths))
+                principalPart = payment - interest
+                if fixedPayment != nil { principalPart = max(0, principalPart) }
+            case .differentiated:
+                principalPart = whole(anchorBalance / Decimal(max(1, anchorMonths)))
+            }
+            // The last payment (or one that would overshoot) closes the loan.
+            if monthsLeft == 1 || principalPart >= balance || (fixedPayment == nil && principalPart < 0) { principalPart = balance }
+            balance -= principalPart
+            let principalMinor = Minor(truncating: principalPart as NSDecimalNumber)
+            let interestMinor = Minor(truncating: interest as NSDecimalNumber)
+            result.append(LoanInstallment(index: index, date: date, payment: principalMinor + interestMinor,
+                                          principal: principalMinor, interest: interestMinor,
+                                          balanceAfter: Minor(truncating: balance as NSDecimalNumber), isPaid: index < handled))
+        }
+        return result
+    }
+
+    private static func whole(_ value: Decimal) -> Decimal {
+        var input = value
+        var output = Decimal()
+        NSDecimalRound(&output, &input, 0, .plain)
+        return output
+    }
+
+    private static func pow(_ base: Decimal, _ exponent: Int) -> Decimal {
+        var result: Decimal = 1
+        for _ in 0..<max(0, exponent) { result *= base }
+        return result
+    }
+}
+
+extension Loan {
+    var interestRatePercent: Double { NSDecimalNumber(decimal: annualRate).doubleValue }
+}
+
+extension Book {
+    var allLoans: [Loan] { loans ?? [] }
+
+    func loan(_ id: UUID) -> Loan? { allLoans.first { $0.id == id } }
+
+    func summary(of loan: Loan) -> LoanSummary {
+        let schedule = LoanMath.schedule(principal: loan.principal, annualRate: loan.annualRate, termMonths: loan.termMonths,
+                                         scheme: loan.scheme, firstPayment: loan.firstPayment, extras: loan.extras, handled: loan.handled,
+                                         fixedPayment: loan.scheme == .annuity ? loan.customPayment : nil)
+        let paid = schedule.filter(\.isPaid)
+        // The debt before the next payment, with the extra payments already taken off.
+        let remaining = schedule.first { !$0.isPaid }.map { $0.balanceAfter + $0.principal } ?? 0
+        let extrasPaid = loan.extras.reduce(Minor(0)) { $0 + $1.amount }
+        return LoanSummary(
+            schedule: schedule,
+            remaining: remaining,
+            paidPrincipal: paid.reduce(Minor(0)) { $0 + $1.principal } + extrasPaid,
+            paidInterest: paid.reduce(Minor(0)) { $0 + $1.interest },
+            interestLeft: schedule.filter { !$0.isPaid }.reduce(Minor(0)) { $0 + $1.interest }
+        )
+    }
+
+    /// Loans with a payment due today or earlier.
+    func dueLoans(now: Date = .now) -> [(loan: Loan, installment: LoanInstallment)] {
+        let endOfToday = AppCalendar.current.date(byAdding: .day, value: 1, to: now.startOfDay) ?? now
+        return allLoans.compactMap { loan in
+            guard let next = summary(of: loan).nextInstallment, next.date < endOfToday else { return nil }
+            return (loan, next)
+        }
+    }
+
+    /// Unpaid payments of all loans inside a range, in the base currency: planned money going out.
+    func loanPayments(in range: DateRange, accounts ids: Set<UUID>) -> Minor {
+        var total: Minor = 0
+        for loan in allLoans where ids.contains(loan.accountID) {
+            for installment in summary(of: loan).schedule where !installment.isPaid && range.contains(installment.date) {
+                total += toBase(installment.payment, currency(of: loan.accountID))
+            }
+        }
+        return total
+    }
+
+    /// The record for paying one installment.
+    func paymentRecord(for loan: Loan, installment: LoanInstallment, on date: Date = .now) -> Record {
+        let category = categories.first { $0.name == "Долги и займы" && $0.parentID == nil && $0.kind == .expense }?.id
+        return Record(type: .expense, amount: installment.payment, accountID: loan.accountID, categoryID: category,
+                      date: date, note: "Платёж по кредиту: \(loan.name)", payee: loan.lender, loanID: loan.id)
+    }
+}
+
+extension Book {
+    /// Records every payment of a loan with automatic payment that has come due, each on its own date.
+    @discardableResult
+    mutating func runLoanAutoPay(now: Date = .now) -> Int {
+        guard var all = loans else { return 0 }
+        var made = 0
+        for index in all.indices where all[index].autoPay {
+            while let next = summary(of: all[index]).nextInstallment, next.date <= now, made < 1000 {
+                records.append(paymentRecord(for: all[index], installment: next, on: next.date))
+                all[index].handled += 1
+                loans = all
+                made += 1
+            }
+        }
+        return made
+    }
+}
+
+extension LoanMath {
+    /// The first payment worked out from the terms alone: the number the form offers.
+    static func calculatedPayment(principal: Minor, annualRate: Decimal, termMonths: Int, scheme: LoanScheme, firstPayment: Date) -> Minor? {
+        schedule(principal: principal, annualRate: annualRate, termMonths: termMonths, scheme: scheme, firstPayment: firstPayment).first?.payment
+    }
+}
