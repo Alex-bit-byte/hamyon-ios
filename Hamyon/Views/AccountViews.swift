@@ -42,6 +42,10 @@ struct AccountDetailView: View {
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { editing = true }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Изменить счёт")
             }
             .cardRows()
             Section {

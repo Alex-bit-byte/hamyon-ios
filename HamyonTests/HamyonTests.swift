@@ -342,16 +342,18 @@ struct BudgetTests {
         let market = book.categories[1].id
         let shop = Category(name: "Магазин", parentID: food, icon: "basket", color: 0)
         book.categories.append(shop)
-        var chosen = book.toggling(market, in: [])
+        var chosen = book.toggling(food, in: [])
+        #expect(chosen == [food])
+        // The subcategories are not ticked, though the parent covers them.
+        #expect(!book.isChosen(shop, in: chosen))
+        #expect(!book.isChosen(book.category(market)!, in: chosen))
+        #expect(book.expandCategories(chosen).contains(shop.id))
+        chosen = book.toggling(market, in: chosen)   // narrows to one subcategory
         #expect(chosen == [market])
-        #expect(!book.isChosen(book.category(food)!, in: chosen))
-        chosen = book.toggling(shop.id, in: chosen)  // all subcategories → the parent
+        chosen = book.toggling(shop.id, in: chosen)  // a second one joins
+        #expect(Set(chosen) == [market, shop.id])
+        chosen = book.toggling(food, in: chosen)     // the parent replaces them
         #expect(chosen == [food])
-        chosen = book.toggling(market, in: chosen)   // drop one from the parent
-        #expect(chosen == [shop.id])
-        chosen = book.toggling(food, in: chosen)     // the parent covers its children
-        #expect(chosen == [food])
-        #expect(book.isChosen(shop, in: chosen))
         chosen = book.toggling(food, in: chosen)
         #expect(chosen.isEmpty)
     }

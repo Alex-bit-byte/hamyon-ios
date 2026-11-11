@@ -452,7 +452,11 @@ struct AmountInput: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             #if os(iOS)
-            Button { keypadShown?.wrappedValue = true } label: {
+            Button {
+                // The system keyboard and the keypad never show together.
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                keypadShown?.wrappedValue = true
+            } label: {
                 HStack {
                     Text(text.isEmpty ? "0" : text)
                         .foregroundStyle(text.isEmpty ? tint.opacity(0.45) : tint)
@@ -493,6 +497,7 @@ struct AmountInput: View {
         #if os(iOS)
         .onAppear { if autofocus, text.isEmpty { keypadShown?.wrappedValue = true } }
         #endif
+        .inputZone()
         .onChange(of: takeFocus?.wrappedValue ?? false) { _, go in
             guard go else { return }
             #if os(macOS)
@@ -537,10 +542,16 @@ extension View {
         safeAreaInset(edge: .bottom, spacing: 0) {
             if shown.wrappedValue {
                 AmountKeypad(text: text, nextTitle: doneTitle) { shown.wrappedValue = false }
+                    .inputZone()
                     .transition(.move(edge: .bottom))
             }
         }
         .animation(.easeOut(duration: 0.2), value: shown.wrappedValue)
+        .dismissInputOnTapOutside(keypadShown: shown)
+        // Any text field that brings up the system keyboard sends the keypad away.
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            shown.wrappedValue = false
+        }
         #else
         self
         #endif
@@ -576,6 +587,7 @@ struct FormChrome<Content: View>: View {
         content
         #else
         NavigationStack { content }
+            .dismissInputOnTapOutside()
         #endif
     }
 }

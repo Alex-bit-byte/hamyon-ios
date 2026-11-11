@@ -48,6 +48,10 @@ final class HamyonUITests: XCTestCase {
         if !app.buttons["1"].waitForExistence(timeout: 1.5), app.keyboards.count > 0 {
             app.typeText("\n")
         }
+        // A tap elsewhere on the form (the type switch, say) puts the keypad away; the amount brings it back.
+        if !app.buttons["1"].exists, button(containing: "Сумма").exists {
+            button(containing: "Сумма").tap()
+        }
         for key in digits {
             let button = app.buttons[String(key)]
             XCTAssertTrue(button.waitForExistence(timeout: 3), "клавиша \(key)")

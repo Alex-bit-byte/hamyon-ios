@@ -41,40 +41,27 @@ extension Book {
         return result
     }
 
-    /// A tap on a category in a multiple choice (budgets): a parent stands for all its subcategories,
-    /// so choosing one subcategory of a chosen parent keeps the others, and choosing the last one gives the parent.
+    /// A tap on a category in a multiple choice (budgets). A chosen parent stands for the whole category,
+    /// but its subcategories stay unticked; tapping one of them narrows the choice to that subcategory.
     func toggling(_ id: UUID, in selection: [UUID]) -> [UUID] {
         guard let category = category(id) else { return selection }
         var result = selection
-        if let parentID = category.parentID {
-            let siblings = children(of: parentID).map(\.id)
-            if result.contains(parentID) {
-                result.removeAll { $0 == parentID }
-                result += siblings.filter { $0 != id }
-            } else if result.contains(id) {
-                result.removeAll { $0 == id }
-            } else {
-                result.append(id)
-                if siblings.allSatisfy(result.contains) {
-                    result.removeAll(where: siblings.contains)
-                    result.append(parentID)
-                }
-            }
+        if result.contains(id) {
+            result.removeAll { $0 == id }
+        } else if let parentID = category.parentID {
+            result.removeAll { $0 == parentID }
+            result.append(id)
         } else {
             let childIDs = children(of: id).map(\.id)
-            if result.contains(id) {
-                result.removeAll { $0 == id }
-            } else {
-                result.removeAll(where: childIDs.contains)
-                result.append(id)
-            }
+            result.removeAll(where: childIDs.contains)
+            result.append(id)
         }
         return result
     }
 
-    /// Whether a category counts as chosen: itself, or through its parent.
+    /// Whether a category itself is ticked. A chosen parent covers its subcategories without ticking them.
     func isChosen(_ category: Category, in selection: [UUID]) -> Bool {
-        selection.contains(category.id) || (category.parentID.map(selection.contains) ?? false)
+        selection.contains(category.id)
     }
 
     func rate(_ code: String) -> Decimal {

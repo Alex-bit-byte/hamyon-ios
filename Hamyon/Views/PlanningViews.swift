@@ -40,6 +40,7 @@ struct PlanningView: View {
                         }
                     }
                     .card()
+                    BudgetTotals(budgets: book.budgets)
                 }
             }
             .padding(16)
@@ -300,7 +301,7 @@ struct BudgetForm: View {
                 } header: {
                     Text("Категории")
                 } footer: {
-                    Text("Ничего не выбрано — в бюджет идут все расходы. Отметка на категории включает все её подкатегории; под ней откроются подкатегории, где можно оставить только нужные.")
+                    Text("Ничего не выбрано — в бюджет идут все расходы. Отметка на категории берёт её целиком. Под ней откроются подкатегории: отметьте одну или несколько, чтобы бюджет считал только их.")
                 }
                 .cardRows()
                 Section {
@@ -678,4 +679,42 @@ struct PlannedForm: View {
 
 extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
+}
+
+/// All budgets together: what is set aside, what is spent and what is left.
+struct BudgetTotals: View {
+    let budgets: [Budget]
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let book = store.book
+        let statuses = budgets.map { book.status(of: $0) }
+        let limit = statuses.reduce(Minor(0)) { $0 + $1.limit }
+        let spent = statuses.reduce(Minor(0)) { $0 + $1.spent }
+        let left = limit - spent
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Всего по бюджетам").headingFont()
+            AmountRow(title: "Выделено", value: Money.format(limit, book.baseCurrency), tint: .primary)
+            AmountRow(title: "Потрачено", value: Money.format(spent, book.baseCurrency), tint: Palette.expense)
+            Divider()
+            AmountRow(title: "Осталось", value: Money.format(left, book.baseCurrency), tint: left < 0 ? Palette.expense : Palette.income, bold: true)
+        }
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct AmountRow: View {
+    let title: String
+    let value: String
+    let tint: Color
+    var bold = false
+
+    var body: some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary)
+            Spacer()
+            Text(value).fontWeight(bold ? .bold : .semibold).monospacedDigit().foregroundStyle(tint)
+        }
+    }
 }
