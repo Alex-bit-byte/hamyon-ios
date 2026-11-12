@@ -48,6 +48,7 @@ struct RootView: View {
             store.runDuePayments()
             if !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") {
                 Notifier.shared.bookChanged(before: nil, after: store.book)
+                store.sweepPhotos()
             }
         }
         .onChange(of: scenePhase) { _, phase in

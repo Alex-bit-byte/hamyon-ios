@@ -618,8 +618,9 @@ struct OverviewMonth: Identifiable {
     /// What the budgets set aside for the month.
     let budget: Minor
 
-    /// What is left of the income after debts, loans and budgets.
-    var free: Minor { income - debts - loans - budget }
+    /// What is left of the income after debts, loans and budgets. Nil while the month has no income at all:
+    /// the loan payments and budgets are known, the earnings are not, so a "minus" would only be a guess.
+    var free: Minor? { income > 0 ? income - debts - loans - budget : nil }
 }
 
 extension Book {

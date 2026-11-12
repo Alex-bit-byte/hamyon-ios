@@ -1,0 +1,94 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+/// The photos attached to records: small JPEG files next to the data file, named by the record's `photos`.
+enum PhotoStore {
+    /// Where the files live. Tests point it at a temporary folder.
+    nonisolated(unsafe) static var directory: URL = {
+        let fileManager = FileManager.default
+        let folder: URL
+        if ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") {
+            folder = fileManager.temporaryDirectory.appendingPathComponent("HamyonPhotos", isDirectory: true)
+        } else if let support = try? fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) {
+            folder = support.appendingPathComponent("Hamyon", isDirectory: true).appendingPathComponent("Photos", isDirectory: true)
+        } else {
+            folder = fileManager.temporaryDirectory.appendingPathComponent("HamyonPhotos", isDirectory: true)
+        }
+        try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }()
+
+    /// Pictures are kept at most this many pixels on the long side: enough to read a receipt, small enough to store.
+    static let maxPixel = 1600
+
+    static func url(for name: String) -> URL { directory.appendingPathComponent(name) }
+
+    /// Saves a picture (any format the system reads), turned upright and scaled down, as a JPEG. Returns its file name.
+    static func save(_ data: Data) -> String? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = thumbnail(from: source, maxPixel: maxPixel) else { return nil }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let name = UUID().uuidString + ".jpg"
+        guard let destination = CGImageDestinationCreateWithURL(url(for: name) as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.78] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else {
+            try? FileManager.default.removeItem(at: url(for: name))
+            return nil
+        }
+        return name
+    }
+
+    /// The picture for the screen, at most `maxPixel` wide or high. Nil when the file is missing.
+    static func image(named name: String, maxPixel: Int) -> CGImage? {
+        let key = "\(name)@\(maxPixel)" as NSString
+        if let cached = cache.object(forKey: key) { return cached.image }
+        guard let source = CGImageSourceCreateWithURL(url(for: name) as CFURL, nil),
+              let image = thumbnail(from: source, maxPixel: maxPixel) else { return nil }
+        cache.setObject(Box(image), forKey: key)
+        return image
+    }
+
+    static func exists(_ name: String) -> Bool { FileManager.default.fileExists(atPath: url(for: name).path) }
+
+    static func delete(_ names: [String]) {
+        for name in names {
+            try? FileManager.default.removeItem(at: url(for: name))
+            for size in [160, 400, 2000] { cache.removeObject(forKey: "\(name)@\(size)" as NSString) }
+        }
+    }
+
+    /// A copy of the file under a new name, for a duplicated record.
+    static func copy(_ name: String) -> String? {
+        let copy = UUID().uuidString + ".jpg"
+        do { try FileManager.default.copyItem(at: url(for: name), to: url(for: copy)) } catch { return nil }
+        return copy
+    }
+
+    /// Removes files nothing refers to any more. Files younger than `olderThan` stay: a form may still be open.
+    @discardableResult
+    static func sweep(keeping used: Set<String>, olderThan age: TimeInterval = 86_400, now: Date = .now) -> Int {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        var removed = 0
+        for file in files where !used.contains(file.lastPathComponent) {
+            let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? now
+            guard now.timeIntervalSince(modified) >= age else { continue }
+            try? FileManager.default.removeItem(at: file)
+            removed += 1
+        }
+        return removed
+    }
+
+    private static func thumbnail(from source: CGImageSource, maxPixel: Int) -> CGImage? {
+        CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+        ] as CFDictionary)
+    }
+
+    private final class Box { let image: CGImage; init(_ image: CGImage) { self.image = image } }
+    nonisolated(unsafe) private static let cache = NSCache<NSString, Box>()
+}

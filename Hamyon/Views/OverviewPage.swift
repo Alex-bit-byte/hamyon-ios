@@ -52,7 +52,7 @@ struct YearOverview: View {
     }
 
     private var footnote: some View {
-        Text("Свободные деньги: доходы минус долги, кредиты и бюджет. Кредиты включают платежи по графику вперёд.")
+        Text("Свободные деньги: доходы минус долги, кредиты и бюджет. Пока в месяце нет дохода, они не считаются. Кредиты включают платежи по графику вперёд.")
             .font(.footnote).foregroundStyle(.secondary)
     }
 
@@ -93,11 +93,11 @@ private struct MonthCard: View {
             AmountLine(title: "Долги", amount: amount(month.debts), tint: Palette.loan)
             AmountLine(title: "Кредиты", amount: amount(month.loans), tint: Palette.loan)
             AmountLine(title: "Бюджет", amount: amount(month.budget), tint: Palette.expense)
-            AmountLine(title: "Свободные деньги", amount: amount(month.free), tint: month.free < 0 ? Palette.expense : Palette.balance)
+            AmountLine(title: "Свободные деньги", amount: amount(month.free ?? 0), tint: (month.free ?? 0) < 0 ? Palette.expense : Palette.balance)
         }
         .card()
         .overlay {
-            if month.free < 0 {
+            if (month.free ?? 0) < 0 {
                 RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Palette.expense.opacity(0.5), lineWidth: 1.5)
             }
         }
@@ -108,7 +108,7 @@ private struct TotalsCard: View {
     let months: [OverviewMonth]
 
     var body: some View {
-        let free = months.reduce(Minor(0)) { $0 + $1.free }
+        let free = months.reduce(Minor(0)) { $0 + ($1.free ?? 0) }
         VStack(alignment: .leading, spacing: 10) {
             Text("Итого").font(.title3.weight(.semibold))
             Divider()
@@ -151,9 +151,9 @@ private struct OverviewTable {
                     AnyView(AmountText(amount: amount(month.debts), tint: Palette.loan)),
                     AnyView(AmountText(amount: amount(month.loans), tint: Palette.loan)),
                     AnyView(AmountText(amount: amount(month.budget), tint: Palette.expense)),
-                    AnyView(AmountText(amount: amount(month.free), tint: month.free < 0 ? Palette.expense : Palette.balance)),
+                    AnyView(AmountText(amount: amount(month.free ?? 0), tint: (month.free ?? 0) < 0 ? Palette.expense : Palette.balance)),
                 ])
-                .background(month.free < 0 ? Palette.expense.opacity(0.07) : .clear)
+                .background((month.free ?? 0) < 0 ? Palette.expense.opacity(0.07) : .clear)
             }
             Divider()
             row([
@@ -162,7 +162,7 @@ private struct OverviewTable {
                 AnyView(AmountText(amount: amount(months.reduce(0) { $0 + $1.debts }), tint: Palette.loan)),
                 AnyView(AmountText(amount: amount(months.reduce(0) { $0 + $1.loans }), tint: Palette.loan)),
                 AnyView(AmountText(amount: amount(months.reduce(0) { $0 + $1.budget }), tint: Palette.expense)),
-                AnyView(AmountText(amount: amount(months.reduce(0) { $0 + $1.free }))),
+                AnyView(AmountText(amount: amount(months.reduce(0) { $0 + ($1.free ?? 0) }))),
             ])
             .fontWeight(.semibold)
             .background(Palette.accent.opacity(0.14))

@@ -90,7 +90,9 @@ final class Store {
 
     /// Wipes everything; the app goes back to its first-run setup.
     func eraseAll() {
+        let photos = book.records.flatMap(\.photoNames)
         update { $0 = Book() }
+        PhotoStore.delete(photos)
     }
 
     /// Deletes the records dated in the month of `month`. Accounts and everything else stay.
@@ -99,8 +101,16 @@ final class Store {
         let range = AppCalendar.current.dateInterval(of: .month, for: month)
         guard let range else { return 0 }
         let before = book.records.count
+        let photos = book.records.filter { range.contains($0.date) }.flatMap(\.photoNames)
         update { $0.records.removeAll { range.contains($0.date) } }
+        PhotoStore.delete(photos)
         return before - book.records.count
+    }
+
+    /// Removes photo files no record uses (left by cancelled forms or by deleted accounts).
+    func sweepPhotos() {
+        guard loadProblem == nil, book.isSetUp else { return }
+        PhotoStore.sweep(keeping: Set(book.records.flatMap(\.photoNames)))
     }
 
     func runDuePayments(now: Date = .now) {
@@ -167,7 +177,9 @@ extension Store {
     }
 
     func delete(record id: UUID) {
+        let photos = book.records.first { $0.id == id }?.photoNames ?? []
         update { $0.records.removeAll { $0.id == id } }
+        PhotoStore.delete(photos)
     }
 
     /// A copy dated now, as a new record.
@@ -177,6 +189,9 @@ extension Store {
         copy.id = UUID()
         copy.date = .now
         copy.plannedPaymentID = nil
+        // The copy gets files of its own, so deleting one record never takes the other's photos.
+        let copies = copy.photoNames.compactMap(PhotoStore.copy)
+        copy.photos = copies.isEmpty ? nil : copies
         save(copy)
         return copy
     }

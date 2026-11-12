@@ -29,14 +29,18 @@ struct StatisticsView: View {
     private var book: Book { store.book }
     private var ids: Set<UUID>? { accountIDs.isEmpty ? nil : accountIDs }
 
+    private var pagePicker: some View {
+        Picker("Раздел", selection: $page) {
+            ForEach(StatisticsPage.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Picker("Раздел", selection: $page) {
-                    ForEach(StatisticsPage.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                pagePicker
                 if page != .flow { PeriodBar(period: $period) }
                 switch page {
                 case .balance: balancePage
@@ -171,6 +175,7 @@ struct StatisticsView: View {
         let incomeRows = reportRows(.income, current: current, previous: previous)
         let expenseRows = reportRows(.expense, current: current, previous: previous)
         return VStack(alignment: .leading, spacing: 16) {
+            IncomeExpenseChart(points: book.cashFlow(in: period, accounts: ids), mode: period.mode)
             reportTable(title: "Доходы", rows: incomeRows, type: .income)
             reportTable(title: "Расходы", rows: expenseRows, type: .expense)
             if period.mode != .all {
@@ -224,6 +229,101 @@ struct StatisticsView: View {
             }
         }
         .card()
+    }
+}
+
+/// Income and expenses as two lines over the period, one point a day (or a month, for a year), with axes.
+private struct IncomeExpenseChart: View {
+    let points: [FlowPoint]
+    let mode: PeriodMode
+    @Environment(Store.self) private var store
+
+    private var byMonth: Bool { mode == .year || mode == .all }
+    private var hasData: Bool { points.contains { $0.income > 0 || $0.expense > 0 } }
+
+    var body: some View {
+        let income = points.reduce(Minor(0)) { $0 + $1.income }
+        let expense = points.reduce(Minor(0)) { $0 + $1.expense }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Доходы и расходы").headingFont()
+                Spacer()
+                legend("Доходы", Palette.income)
+                legend("Расходы", Palette.expense)
+            }
+            if hasData {
+                Chart {
+                    // The horizontal axis sits on zero.
+                    RuleMark(y: .value("Ноль", 0))
+                        .lineStyle(StrokeStyle(lineWidth: 1))
+                        .foregroundStyle(.secondary.opacity(0.55))
+                    ForEach(points) { point in
+                        LineMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day),
+                                 y: .value("Сумма", Money.double(point.income)), series: .value("Ряд", "Доходы"))
+                            .foregroundStyle(by: .value("Тип", "Доходы"))
+                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .interpolationMethod(.monotone)
+                        LineMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day),
+                                 y: .value("Сумма", Money.double(point.expense)), series: .value("Ряд", "Расходы"))
+                            .foregroundStyle(by: .value("Тип", "Расходы"))
+                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .interpolationMethod(.monotone)
+                        if points.count <= 31 {
+                            PointMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day), y: .value("Сумма", Money.double(point.income)))
+                                .foregroundStyle(Palette.income).symbolSize(points.count > 14 ? 14 : 30)
+                            PointMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day), y: .value("Сумма", Money.double(point.expense)))
+                                .foregroundStyle(Palette.expense).symbolSize(points.count > 14 ? 14 : 30)
+                        }
+                    }
+                }
+                .chartForegroundStyleScale(["Доходы": Palette.income, "Расходы": Palette.expense])
+                .chartLegend(.hidden)
+                .chartYAxis {
+                    AxisMarks(position: .leading) { value in
+                        AxisGridLine()
+                        AxisTick()
+                        AxisValueLabel { if let number = value.as(Double.self) { Text(Money.compact(Minor(number * 100))) } }
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: byMonth ? 6 : 5)) {
+                        AxisGridLine()
+                        AxisTick()
+                        AxisValueLabel(format: axisFormat)
+                    }
+                }
+                // The vertical axis: a line along the left edge of the plot.
+                .chartPlotStyle { plot in
+                    plot.overlay(alignment: .leading) { Rectangle().fill(Color.secondary.opacity(0.55)).frame(width: 1) }
+                }
+                .frame(height: 200)
+                .accessibilityLabel("График доходов и расходов")
+                HStack {
+                    Text("Итого").foregroundStyle(.secondary)
+                    Spacer()
+                    MoneyText(amount: income, currency: store.book.baseCurrency, type: .income)
+                    Text("·").foregroundStyle(.tertiary)
+                    MoneyText(amount: expense, currency: store.book.baseCurrency, type: .expense)
+                }
+                .font(.subheadline)
+            } else {
+                EmptyHint(title: "Пока пусто", message: "График появится, когда за период будут записи.", icon: "chart.bar")
+            }
+        }
+        .card()
+    }
+
+    private var axisFormat: Date.FormatStyle {
+        let style = Date.FormatStyle().locale(Locale(identifier: "ru_RU"))
+        if byMonth { return style.month(.abbreviated) }
+        return mode == .week ? style.weekday(.abbreviated) : style.day()
+    }
+
+    private func legend(_ title: String, _ color: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
     }
 }
 

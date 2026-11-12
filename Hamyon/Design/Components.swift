@@ -128,6 +128,10 @@ struct RecordRow: View {
                 } else {
                     Text(record.date.formatted(.dateTime.hour().minute())).font(.rowCaption).foregroundStyle(.tertiary)
                 }
+                if !record.photoNames.isEmpty {
+                    Image(systemName: "paperclip").font(.caption2).foregroundStyle(.tertiary)
+                        .accessibilityLabel("Есть фото")
+                }
             }
         }
         .padding(.vertical, 2)

@@ -17,6 +17,12 @@ struct RecordForm: View {
     @State private var paidCurrency: String?
     /// What actually left the account for a payment in another currency, when the bank's rate differs from the app's.
     @State private var debitedText: String
+    /// Photo files saved while this form was open: a cancelled form removes them again.
+    @State private var addedPhotos: [String] = []
+    /// The photos the record had when the form opened.
+    @State private var originalPhotos: [String]
+    @State private var viewingPhoto: PhotoViewing?
+    @State private var takingPhoto = false
 
     init(request: RecordEditorRequest) {
         self.request = request
@@ -26,6 +32,7 @@ struct RecordForm: View {
         _paidCurrency = State(initialValue: base.originalAmount == nil ? nil : base.originalCurrency)
         _debitedText = State(initialValue: base.originalAmount == nil ? "" : Money.editable(base.amount))
         _toAmountText = State(initialValue: base.toAmount.map(Money.editable) ?? "")
+        _originalPhotos = State(initialValue: base.photoNames)
         _keypadShown = State(initialValue: request.existing == nil)
         _showingDetails = State(initialValue: request.existing.map { !$0.note.isEmpty || !$0.payee.isEmpty || !$0.labelIDs.isEmpty } ?? false)
     }
@@ -155,6 +162,13 @@ struct RecordForm: View {
                 }
                 .cardRows()
 
+                Section {
+                    PhotoAttachments(names: photoNames, viewing: $viewingPhoto, takingPhoto: $takingPhoto) { addedPhotos.append($0) }
+                } header: {
+                    Text("Фото")
+                }
+                .cardRows()
+
                 if !isNew {
                     Section {
                         Button {
@@ -173,12 +187,17 @@ struct RecordForm: View {
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
             .formChrome(isNew ? "Новая запись" : "Запись") {
-                Button("Отмена") { close() }
+                Button("Отмена") { discardNewPhotos(); close() }
             } confirm: {
                 Button("Сохранить") { save() }
                         .keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
+            .photoCovers(viewing: $viewingPhoto, camera: $takingPhoto) { data in
+                guard draft.photoNames.count < Record.maxPhotos, let name = PhotoStore.save(data) else { return }
+                draft.photos = draft.photoNames + [name]
+                addedPhotos.append(name)
+            }
             .onAppear(perform: prepare)
             .onChange(of: draft.type) { _, type in
                 // A category of the other kind does not fit any more.
@@ -325,9 +344,23 @@ struct RecordForm: View {
             }
         }
         store.save(record)
+        // Photos taken off the record go; the ones added are kept now.
+        PhotoStore.delete(originalPhotos.filter { !record.photoNames.contains($0) })
+        originalPhotos = record.photoNames
+        addedPhotos = []
         draft = record
         if closeAfter { close() }
         return true
+    }
+
+    private var photoNames: Binding<[String]> {
+        Binding(get: { draft.photoNames }, set: { draft.photos = $0.isEmpty ? nil : $0 })
+    }
+
+    /// Cancelling: photos saved in this form that the record never had are removed.
+    private func discardNewPhotos() {
+        PhotoStore.delete(addedPhotos.filter { !originalPhotos.contains($0) })
+        addedPhotos = []
     }
 }
 

@@ -495,6 +495,16 @@ struct StoreTests {
         #expect(november.free == 350_00)
     }
 
+    @Test func aMonthWithoutIncomeHasNoFreeMoneyYet() {
+        var (book, cash, _, _, _) = sample()
+        book.budgets = [Budget(name: "Еда", amount: 200_00)]
+        book.records = [Record(type: .income, amount: 500_00, accountID: cash, date: date("2026-11-02"))]
+        let months = book.overview(year: 2026)
+        #expect(months[10].free == 300_00)
+        #expect(months[11].free == nil, "December: planned budget, no earnings: nothing to subtract from")
+        #expect(months[11].budget == 200_00, "the budget itself is still shown")
+    }
+
     @Test func erasingAMonthKeepsOtherMonthsAndAccounts() {
         var (book, cash, _, food, _) = sample()
         book.records = [
@@ -867,5 +877,105 @@ struct ThemeTests {
         #expect(AppearanceMode.black.scheme == .dark)
         #expect(AppearanceMode.system.scheme == nil)
         #expect(AppearanceMode(rawValue: "black")?.title == "Чёрный")
+    }
+}
+
+// MARK: - Photos
+
+import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
+
+struct PhotoTests {
+    init() {
+        PhotoStore.directory = FileManager.default.temporaryDirectory.appendingPathComponent("HamyonPhotoTests", isDirectory: true)
+        try? FileManager.default.createDirectory(at: PhotoStore.directory, withIntermediateDirectories: true)
+    }
+
+    /// A plain picture of the given size as PNG data.
+    private func picture(_ width: Int, _ height: Int) -> Data {
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(red: 0.2, green: 0.5, blue: 0.8, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+        CGImageDestinationFinalize(destination)
+        return data as Data
+    }
+
+    @Test func savedPicturesAreScaledDownJPEGs() throws {
+        let name = try #require(PhotoStore.save(picture(3200, 2400)))
+        defer { PhotoStore.delete([name]) }
+        #expect(name.hasSuffix(".jpg"))
+        let image = try #require(PhotoStore.image(named: name, maxPixel: 4000))
+        #expect(max(image.width, image.height) <= PhotoStore.maxPixel)
+        #expect(image.width > image.height, "the proportions stay")
+        #expect(PhotoStore.save(Data("not a picture".utf8)) == nil)
+    }
+
+    private func bookWithPhotos() -> (Store, UUID, [String]) {
+        var (book, cash, _, food, _) = sample()
+        let names = (0..<2).compactMap { _ in PhotoStore.save(picture(400, 300)) }
+        var record = Record(type: .expense, amount: 10_00, accountID: cash, categoryID: food, date: date("2026-11-03"))
+        record.photos = names
+        book.records = [record]
+        return (Store(fileURL: nil, book: book), record.id, names)
+    }
+
+    @Test func deletingARecordRemovesItsFiles() {
+        let (store, id, names) = bookWithPhotos()
+        #expect(names.count == 2 && names.allSatisfy(PhotoStore.exists))
+        store.delete(record: id)
+        #expect(names.allSatisfy { !PhotoStore.exists($0) })
+    }
+
+    @Test func aCopyOfARecordGetsFilesOfItsOwn() throws {
+        let (store, id, names) = bookWithPhotos()
+        defer { store.eraseAll() }
+        let copy = try #require(store.duplicate(record: id))
+        #expect(copy.photoNames.count == 2)
+        #expect(Set(copy.photoNames).isDisjoint(with: names))
+        store.delete(record: id)
+        #expect(copy.photoNames.allSatisfy(PhotoStore.exists), "the copy keeps its photos")
+    }
+
+    @Test func erasingRemovesPhotosOfTheErasedMonthOnly() {
+        var (store, id, names) = bookWithPhotos()
+        let other = PhotoStore.save(picture(300, 300))!
+        var later = store.book.records[0]
+        later.id = UUID()
+        later.date = date("2026-12-03")
+        later.photos = [other]
+        store.save(later)
+        #expect(store.eraseRecords(inMonthOf: date("2026-11-15")) == 1)
+        #expect(names.allSatisfy { !PhotoStore.exists($0) })
+        #expect(PhotoStore.exists(other))
+        store.eraseAll()
+        #expect(!PhotoStore.exists(other))
+        _ = id
+        names = []
+    }
+
+    @Test func sweepKeepsUsedAndYoungFiles() throws {
+        let used = try #require(PhotoStore.save(picture(200, 200)))
+        let young = try #require(PhotoStore.save(picture(200, 200)))
+        let old = try #require(PhotoStore.save(picture(200, 200)))
+        defer { PhotoStore.delete([used, young, old]) }
+        let past = Date.now.addingTimeInterval(-3 * 86_400)
+        for name in [used, old] { try FileManager.default.setAttributes([.modificationDate: past], ofItemAtPath: PhotoStore.url(for: name).path) }
+        PhotoStore.sweep(keeping: [used])
+        #expect(PhotoStore.exists(used))
+        #expect(PhotoStore.exists(young), "a form may still be open")
+        #expect(!PhotoStore.exists(old))
+    }
+
+    @Test func oldFilesWithoutPhotosStillDecode() throws {
+        let record = Record(type: .expense, amount: 5, accountID: UUID(), date: date("2026-11-03"))
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(record)) as! [String: Any]
+        json.removeValue(forKey: "photos")
+        let decoded = try JSONDecoder().decode(Record.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.photoNames.isEmpty)
     }
 }

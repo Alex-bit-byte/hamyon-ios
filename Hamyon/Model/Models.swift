@@ -144,8 +144,13 @@ struct Record: Codable, Hashable, Identifiable {
     var originalCurrency: String?
     /// A payment on a loan, or the money it paid out.
     var loanID: UUID?
+    /// File names of attached photos (see `PhotoStore`). Nil for records without any.
+    var photos: [String]?
+
+    var photoNames: [String] { photos ?? [] }
 
     static let maxLabels = 5
+    static let maxPhotos = 6
 }
 
 struct RecordLabel: Codable, Hashable, Identifiable {
