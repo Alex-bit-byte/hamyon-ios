@@ -6,11 +6,14 @@ struct GoalSummary: View {
     let goal: Goal
     let currency: String
 
+    /// Reached: the money was saved and taken out.
+    private var done: Bool { goal.state == .reached }
+
     var body: some View {
         HStack(spacing: 12) {
             ZStack {
                 Circle().stroke(AppColors.color(goal.color).opacity(0.18), lineWidth: 6)
-                Circle().trim(from: 0, to: Book.progress(of: goal))
+                Circle().trim(from: 0, to: done ? 1 : Book.progress(of: goal))
                     .stroke(AppColors.color(goal.color), style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Image(systemName: goal.icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(AppColors.color(goal.color))
@@ -18,14 +21,24 @@ struct GoalSummary: View {
             .frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 3) {
                 Text(goal.name).font(.rowTitle).lineLimit(1)
-                Text("\(Money.format(goal.saved, currency)) из \(Money.format(goal.target, currency))")
-                    .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
-                if let monthly = Book.monthlyNeeded(for: goal), goal.state == .active {
-                    Text("Откладывать \(Money.format(monthly, currency)) в месяц").font(.caption).foregroundStyle(Palette.savingsButton)
+                if done {
+                    Text("Достигнута · \(Money.format(goal.target, currency))")
+                        .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                } else {
+                    Text("\(Money.format(goal.saved, currency)) из \(Money.format(goal.target, currency))")
+                        .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                    if let monthly = Book.monthlyNeeded(for: goal), goal.state == .active {
+                        Text("Откладывать \(Money.format(monthly, currency)) в месяц").font(.caption).foregroundStyle(Palette.savingsButton)
+                    }
                 }
             }
             Spacer()
-            Text("\(Int((Book.progress(of: goal) * 100).rounded())) %").font(.headline.monospacedDigit())
+            if done {
+                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Palette.income)
+                    .accessibilityLabel("Достигнута")
+            } else {
+                Text("\(Int((Book.progress(of: goal) * 100).rounded())) %").font(.headline.monospacedDigit())
+            }
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -36,6 +49,9 @@ struct GoalsView: View {
     @Environment(Store.self) private var store
     @State private var editing: GoalEditorRequest?
     @State private var depositing: Goal?
+    /// A full goal's window only takes money out.
+    @State private var withdrawOnly = false
+    @State private var deleting: Goal?
 
     var body: some View {
         let book = store.book
@@ -52,21 +68,42 @@ struct GoalsView: View {
                 if !goals.isEmpty {
                     Section(state.title) {
                         ForEach(goals) { goal in
-                            Button { editing = GoalEditorRequest(goal: goal) } label: {
-                                GoalSummary(goal: goal, currency: book.baseCurrency)
+                            VStack(spacing: 10) {
+                                Button { editing = GoalEditorRequest(goal: goal) } label: {
+                                    GoalSummary(goal: goal, currency: book.baseCurrency)
+                                }
+                                .buttonStyle(.plain)
+                                // In plain sight under the goal: a swipe or a long press is easy to miss.
+                                // A reached goal has no button: "Повторить" and "Удалить" are in its long-press menu.
+                                if goal.state == .reached {
+                                    EmptyView()
+                                } else if goal.isFull {
+                                    // Nothing left to add: the money can be taken out.
+                                    rowButton("Снять", icon: nil, tint: Palette.income) { withdrawOnly = true; depositing = goal }
+                                        .accessibilityLabel("Снять с цели «\(goal.name)»")
+                                } else {
+                                    rowButton("Внести", icon: "plus", tint: Palette.savingsButton) { withdrawOnly = false; depositing = goal }
+                                        .accessibilityLabel("Внести в цель «\(goal.name)»")
+                                }
                             }
-                            .buttonStyle(.plain)
                             .swipeActions(edge: .leading) {
-                                if goal.state != .reached {
-                                    Button { depositing = goal } label: { Label("Внести", systemImage: "plus") }.tint(Palette.savingsButton)
+                                if goal.state != .reached, !goal.isFull {
+                                    Button { withdrawOnly = false; depositing = goal } label: { Label("Внести", systemImage: "plus") }.tint(Palette.savingsButton)
                                 }
                             }
                             .contextMenu {
-                                Button { depositing = goal } label: { Label("Внести или снять", systemImage: "plus.forwardslash.minus") }
-                                if goal.state == .active {
-                                    Button { var changed = goal; changed.state = .paused; store.save(changed) } label: { Label("Пауза", systemImage: "pause") }
-                                } else if goal.state == .paused {
-                                    Button { var changed = goal; changed.state = .active; store.save(changed) } label: { Label("Продолжить", systemImage: "play") }
+                                if goal.state == .reached {
+                                    Button { store.repeatGoal(goal.id) } label: { Label("Повторить", systemImage: "arrow.clockwise") }
+                                    Button(role: .destructive) { deleting = goal } label: { Label("Удалить", systemImage: "trash") }
+                                } else {
+                                    Button { withdrawOnly = goal.isFull; depositing = goal } label: {
+                                        Label(goal.isFull ? "Снять" : "Внести или снять", systemImage: "plus.forwardslash.minus")
+                                    }
+                                    if goal.state == .active {
+                                        Button { var changed = goal; changed.state = .paused; store.save(changed) } label: { Label("Пауза", systemImage: "pause") }
+                                    } else if goal.state == .paused {
+                                        Button { var changed = goal; changed.state = .active; store.save(changed) } label: { Label("Продолжить", systemImage: "play") }
+                                    }
                                 }
                             }
                         }
@@ -84,7 +121,25 @@ struct GoalsView: View {
             }
         }
         .entryPanel(item: $editing, height: 760) { GoalForm(goal: $0.goal).appAppearance() }
-        .entryPanel(item: $depositing, height: 520) { GoalDeposit(goal: $0).appAppearance() }
+        .entryPanel(item: $depositing, height: 520) { GoalDeposit(goal: $0, withdrawOnly: withdrawOnly).appAppearance() }
+        .appDialog(item: $deleting, title: { "Удалить цель «\($0.name)»?" }, message: { _ in "Это нельзя отменить." },
+                   choices: { goal in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(goal: goal.id) }] })
+    }
+
+    /// A wide button under a goal.
+    private func rowButton(_ title: String, icon: String?, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Group {
+                if let icon { Label(title, systemImage: icon) } else { Text(title) }
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 9)
+            .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -96,6 +151,8 @@ struct GoalEditorRequest: Identifiable {
 /// Put money towards a goal, or take some back.
 struct GoalDeposit: View {
     let goal: Goal
+    /// For a goal that is already full: no "Внести", and a button that takes everything out.
+    var withdrawOnly = false
     @Environment(Store.self) private var store
     private let close = SheetCloser()
     @State private var amountText = ""
@@ -106,18 +163,33 @@ struct GoalDeposit: View {
         FormChrome {
             Form {
                 Section {
-                    Picker("Действие", selection: $withdrawing) {
-                        Text("Внести").tag(false)
-                        Text("Снять").tag(true)
+                    if !withdrawOnly {
+                        Picker("Действие", selection: $withdrawing) {
+                            Text("Внести").tag(false)
+                            Text("Снять").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    AmountInput(title: "Сумма", text: $amountText, tint: withdrawing ? Palette.expense : Palette.savingsButton,
+                    AmountInput(title: withdrawOnly ? "Сколько снять" : "Сумма", text: $amountText, tint: withdrawing ? Palette.expense : Palette.savingsButton,
                                 currency: store.book.baseCurrency, keypadShown: $keypadShown)
                 } footer: {
-                    Text("Приложение не переводит деньги. Отложите их на сберегательный счёт сами, а здесь отметьте сумму.")
+                    Text(withdrawOnly
+                         ? "Цель накоплена. Снимите часть, и она вернётся в активные, или снимите всё, чтобы отметить её достигнутой."
+                         : "Приложение не переводит деньги. Отложите их на сберегательный счёт сами, а здесь отметьте сумму.")
                 }
                 .cardRows()
+                if withdrawOnly {
+                    Section {
+                        Button { store.completeGoal(goal.id); close() } label: {
+                            Label("Снять полностью", systemImage: "checkmark.circle")
+                                .frame(maxWidth: .infinity)
+                        }
+                    } footer: {
+                        Text("Цель перейдёт в «Достигнутые». Её можно будет повторить или удалить.")
+                    }
+                    .cardRows()
+                }
                 Section { GoalSummary(goal: goal, currency: store.book.baseCurrency) }.cardRows()
             }
             .formStyle(.grouped)
@@ -135,6 +207,7 @@ struct GoalDeposit: View {
                     .keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
+            .onAppear { if withdrawOnly { withdrawing = true } }
         }
     }
 }
@@ -176,9 +249,10 @@ struct GoalForm: View {
                     if hasDate {
                         DatePicker("К дате", selection: Binding(get: { draft.desiredDate ?? .now }, set: { draft.desiredDate = $0 }), displayedComponents: .date)
                     }
-                    if goal != nil {
+                    // "Reached" is set by taking everything out of a full goal, not picked here.
+                    if goal != nil, draft.state != .reached {
                         Picker("Состояние", selection: $draft.state) {
-                            ForEach(GoalState.allCases) { Text($0.title).tag($0) }
+                            ForEach([GoalState.active, .paused]) { Text($0.title).tag($0) }
                         }
                     }
                 }
@@ -233,7 +307,6 @@ struct GoalForm: View {
         goal.target = target
         goal.saved = saved
         if !hasDate { goal.desiredDate = nil }
-        if goal.state == .reached, saved < target { goal.state = .active }
         store.save(goal)
         close()
     }

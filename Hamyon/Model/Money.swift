@@ -60,7 +60,7 @@ enum Money {
         let cleaned = text.filter { !$0.isWhitespace && $0 != "\u{00A0}" && $0 != "\u{202F}" }
             .replacingOccurrences(of: ",", with: ".")
         guard !cleaned.isEmpty, let value = Decimal(string: cleaned, locale: Locale(identifier: "en_US_POSIX")),
-              value >= 0 else { return nil }
+              value >= 0, value < 1_000_000_000_000 else { return nil }
         let parts = cleaned.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count <= 2, parts.allSatisfy({ $0.allSatisfy(\.isNumber) }) else { return nil }
         if parts.count == 2, parts[1].count > 2 { return nil }
@@ -69,14 +69,22 @@ enum Money {
 
     /// What an amount field may hold: digits and one decimal comma (a typed dot becomes a comma),
     /// at most `decimals` digits after it. Letters, spaces and anything else are dropped as they are typed.
+    /// Digits before the comma an amount field accepts: up to 999 999 999 999.
+    static let maxWholeDigits = 12
+
     static func sanitize(_ text: String, decimals: Int = 2) -> String {
         var result = ""
         var fraction: Int?
+        var whole = 0
         for character in text {
             if character.isASCII, character.isNumber {
                 if let count = fraction {
                     guard count < decimals else { continue }
                     fraction = count + 1
+                } else {
+                    // Sums of amounts must stay far inside Int64.
+                    guard whole < maxWholeDigits else { continue }
+                    whole += 1
                 }
                 result.append(character)
             } else if (character == "," || character == "."), fraction == nil, decimals > 0 {

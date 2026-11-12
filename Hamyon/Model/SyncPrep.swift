@@ -167,6 +167,15 @@ extension Book {
             goals[index].deposits = [GoalEntry(id: UUID.derived(goals[index].id, "goal.initial"),
                                                  date: Date(timeIntervalSince1970: 0), amount: goals[index].saved)]
         }
+        // Older files marked a goal reached as soon as it was full; now that means the money was taken out.
+        for index in goals.indices where goals[index].state == .reached && goals[index].saved > 0 {
+            goals[index].state = .active
+        }
+        // An account in a currency the file has no rate for would silently count one to one:
+        // list the currency, so it is visible in Валюты and can be given its rate.
+        for code in Set(accounts.map(\.currency)).sorted() where code != baseCurrency && !currencies.contains(where: { $0.code == code }) {
+            currencies.append(Currency(code: code, rate: 1))
+        }
         version = max(version, Book.currentVersion)
     }
 
@@ -201,6 +210,9 @@ extension Book {
 // MARK: - Goals
 
 extension Goal {
+    /// The whole target is put aside and not yet taken out.
+    var isFull: Bool { target > 0 && saved >= target }
+
     /// Keeps the list of deposits in step with `saved` after it was changed: the difference becomes a new deposit.
     mutating func recordDeposit(now: Date = .now) {
         let sum = (deposits ?? []).reduce(Minor(0)) { $0 + $1.amount }

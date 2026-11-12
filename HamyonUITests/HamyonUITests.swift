@@ -220,7 +220,7 @@ final class HamyonUITests: XCTestCase {
 
     // MARK: F06 Goal
 
-    func testF06H1_goalIsReachedAfterDeposit() {
+    func testF06H1_goalFillsThenIsTakenOutAndRepeated() {
         launchFresh()
         tab("Планы")
         button(containing: "Цели").tap()
@@ -231,13 +231,28 @@ final class HamyonUITests: XCTestCase {
         name.tap()
         name.typeText("Ноутбук")
         save()
-        let goal = button(containing: "Ноутбук")
-        XCTAssertTrue(goal.waitForExistence(timeout: 3))
-        goal.swipeRight()
-        app.buttons["Внести"].tap()
+        // The button to add money is in plain sight under the goal.
+        let deposit = button(containing: "Внести в цель")
+        XCTAssertTrue(deposit.waitForExistence(timeout: 3))
+        deposit.tap()
         typeOnKeypad("1000")
         app.navigationBars.buttons["Готово"].tap()
+        // Full: the button takes money out now, and the goal is not finished yet.
+        let withdraw = button(containing: "Снять с цели")
+        XCTAssertTrue(withdraw.waitForExistence(timeout: 3))
+        XCTAssertFalse(text(containing: "Достигнутые").exists)
+        withdraw.tap()
+        let everything = button(containing: "Снять полностью")
+        XCTAssertTrue(everything.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Внести"].exists, "в окне заполненной цели нет «Внести»")
+        everything.tap()
         XCTAssertTrue(text(containing: "Достигнутые").waitForExistence(timeout: 3))
+        // No buttons under a reached goal: repeating and deleting are in its long-press menu.
+        XCTAssertFalse(app.buttons["Повторить"].exists)
+        button(containing: "Ноутбук").press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Удалить"].waitForExistence(timeout: 3))
+        app.buttons["Повторить"].tap()
+        XCTAssertTrue(button(containing: "Внести в цель").waitForExistence(timeout: 3))
     }
 
     // MARK: F07 Debt

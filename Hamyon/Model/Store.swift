@@ -236,7 +236,28 @@ extension Store {
     func delete(account id: UUID) {
         update { book in
             guard book.accounts.count > 1 else { return }
+            let name = book.account(id)?.name ?? "счёт"
             book.accounts.removeAll { $0.id == id }
+            // A transfer to or from another account really moved that account's money:
+            // it stays there as plain income or expense, so that account's balance does not change.
+            for index in book.records.indices where book.records[index].type == .transfer {
+                var record = book.records[index]
+                if record.accountID == id, let other = record.toAccountID, other != id {
+                    record.type = .income
+                    record.amount = record.toAmount ?? record.amount
+                    record.accountID = other
+                    record.rate = nil
+                    if record.note.isEmpty { record.note = "Перевод со счёта «\(name)»" }
+                } else if record.toAccountID == id, record.accountID != id {
+                    record.type = .expense
+                    if record.note.isEmpty { record.note = "Перевод на счёт «\(name)»" }
+                } else {
+                    continue
+                }
+                record.toAccountID = nil
+                record.toAmount = nil
+                book.records[index] = record
+            }
             book.records.removeAll { $0.accountID == id || $0.toAccountID == id }
             book.planned.removeAll { $0.accountID == id || $0.toAccountID == id }
             book.debts.removeAll { $0.accountID == id }
@@ -277,7 +298,15 @@ extension Store {
 
     func delete(record id: UUID) {
         let photos = book.records.first { $0.id == id }?.photoNames ?? []
-        update { $0.records.removeAll { $0.id == id } }
+        update { book in
+            let debtID = book.records.first { $0.id == id }?.debtID
+            book.records.removeAll { $0.id == id }
+            // A closed debt whose repayment was deleted is owed again.
+            if let debtID, let index = book.debts.firstIndex(where: { $0.id == debtID }),
+               book.debts[index].state == .closed, book.remaining(book.debts[index]) > 0 {
+                book.debts[index].state = .active
+            }
+        }
         PhotoStore.delete(photos)
     }
 
@@ -411,7 +440,8 @@ extension Store {
         update { book in
             var goal = goal
             goal.recordDeposit()
-            if goal.saved >= goal.target, goal.target > 0 { goal.state = .reached }
+            // "Reached" means done and taken out; a goal that still holds money is being saved for.
+            if goal.state == .reached, goal.saved > 0 { goal.state = .active }
             if let index = book.goals.firstIndex(where: { $0.id == goal.id }) { book.goals[index] = goal } else { book.goals.append(goal) }
         }
     }
@@ -421,11 +451,29 @@ extension Store {
             guard let index = book.goals.firstIndex(where: { $0.id == id }) else { return }
             book.goals[index].saved = max(0, book.goals[index].saved + amount)
             book.goals[index].recordDeposit()
-            if book.goals[index].saved >= book.goals[index].target {
-                book.goals[index].state = .reached
-            } else if book.goals[index].state == .reached {
-                book.goals[index].state = .active
-            }
+            // Money put into a finished goal starts it again.
+            if book.goals[index].state == .reached, book.goals[index].saved > 0 { book.goals[index].state = .active }
+        }
+    }
+
+    /// Takes everything out of a goal and marks it reached.
+    func completeGoal(_ id: UUID) {
+        update { book in
+            guard let index = book.goals.firstIndex(where: { $0.id == id }) else { return }
+            book.goals[index].saved = 0
+            book.goals[index].recordDeposit()
+            book.goals[index].state = .reached
+        }
+    }
+
+    /// Starts a reached goal over: the same target, nothing saved yet.
+    func repeatGoal(_ id: UUID, now: Date = .now) {
+        update { book in
+            guard let index = book.goals.firstIndex(where: { $0.id == id }) else { return }
+            book.goals[index].saved = 0
+            book.goals[index].recordDeposit()
+            book.goals[index].state = .active
+            if let date = book.goals[index].desiredDate, date < now { book.goals[index].desiredDate = nil }
         }
     }
 

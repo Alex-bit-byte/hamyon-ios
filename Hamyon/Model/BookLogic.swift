@@ -372,14 +372,17 @@ extension Book {
         let calendar = AppCalendar.current
         let today = now.startOfDay
         let rest = DateRange(start: max(today, range.start), end: range.end)
+        // Everything not yet recorded or skipped up to the end of the period, overdue payments included:
+        // that money is still going to move.
+        let due = DateRange(start: .distantPast, end: range.end)
 
         var planned: Minor = 0
         for payment in self.planned where payment.type != .transfer && ids.contains(payment.accountID) {
-            let value = toBase(payment.amount, currency(of: payment.accountID)) * Minor(occurrences(of: payment, in: rest).count)
+            let value = toBase(payment.amount, currency(of: payment.accountID)) * Minor(occurrences(of: payment, in: due).count)
             planned += payment.type == .income ? value : -value
         }
 
-        planned -= loanPayments(in: rest, accounts: ids)
+        planned -= loanPayments(in: due, accounts: ids)
 
         let lookBack = DateRange(start: calendar.date(byAdding: .day, value: -90, to: today) ?? today, end: today)
         let history = statRecords(in: lookBack, accounts: ids).filter { $0.plannedPaymentID == nil && $0.debtID == nil && $0.loanID == nil }
@@ -452,7 +455,8 @@ extension Book {
         let spentNow = spent(inPeriod)
 
         // Planned payments that fall in the rest of the period and are not recorded yet.
-        let rest = DateRange(start: max(now.startOfDay, range.start), end: range.end)
+        // From the start of the period, so an overdue payment of this period still counts.
+        let rest = DateRange(start: range.start, end: range.end)
         let plannedDue = planned
             .filter { matches(budget, $0.type, account: $0.accountID, category: $0.categoryID, labels: $0.labelIDs) }
             .reduce(Minor(0)) { sum, payment in
@@ -671,7 +675,11 @@ extension Book {
         case .year: return budget.amount / 12
         case .week: return Minor((Double(budget.amount) * Double(month.days) / 7).rounded())
         case .once:
-            guard let start = budget.start, let end = budget.end, end > start else { return 0 }
+            // Whole days, the last one included, as in `range(of:at:)`: a one-day budget is one day long.
+            guard budget.start != nil, budget.end != nil else { return 0 }
+            let whole = range(of: budget, at: month.start)
+            let start = whole.start, end = whole.end
+            guard end > start else { return 0 }
             let from = max(start, month.start), to = min(end, month.end)
             guard to > from else { return 0 }
             let total = Double(DateRange(start: start, end: end).days)
@@ -695,7 +703,7 @@ extension Book {
         return (0..<count).compactMap { offset -> OverviewMonth? in
             guard let start = calendar.date(byAdding: .month, value: offset, to: first),
                   let interval = calendar.dateInterval(of: .month, for: start) else { return nil }
-            let range = DateRange(start: interval.start, end: interval.end.addingTimeInterval(-1))
+            let range = DateRange(start: interval.start, end: interval.end)
             var income: Minor = 0, debts: Minor = 0, loanPaid: Minor = 0
             for record in statRecords(in: range, accounts: ids) {
                 let amount = inBase(record)
@@ -707,7 +715,7 @@ extension Book {
                 }
             }
             for (loan, installments) in schedules {
-                for installment in installments where interval.contains(installment.date) {
+                for installment in installments where range.contains(installment.date) {
                     loanPaid += toBase(installment.payment, currency(of: loan.accountID))
                 }
             }

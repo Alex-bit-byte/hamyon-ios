@@ -427,10 +427,25 @@ struct GoalAndDebtTests {
         let goal = Goal(name: "Ноутбук", target: 100_00)
         store.save(goal)
         store.addToGoal(goal.id, amount: 100_00)
-        #expect(store.book.goals[0].state == .reached)
-        store.addToGoal(goal.id, amount: -10_00)
+        // Full, but the money is still there: the goal is not finished yet.
         #expect(store.book.goals[0].state == .active)
+        #expect(store.book.goals[0].isFull)
+        store.addToGoal(goal.id, amount: -10_00)
+        #expect(!store.book.goals[0].isFull)
         #expect(store.book.goals[0].saved == 90_00)
+        // Taking everything out of a full goal finishes it.
+        store.addToGoal(goal.id, amount: 10_00)
+        store.completeGoal(goal.id)
+        #expect(store.book.goals[0].state == .reached)
+        #expect(store.book.goals[0].saved == 0)
+        #expect(store.book.goals[0].deposits?.reduce(0) { $0 + $1.amount } == 0)
+        // Repeating starts it over; money put into a finished goal does the same.
+        store.repeatGoal(goal.id)
+        #expect(store.book.goals[0].state == .active)
+        store.completeGoal(goal.id)
+        store.addToGoal(goal.id, amount: 5_00)
+        #expect(store.book.goals[0].state == .active)
+        #expect(store.book.goals[0].saved == 5_00)
     }
 
     @Test func lentMoneyAndRepayments() {
@@ -533,7 +548,9 @@ struct StoreTests {
         let store = Store(fileURL: nil, book: book)
         store.delete(account: card)
         #expect(store.book.accounts.count == 1)
-        #expect(store.book.records.count == 1)
+        // The card's own expense goes; the transfer to it stays on cash as an expense.
+        #expect(store.book.records.map(\.type) == [.expense, .expense])
+        #expect(store.book.records.allSatisfy { $0.accountID == cash })
         #expect(store.book.budgets[0].accountIDs == [cash])
         store.delete(account: cash)
         #expect(store.book.accounts.count == 1)
@@ -1345,5 +1362,109 @@ struct PhotoTests {
         #expect(store.book.records[0].rate == nil)
         store.setRate("TJS", rate: Decimal(string: "0.05")!)
         #expect(store.book.total(.expense, in: month) == 15_00)
+    }
+}
+
+@Suite struct AuditRemainderTests {
+    @Test func deletingAnAccountKeepsOtherAccountsBalances() {
+        let (book, cash, card, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        // 5 $ from the card arrive as 50 смн; 30 смн go to the card as 3 $.
+        store.save(Record(type: .transfer, amount: 5_00, accountID: card, toAccountID: cash, toAmount: 50_00, date: date("2026-11-01")))
+        store.save(Record(type: .transfer, amount: 30_00, accountID: cash, toAccountID: card, toAmount: 3_00, date: date("2026-11-02")))
+        store.save(Record(type: .expense, amount: 2_00, accountID: card, categoryID: food, date: date("2026-11-03")))
+        let before = store.book.balance(of: cash)
+        #expect(before == 120_00)
+        store.delete(account: card)
+        #expect(store.book.balance(of: cash) == before)
+        #expect(store.book.records.map(\.type) == [.income, .expense])
+        #expect(store.book.records.map(\.amount) == [50_00, 30_00])
+        #expect(store.book.records.allSatisfy { $0.accountID == cash && $0.toAccountID == nil && $0.toAmount == nil })
+    }
+
+    @Test func overduePaymentsStayInTheForecast() throws {
+        let (book, cash, _, food, _) = sample()
+        var shared = book
+        shared.planned = [PlannedPayment(name: "Аренда", amount: 10_00, accountID: cash, categoryID: food,
+                                         startDate: date("2026-11-05"), repeatUnit: .none)]
+        let month = Period(mode: .month, anchor: date("2026-11-20")).range
+        // Due on the 5th, still not recorded on the 20th.
+        let forecast = try #require(shared.forecast(to: month, now: date("2026-11-20")))
+        #expect(forecast.planned == -10_00)
+        shared.skip(shared.planned[0].id)
+        #expect(shared.forecast(to: month, now: date("2026-11-20"))?.planned == 0)
+    }
+
+    @Test func anOverduePaymentOfThePeriodStaysInTheBudget() {
+        let (book, cash, _, food, _) = sample()
+        var shared = book
+        shared.planned = [PlannedPayment(name: "Базар", amount: 10_00, accountID: cash, categoryID: food,
+                                         startDate: date("2026-11-05"), repeatUnit: .none)]
+        let budget = Budget(name: "Еда", amount: 100_00, categoryIDs: [food])
+        #expect(shared.status(of: budget, at: date("2026-11-20")).planned == 10_00)
+        // Last month's leftovers are not this month's plan.
+        #expect(shared.status(of: budget, at: date("2026-12-20")).planned == 0)
+    }
+
+    @Test func aRecordInTheLastSecondOfTheMonthCountsInTheOverview() throws {
+        let (book, cash, _, _, salary) = sample()
+        var shared = book
+        let calendar = AppCalendar.current
+        let december = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))
+        shared.records = [Record(type: .income, amount: 70_00, accountID: cash, categoryID: salary, date: december.addingTimeInterval(-0.5))]
+        let months = shared.overview(year: 2026, now: date("2026-11-12"))
+        #expect(months[10].income == 70_00)
+        #expect(months[11].income == 0)
+    }
+
+    @Test func aOneDayBudgetCountsInItsMonth() {
+        let (book, _, _, _, _) = sample()
+        let budget = Budget(name: "Праздник", amount: 300_00, period: .once, start: date("2026-11-10"), end: date("2026-11-10"))
+        let november = Period(mode: .month, anchor: date("2026-11-10")).range
+        let december = Period(mode: .month, anchor: date("2026-12-10")).range
+        #expect(book.budgetAmount(budget, in: november) == 300_00)
+        #expect(book.budgetAmount(budget, in: december) == 0)
+    }
+
+    @Test func amountsStayFarInsideTheNumberRange() {
+        #expect(Money.sanitize("123456789012345678") == "123456789012")
+        #expect(Money.sanitize("123456789012345,678") == "123456789012,67")
+        #expect(Money.parse("999999999999,99") == 99_999_999_999_999)
+        #expect(Money.parse("1000000000000") == nil)
+    }
+
+    @Test func aDeletedRepaymentReopensTheDebt() {
+        let (book, cash, _, _, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        let debt = Debt(direction: .lent, person: "Фаррух", accountID: cash, amount: 20_00, date: date("2026-11-01"))
+        store.save(debt)
+        store.addRepayment(to: debt.id, amount: 20_00, accountID: cash, date: date("2026-11-05"))
+        #expect(store.book.debts[0].state == .closed)
+        let repayment = store.book.repayments(of: store.book.debts[0])[0]
+        store.delete(record: repayment.id)
+        #expect(store.book.debts[0].state == .active)
+    }
+
+    @Test func aCurrencyWithoutARateIsListedWhenTheFileOpens() throws {
+        var (book, _, _, _, _) = sample()
+        book.accounts.append(Account(name: "Евро", currency: "EUR"))
+        let loaded = try Store.decode(Store.encode(book))
+        #expect(loaded.currencies.contains { $0.code == "EUR" })
+    }
+
+    @Test func csvKeepsFormulasAsText() {
+        #expect(CSVExport.text("=SUM(A1)") == "'=SUM(A1)")
+        #expect(CSVExport.text("-10 скидка") == "'-10 скидка")
+        #expect(CSVExport.text("Кофе") == "Кофе")
+    }
+}
+
+@Suite struct GoalStateTests {
+    @Test func anOlderFullGoalMarkedReachedIsStillBeingSavedFor() throws {
+        var (book, _, _, _, _) = sample()
+        book.goals = [Goal(name: "Отпуск", target: 500_00, saved: 500_00, state: .reached),
+                      Goal(name: "Ноутбук", target: 900_00, saved: 0, state: .reached)]
+        let loaded = try Store.decode(Store.encode(book))
+        #expect(loaded.goals.map(\.state) == [.active, .reached])
     }
 }

@@ -19,14 +19,20 @@ enum CSVExport {
                 book.account(record.toAccountID)?.name ?? "",
                 parent?.name ?? category?.name ?? "",
                 parent == nil ? "" : (category?.name ?? ""),
-                record.payee,
-                record.note,
+                text(record.payee),
+                text(record.note),
                 record.labelIDs.compactMap { book.label($0)?.name }.joined(separator: ", "),
                 record.paymentType.title,
             ]
             lines.append(fields.map(escape).joined(separator: ";"))
         }
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// A spreadsheet reads text that starts with "=", "+", "-" or "@" as a formula; an apostrophe keeps it text.
+    static func text(_ field: String) -> String {
+        guard let first = field.first, "=+-@".contains(first) else { return field }
+        return "'" + field
     }
 
     static func escape(_ field: String) -> String {
