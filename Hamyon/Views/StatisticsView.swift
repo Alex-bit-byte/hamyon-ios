@@ -296,8 +296,16 @@ private struct IncomeExpenseChart: View {
                 .chartPlotStyle { plot in
                     plot.overlay(alignment: .leading) { Rectangle().fill(Color.secondary.opacity(0.55)).frame(width: 1) }
                 }
+                // Wider than the screen: swipe along it instead of squeezing a long period in.
+                .chartScrollableAxes(.horizontal)
+                .chartXVisibleDomain(length: visibleLength)
+                .chartScrollPosition(initialX: initialX)
                 .frame(height: 200)
                 .accessibilityLabel("График доходов и расходов")
+                if scrolls {
+                    Text("Листайте график вправо и влево")
+                        .font(.caption).foregroundStyle(.tertiary)
+                }
                 HStack {
                     Text("Итого").foregroundStyle(.secondary)
                     Spacer()
@@ -311,6 +319,26 @@ private struct IncomeExpenseChart: View {
             }
         }
         .card()
+    }
+
+    /// How much of the period shows at once, in seconds: half a year, two weeks, or the whole week.
+    private var visibleLength: TimeInterval {
+        let day: TimeInterval = 86_400
+        if byMonth { return 183 * day }
+        return (mode == .week ? 7 : 15) * day
+    }
+
+    private var scrolls: Bool {
+        guard let first = points.first, let last = points.last else { return false }
+        let unit: TimeInterval = byMonth ? 31 * 86_400 : 86_400
+        return last.start.timeIntervalSince(first.start) + unit > visibleLength + 1
+    }
+
+    /// Opens on the latest stretch up to today (or the end of a past period).
+    private var initialX: Date {
+        guard let first = points.first?.start, let last = points.last?.start else { return .now }
+        let end = min(max(Date.now, first), last)
+        return max(first, end.addingTimeInterval(-visibleLength + (byMonth ? 31 : 1) * 86_400))
     }
 
     private var axisFormat: Date.FormatStyle {

@@ -5,9 +5,21 @@ struct RootView: View {
     @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
 
+    /// On the iPhone Settings is reached from the gear on Home, not from the tab bar.
+    private static var isPhone: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
         @Bindable var router = router
-        TabView(selection: Binding(get: { router.tab }, set: { router.select($0) })) {
+        TabView(selection: Binding(get: { router.tab }, set: { new in
+            // The "+" is a button that lives in the tab bar: it opens the form and leaves the tab as it was.
+            if new == .add { router.newRecord(accountID: router.addAccountID) } else { router.select(new) }
+        })) {
             Tab("Главная", systemImage: "house", value: AppTab.home) {
                 NavigationStack(path: $router.homePath) { DashboardView() }.id(router.resets[.home, default: 0])
             }
@@ -20,9 +32,17 @@ struct RootView: View {
             Tab("Планы", systemImage: "calendar", value: AppTab.planning) {
                 NavigationStack(path: $router.planningPath) { PlanningView() }.id(router.resets[.planning, default: 0])
             }
-            Tab("Ещё", systemImage: "ellipsis.circle", value: AppTab.more) {
-                NavigationStack { MoreView() }.id(router.resets[.more, default: 0])
+            Tab("Настройки", systemImage: "gearshape", value: AppTab.settings) {
+                NavigationStack { SettingsView() }.id(router.resets[.settings, default: 0])
             }
+            .hidden(Self.isPhone)
+            #if os(iOS)
+            Tab(value: AppTab.add, role: .search) {
+                Color.clear
+            } label: {
+                Label("Новая запись", systemImage: "plus")
+            }
+            #endif
         }
         .tint(Palette.accent)
         // Larger than the system default, like Finans.
@@ -78,23 +98,16 @@ struct NewRecordButton: View {
     }
 }
 
-/// The big floating "+" at the bottom of the home and records screens on the iPhone.
-struct FloatingAddButton: View {
-    @Environment(Router.self) private var router
-    var accountID: UUID?
 
-    var body: some View {
-        Button { router.newRecord(accountID: accountID) } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 26, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 62, height: 62)
-                .glassEffect(.regular.tint(Palette.accentStrong).interactive(), in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Новая запись")
-        .padding(.trailing, 20)
-        .padding(.bottom, 12)
+/// Remembers which account's screen is open for the "+" in the tab bar.
+struct AccountForAdd: ViewModifier {
+    @Environment(Router.self) private var router
+    let id: UUID?
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { router.addAccountID = id }
+            .onDisappear { if router.addAccountID == id { router.addAccountID = nil } }
     }
 }
 
@@ -102,14 +115,9 @@ extension View {
     /// The "+" for a new record: floating on the iPhone, in the toolbar on the Mac and iPad.
     func addRecordButton(accountID: UUID? = nil) -> some View {
         #if os(iOS)
-        overlay(alignment: .bottomTrailing) {
-            if UIDevice.current.userInterfaceIdiom == .phone { FloatingAddButton(accountID: accountID) }
-        }
-        .toolbar {
-            if UIDevice.current.userInterfaceIdiom != .phone {
-                ToolbarItem(placement: .primaryAction) { NewRecordButton(accountID: accountID) }
-            }
-        }
+        // On iOS the "+" sits beside the tab bar; a screen of one account tells it which account to use.
+        modifier(AccountForAdd(id: accountID))
+
         #else
         toolbar {
             ToolbarItem(placement: .primaryAction) { NewRecordButton(accountID: accountID) }

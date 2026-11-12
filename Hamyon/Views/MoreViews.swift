@@ -5,30 +5,6 @@ enum MoreSection: Hashable {
     case accounts, categories, labels, templates, currencies, reminders, theme, data, general, security, widgets
 }
 
-/// "More": a way to the settings and a few words about the app.
-struct MoreView: View {
-    var body: some View {
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
-                NavigationLink { SettingsView() } label: {
-                    SettingsTile(title: "Настройки", subtitle: "Счета, категории, безопасность, данные", icon: "gearshape.fill", tint: AppColors.color(1))
-                }
-                .buttonStyle(.plain)
-                NavigationLink { AboutView() } label: {
-                    SettingsTile(title: "О приложении", subtitle: "Версия и где хранятся данные", icon: "info.circle.fill", tint: AppColors.color(4))
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(16)
-            .frame(maxWidth: 1000)
-            .frame(maxWidth: .infinity)
-        }
-        .background { AppBackground() }
-        .navigationTitle("Ещё")
-        .inlineTitle()
-    }
-}
-
 struct AboutView: View {
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -646,6 +622,8 @@ struct DataManager: View {
     @State private var resetting = false
     @State private var choosingMonth = false
     @State private var confirmingEraseAll = false
+    @State private var confirmingPhotoDelete = false
+    @State private var photoBytes = 0
     @State private var monthToErase: Date?
     @State private var message: String?
     @State private var backup = BackupDocument(data: Data())
@@ -685,6 +663,17 @@ struct DataManager: View {
                 Text("Таблица для Numbers или Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки.")
             }
             .cardRows()
+            if photoBytes > 0 {
+                Section {
+                    AmountLineText(title: "Занимают", value: "\(photoBytes / 1_048_576) МБ из \(PhotoStore.maxTotalBytes / 1_048_576)")
+                    Button(role: .destructive) { confirmingPhotoDelete = true } label: { Label("Удалить все фото…", systemImage: "photo.badge.minus") }
+                } header: {
+                    Text("Фото")
+                } footer: {
+                    Text("Фото не входят в резервную копию. К записи — до \(Record.maxPhotos) фото.")
+                }
+                .cardRows()
+            }
             Section {
                 Button(role: .destructive) { resetting = true } label: { Label("Сброс данных…", systemImage: "trash") }
             } footer: {
@@ -722,6 +711,11 @@ struct DataManager: View {
                        guard let data = confirmingRestore else { return }
                        do { try store.restore(from: data); message = "Копия загружена." } catch { message = "Не удалось загрузить: \(error.localizedDescription)" }
                    }])
+        .appDialog(isPresented: $confirmingPhotoDelete,
+                   title: "Удалить все фото?",
+                   message: "Фото пропадут из всех записей. Это нельзя отменить.",
+                   choices: [DialogChoice(title: "Удалить фото", icon: "trash") { store.deleteAllPhotos(); photoBytes = 0 }])
+        .onAppear { photoBytes = PhotoStore.totalBytes() }
         .appDialog(isPresented: $resetting,
                    title: "Сброс данных",
                    message: "Что стереть? Это нельзя отменить.",

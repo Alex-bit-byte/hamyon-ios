@@ -120,7 +120,7 @@ struct AccountForm: View {
                     .disabled(account != nil && book.records.contains { $0.accountID == draft.id || $0.toAccountID == draft.id })
                 } footer: {
                     if account == nil, book.currencies.count == 1 {
-                        Text("Другие валюты добавляются в «Ещё» → «Валюты».")
+                        Text("Другие валюты добавляются в «Настройки» → «Валюты».")
                     }
                 }
                 .cardRows()

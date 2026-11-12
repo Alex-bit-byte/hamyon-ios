@@ -150,7 +150,7 @@ struct Record: Codable, Hashable, Identifiable {
     var photoNames: [String] { photos ?? [] }
 
     static let maxLabels = 5
-    static let maxPhotos = 6
+    static let maxPhotos = 3
 }
 
 struct RecordLabel: Codable, Hashable, Identifiable {

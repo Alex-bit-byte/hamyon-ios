@@ -311,7 +311,7 @@ final class HamyonUITests: XCTestCase {
 
     func testX1_everyTabOpens() {
         launchDemo()
-        for (tabTitle, marker) in [("Записи", "Доходы"), ("Статистика", "Потрачено за период"), ("Планы", "Бюджеты сейчас"), ("Ещё", "О приложении"), ("Главная", "Общий баланс")] {
+        for (tabTitle, marker) in [("Записи", "Доходы"), ("Статистика", "Потрачено за период"), ("Планы", "Бюджеты сейчас"), ("Главная", "Общий баланс")] {
             tab(tabTitle)
             XCTAssertTrue(text(containing: marker).waitForExistence(timeout: 3) || button(containing: marker).exists, "\(tabTitle): \(marker)")
         }
@@ -355,12 +355,11 @@ final class HamyonUITests: XCTestCase {
         app.buttons["Уведомления"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Настроить уведомления"].waitForExistence(timeout: 3) || app.buttons["Настроить уведомления"].waitForExistence(timeout: 3), "экран уведомлений")
         app.navigationBars.buttons.firstMatch.tap()
-        tab("Ещё")
+        tab("Главная")
+        app.buttons["Настройки"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Настройки"].waitForExistence(timeout: 3), "настройки с главной")
         button(containing: "О приложении").tap()
         XCTAssertTrue(app.staticTexts["Версия"].waitForExistence(timeout: 3), "о приложении")
-        app.navigationBars.buttons.firstMatch.tap()
-        button(containing: "Настройки").tap()
-        XCTAssertTrue(app.navigationBars["Настройки"].waitForExistence(timeout: 3), "настройки из «Ещё»")
     }
 
     // MARK: Added with notifications, categories, overview

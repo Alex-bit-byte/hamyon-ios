@@ -80,6 +80,8 @@ final class Router {
     var planningPath = NavigationPath()
     /// What is open inside the Home tab.
     var homePath = NavigationPath()
+    /// The account whose screen is open, so the "+" beside the tab bar adds to it.
+    var addAccountID: UUID?
 
     /// A tap on a tab: switches to it, and a tap on Home (or on the tab already open) goes back to its first screen.
     func select(_ new: AppTab) {
@@ -111,7 +113,7 @@ final class Router {
         planningPath = NavigationPath()
         homePath = NavigationPath()
         editor = nil
-        for tab in [AppTab.home, .records, .statistics, .planning, .more] { resets[tab, default: 0] += 1 }
+        for tab in [AppTab.home, .records, .statistics, .planning, .settings] { resets[tab, default: 0] += 1 }
         tab = .home
     }
 
@@ -151,7 +153,9 @@ struct RecordEditorRequest: Identifiable {
 }
 
 enum AppTab: Hashable {
-    case home, records, statistics, planning, more
+    case home, records, statistics, planning, settings
+    /// Not a screen: the round "+" beside the tab bar on iOS, which opens a new record.
+    case add
 }
 
 /// Covers the app until the device says it is the owner.

@@ -23,7 +23,7 @@ struct OnboardingView: View {
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Основная валюта").headingFont()
-                    Text("В ней считаются общий баланс, статистика и бюджеты. Её можно сменить позже в «Ещё → Валюты», там же добавляются другие валюты.")
+                    Text("В ней считаются общий баланс, статистика и бюджеты. Её можно сменить позже в «Настройки → Валюты», там же добавляются другие валюты.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {

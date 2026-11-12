@@ -23,6 +23,8 @@ struct PhotoAttachments: View {
     @State private var picked: [PhotosPickerItem] = []
     @State private var problem: String?
 
+    static func megabytes(_ bytes: Int) -> Int { bytes / 1_048_576 }
+
     private var room: Int { max(0, Record.maxPhotos - names.count) }
 
     var body: some View {
@@ -50,7 +52,10 @@ struct PhotoAttachments: View {
                     .padding(.vertical, 4)
                 }
             }
-            if room > 0 {
+            if room > 0 && PhotoStore.isFull {
+                Text("Фото занимают \(Self.megabytes(PhotoStore.totalBytes())) МБ — это предел. Удалите старые фото в «Настройки → Данные», чтобы добавить новые.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else if room > 0 {
                 PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) {
                     Label("Фото из галереи", systemImage: "photo.on.rectangle")
                 }
@@ -60,7 +65,7 @@ struct PhotoAttachments: View {
                 }
                 #endif
             } else {
-                Text("К записи можно прикрепить до \(Record.maxPhotos) фото.").font(.footnote).foregroundStyle(.secondary)
+                Text("Фото: \(names.count) из \(Record.maxPhotos). Больше к записи не прикрепить.").font(.footnote).foregroundStyle(.secondary)
             }
         }
         .onChange(of: picked) { _, items in
@@ -80,6 +85,7 @@ struct PhotoAttachments: View {
 
     private func add(_ data: Data) {
         guard names.count < Record.maxPhotos else { return }
+        guard !PhotoStore.isFull else { problem = "Фото занимают слишком много места. Удалите старые в «Настройки → Данные»."; return }
         guard let name = PhotoStore.save(data) else { problem = "Не удалось сохранить фото."; return }
         names.append(name)
         onAdded(name)

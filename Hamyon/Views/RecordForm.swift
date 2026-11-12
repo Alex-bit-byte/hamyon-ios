@@ -194,7 +194,7 @@ struct RecordForm: View {
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
             .photoCovers(viewing: $viewingPhoto, camera: $takingPhoto) { data in
-                guard draft.photoNames.count < Record.maxPhotos, let name = PhotoStore.save(data) else { return }
+                guard draft.photoNames.count < Record.maxPhotos, !PhotoStore.isFull, let name = PhotoStore.save(data) else { return }
                 draft.photos = draft.photoNames + [name]
                 addedPhotos.append(name)
             }

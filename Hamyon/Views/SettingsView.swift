@@ -33,6 +33,7 @@ struct SettingsView: View {
                 row("Уведомления", "bell.badge.fill", AppColors.color(5), detail: remindersLine) { RemindersForm() }
                 row("Безопасность", "lock.fill", AppColors.color(7), detail: AppSettings.shared.requireUnlock ? "Включена" : "Выключена") { SecuritySettings() }
                 row("Данные", "externaldrive.fill", AppColors.color(9)) { DataManager() }
+                row("О приложении", "info.circle.fill", AppColors.color(4)) { AboutView() }
             }
             .cardRows()
         }

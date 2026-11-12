@@ -113,6 +113,14 @@ final class Store {
         PhotoStore.sweep(keeping: Set(book.records.flatMap(\.photoNames)))
     }
 
+    /// Removes every photo file and the references to them from records.
+    func deleteAllPhotos() {
+        update { book in
+            for index in book.records.indices { book.records[index].photos = nil }
+        }
+        PhotoStore.delete((try? FileManager.default.contentsOfDirectory(atPath: PhotoStore.directory.path)) ?? [])
+    }
+
     func runDuePayments(now: Date = .now) {
         update { $0.runAutoConfirm(now: now) }
     }

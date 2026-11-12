@@ -21,7 +21,18 @@ enum PhotoStore {
     }()
 
     /// Pictures are kept at most this many pixels on the long side: enough to read a receipt, small enough to store.
-    static let maxPixel = 1600
+    static let maxPixel = 1200
+
+    /// All photos together may take this much room on the device.
+    static let maxTotalBytes = 300 * 1_048_576
+
+    /// Bytes the photo files take now.
+    static func totalBytes() -> Int {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        return files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+    }
+
+    static var isFull: Bool { totalBytes() >= maxTotalBytes }
 
     static func url(for name: String) -> URL { directory.appendingPathComponent(name) }
 
@@ -32,7 +43,7 @@ enum PhotoStore {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let name = UUID().uuidString + ".jpg"
         guard let destination = CGImageDestinationCreateWithURL(url(for: name) as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.78] as CFDictionary)
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
             try? FileManager.default.removeItem(at: url(for: name))
             return nil
