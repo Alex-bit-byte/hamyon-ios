@@ -34,6 +34,7 @@ struct DashboardView: View {
             .frame(maxWidth: 1100)
             .frame(maxWidth: .infinity)
         }
+        .pullToAddRecord()
         .background { AppBackground() }
         .navigationTitle("Главная")
         .inlineTitle()
@@ -450,5 +451,61 @@ struct WidgetSettings: View {
             }
             .onAppear { widgets = store.book.widgets }
         }
+    }
+}
+
+
+#if os(iOS)
+/// Pulling the Home screen down past a threshold and letting go opens a new record, as if "+" was tapped.
+private struct PullToAddRecord: ViewModifier {
+    @Environment(Router.self) private var router
+    @State private var pull: CGFloat = 0
+    @State private var armed = false
+    @State private var dragging = false
+    private let threshold: CGFloat = 85
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
+            } action: { _, new in
+                pull = new
+                if new >= threshold, dragging { armed = true } else if new < 8 { armed = false }
+            }
+            .onScrollPhaseChange { old, new in
+                dragging = new == .interacting
+                // Let go while armed: open the form.
+                if old == .interacting, new != .interacting, armed {
+                    armed = false
+                    router.newRecord(accountID: nil)
+                }
+            }
+            .sensoryFeedback(.impact(weight: .medium), trigger: armed) { _, now in now }
+            .overlay(alignment: .top) {
+                // An arrow while pulling; the plus once letting go will open the form.
+                Image(systemName: armed ? "plus" : "arrow.down")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 46, height: 46)
+                    .glassEffect(.regular, in: Circle())
+                    .scaleEffect(armed ? 1.12 : 0.6 + 0.4 * min(1, pull / threshold))
+                    .opacity(min(1, pull / (threshold * 0.6)))
+                    .padding(.top, 8)
+                    .allowsHitTesting(false)
+                    .animation(.snappy(duration: 0.15), value: armed)
+            }
+    }
+}
+#endif
+
+extension View {
+    /// Pull down on the iPhone to start a new record.
+    @ViewBuilder func pullToAddRecord() -> some View {
+        #if os(iOS)
+        modifier(PullToAddRecord())
+        #else
+        self
+        #endif
     }
 }
