@@ -1,66 +1,52 @@
+# Правила разработки Hamyon
 
-# iOS Development Rules
+Состояние проекта, решения и план — в `HANDOFF.md`. Этот файл — правила работы.
 
-## Technology
-- Use Swift and SwiftUI.
-- Prefer native Apple frameworks.
-- Use SwiftData for local persistence when appropriate.
-- Use async/await for asynchronous operations.
-- Use UIKit only when SwiftUI cannot reasonably meet the requirement.
+## Работа с пользователем
+- Общаться по-русски, кратко.
+- Не коммитить без явной просьбы пользователя.
+- Для крупных функций сначала объяснить план, потом делать. Одна связная функция за раз.
+- Не менять несвязанные файлы.
+- Не утверждать, что сборка или тесты прошли, если они не запускались. Говорить, что проверено на экране, а что нет.
 
-## Swift
-- Use modern Swift features.
-- Use async/await for asynchronous operations.
-- Handle errors explicitly.
-- Avoid force unwraps unless demonstrably safe.
-- Follow Swift naming conventions.
-## SwiftUI
-- Prefer native SwiftUI components.
-- Follow Apple's Human Interface Guidelines.
-- Support dark mode and Dynamic Type.
-- Implement loading, empty, and error states.
-- Ensure accessibility.
+## Технологии
+- Swift и SwiftUI, нативные фреймворки Apple. UIKit только там, где SwiftUI не справляется.
+- Без сторонних зависимостей.
+- Один код для iPhone, iPad и Mac, различия через `#if os(iOS)` и `#if os(macOS)`.
+- async/await для асинхронных операций.
 
-## Data
-- Prefer SwiftData for suitable local persistence.
-- Never store passwords or API secrets in source code.
-- Validate user input.
+## Данные
+- Хранилище — один JSON-файл через `Store`. Core Data и SwiftData не вводить: решено оставить модель `Book`.
+- Все правки данных идут через `Store.update`.
+- Новые поля в моделях делать необязательными, чтобы старые файлы и копии открывались.
+- Если новое поле или значение перечисления старая сборка прочесть не сможет, поднять `Book.currentVersion`.
+- Перед действием, которое нельзя отменить (сброс, замена данных), делать страховочную копию через `Store.makeSnapshot`.
+- Синхронизация будет только через iCloud. Не предлагать свой сервер и вход через Google, если пользователь сам не вернётся к этому.
 
-## Testing
-- Build the project after significant changes.
-- Write tests for important business logic.
-- Fix compiler errors before completing a task.
-- Never claim a build or test succeeded without running it.
+## Деньги и даты
+- Деньги — только `Minor` (`Int64` в минимальных единицах). `Double` допустим для графиков, долей и оценок, но не для хранения и итогов.
+- Суммы в разных валютах не складывать без пересчёта через `Book.convert` или `Book.toBase`.
+- Округление — через `Money.minor`.
+- Календарные расчёты — только через `AppCalendar.current`.
+- Повторяющиеся даты считать от даты начала (`occurrence`), а не прибавлением к предыдущей.
 
-## Architecture
-- Keep views small and focused.
-- Separate business logic from UI.
-- Use reusable components.
-- Avoid unnecessary dependencies.
-- Follow a consistent project structure.
+## Swift и SwiftUI
+- Современный Swift, имена по соглашениям Swift.
+- Ошибки обрабатывать явно. Без принудительных распаковок, кроме очевидно безопасных.
+- Небольшие сфокусированные экраны, логика отдельно от интерфейса (в `Model/`).
+- Общие компоненты брать из `Design/`, цвета — из `Palette` и темы.
+- Светлая, тёмная и чёрная темы, Dynamic Type, подписи для VoiceOver.
+- Состояния загрузки, пустого списка и ошибки.
+- Значки — SF Symbols.
 
-## UI/UX
-- Follow Apple's Human Interface Guidelines.
-- Support light and dark appearance.
-- Use SF Symbols where appropriate.
-- Handle loading, empty, error, and success states.
-- Support Dynamic Type and accessibility.
+## Проверка
+- Собирать проект после значимых правок, для iPhone и для Mac.
+- На важную логику писать тесты (Swift Testing, `HamyonTests`).
+- Исправлять ошибки компиляции до завершения задачи.
+- Изменения интерфейса по возможности смотреть в симуляторе.
 
-## Quality
-- Build the project after meaningful changes.
-- Add tests for important business logic.
-- Fix compiler errors before considering a task complete.
-- Do not claim tests passed unless they were actually run.
-- Review changes before modifying unrelated files.
-
-## Security
-- Never hardcode API keys or passwords.
-- Never commit secrets to Git.
-- Validate input and handle errors safely.
-
-## Workflow
-1. Inspect the existing project before making changes.
-2. Explain the implementation plan for major features.
-3. Implement one coherent feature at a time.
-4. Build and test whenever the environment allows it.
-5. Summarize changes and report any unresolved issues.
+## Безопасность и приватность
+- Не вписывать в код ключи, пароли и секреты, не коммитить их.
+- Проверять пользовательский ввод.
+- Финансовые данные не отправлять никуда, кроме iCloud самого пользователя.
+- Без рекламы и сторонней аналитики.
