@@ -623,6 +623,7 @@ struct DataManager: View {
     @State private var choosingMonth = false
     @State private var confirmingEraseAll = false
     @State private var confirmingPhotoDelete = false
+    @State private var snapshots: [Store.Snapshot] = []
     @State private var photoBytes = 0
     @State private var monthToErase: Date?
     @State private var message: String?
@@ -654,6 +655,34 @@ struct DataManager: View {
                 Text("Копия — один файл JSON со всеми данными. Через него можно перенести данные между Mac и iPhone.")
             }
             .cardRows()
+            if !snapshots.isEmpty {
+                Section {
+                    ForEach(snapshots) { snapshot in
+                        Button {
+                            if let data = try? Data(contentsOf: snapshot.url), (try? Store.decode(data)) != nil {
+                                confirmingRestore = data
+                            } else {
+                                message = "Эту копию не удалось прочитать."
+                            }
+                        } label: {
+                            HStack {
+                                Text(snapshot.date.formatted(.dateTime.day().month(.wide).hour().minute().locale(Locale(identifier: "ru_RU"))))
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                Text(ByteCountFormatter.string(fromByteCount: Int64(snapshot.bytes), countStyle: .file))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Text("Страховочные копии")
+                } footer: {
+                    Text("Hamyon сам откладывает копию данных раз в день и перед сбросом или загрузкой копии. Хранятся последние \(Store.snapshotLimit). Нажмите на копию, чтобы вернуться к ней. Фото в копии не входят.")
+                }
+                .cardRows()
+            }
             Section {
                 Button {
                     csv = CSVDocument(text: CSVExport.records(book))
@@ -715,7 +744,8 @@ struct DataManager: View {
                    title: "Удалить все фото?",
                    message: "Фото пропадут из всех записей. Это нельзя отменить.",
                    choices: [DialogChoice(title: "Удалить фото", icon: "trash") { store.deleteAllPhotos(); photoBytes = 0 }])
-        .onAppear { photoBytes = PhotoStore.totalBytes() }
+        .onAppear { photoBytes = PhotoStore.totalBytes(); snapshots = store.snapshots() }
+        .onChange(of: book) { snapshots = store.snapshots() }
         .appDialog(isPresented: $resetting,
                    title: "Сброс данных",
                    message: "Что стереть? Это нельзя отменить.",

@@ -26,7 +26,13 @@ import SwiftUI
     var body: some Scene {
         WindowGroup {
             ZStack {
-                if store.book.isSetUp {
+                if let reason = store.blockedReason {
+                    // The saved file is left untouched; there is nothing safe to show or edit.
+                    ZStack {
+                        AppBackground()
+                        ContentUnavailableView("Данные не открыты", systemImage: "exclamationmark.lock", description: Text(reason))
+                    }
+                } else if store.book.isSetUp {
                     RootView()
                 } else {
                     OnboardingView()
@@ -45,6 +51,12 @@ import SwiftUI
                 if phase == .active { Task { await lock.unlock() } }
             }
             .task { await lock.unlock() }
+            // Shown over the first-run screen too: a file that was set aside leaves the app empty.
+            .alert("Данные", isPresented: Binding(get: { store.loadProblem != nil }, set: { if !$0 { store.loadProblem = nil } })) {
+                Button("Понятно", role: .cancel) {}
+            } message: {
+                Text(store.loadProblem ?? "")
+            }
             .task {
                 guard !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") else { return }
                 Notifier.shared.onOpen = { router.openNotifications() }

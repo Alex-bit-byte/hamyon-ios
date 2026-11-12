@@ -1061,3 +1061,74 @@ struct PhotoTests {
         #expect(store.book.nextDate(of: store.book.planned[0]) == date("2026-02-01"))
     }
 }
+
+@Suite struct SafetyTests {
+    private func folder() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("HamyonSafety-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    @Test func aFileFromANewerVersionIsLeftAlone() throws {
+        let file = try folder().appendingPathComponent("hamyon.json")
+        var (book, _, _, _, _) = sample()
+        book.version = Book.currentVersion + 1
+        let saved = try Store.encode(book)
+        try saved.write(to: file)
+
+        let store = Store(fileURL: file)
+        #expect(store.blockedReason != nil)
+        #expect(!store.book.isSetUp)
+        // Nothing the app does now reaches the file.
+        store.setUp(base: "USD")
+        #expect(try Data(contentsOf: file) == saved)
+        #expect(throws: Store.StoreError.self) { try Store.decode(saved) }
+    }
+
+    @Test func aBrokenFileIsSetAsideNotOverwritten() throws {
+        let directory = try folder()
+        let file = directory.appendingPathComponent("hamyon.json")
+        try Data("{ not json".utf8).write(to: file)
+        let store = Store(fileURL: file)
+        #expect(store.blockedReason == nil)
+        #expect(store.loadProblem != nil)
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        #expect(names.contains { $0.hasPrefix("hamyon.corrupt-") })
+    }
+
+    @Test func launchKeepsOneCopyADay() throws {
+        let file = try folder().appendingPathComponent("hamyon.json")
+        let (book, _, _, _, _) = sample()
+        try Store.encode(book).write(to: file)
+        let first = Store(fileURL: file)
+        #expect(first.snapshots().count == 1)
+        let second = Store(fileURL: file)
+        #expect(second.snapshots().count == 1)
+    }
+
+    @Test func eraseAndRestoreLeaveACopyToComeBackTo() throws {
+        let file = try folder().appendingPathComponent("hamyon.json")
+        let (book, cash, _, food, _) = sample()
+        try Store.encode(book).write(to: file)
+        let store = Store(fileURL: file)
+        store.save(Record(type: .expense, amount: 7_00, accountID: cash, categoryID: food, date: date("2026-11-10")))
+        store.eraseAll()
+        #expect(!store.book.isSetUp)
+        // The newest copy is the one taken right before the erase: it has the record.
+        let newest = try #require(store.snapshots().first)
+        try store.restore(from: Data(contentsOf: newest.url))
+        #expect(store.book.records.count == 1)
+        #expect(store.book.balance(of: cash) == 93_00)
+    }
+
+    @Test func oldCopiesAreDropped() throws {
+        let file = try folder().appendingPathComponent("hamyon.json")
+        let (book, _, _, _, _) = sample()
+        try Store.encode(book).write(to: file)
+        let store = Store(fileURL: file)
+        for day in 0..<(Store.snapshotLimit + 5) {
+            store.makeSnapshot(daily: true, now: date("2026-01-01").addingTimeInterval(Double(day) * 86_400))
+        }
+        #expect(store.snapshots().count == Store.snapshotLimit)
+    }
+}

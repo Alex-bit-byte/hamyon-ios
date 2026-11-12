@@ -10,7 +10,21 @@ final class Store {
     /// Told about every saved change, old book first (reminders listen here).
     @ObservationIgnored var onChange: ((Book, Book) -> Void)?
 
+    /// Set when the saved file exists but must not be touched: it could not be opened, or a newer Hamyon wrote it.
+    /// Nothing is saved while this is set, so the file stays exactly as it is.
+    private(set) var blockedReason: String?
+
     private let fileURL: URL?
+
+    enum StoreError: LocalizedError {
+        case newerVersion(Int)
+
+        var errorDescription: String? {
+            switch self {
+            case .newerVersion: "Эти данные сохранены более новой версией Hamyon. Обновите приложение, чтобы открыть их."
+            }
+        }
+    }
 
     /// `fileURL` nil keeps everything in memory (previews and tests).
     init(fileURL: URL? = Store.defaultURL, book: Book? = nil) {
@@ -23,15 +37,32 @@ final class Store {
             self.book = Book()
             return
         }
+        let data: Data
         do {
-            self.book = try Store.decode(Data(contentsOf: fileURL))
+            data = try Data(contentsOf: fileURL)
+        } catch {
+            // The file is there but cannot be read right now: leave it alone rather than start over on top of it.
+            self.book = Book()
+            blockedReason = "Не удалось открыть сохранённые данные: \(error.localizedDescription) Закройте Hamyon и откройте снова."
+            return
+        }
+        do {
+            self.book = try Store.decode(data)
+            if self.book.isSetUp { makeSnapshot(daily: true) }
+        } catch let error as StoreError {
+            self.book = Book()
+            blockedReason = error.localizedDescription
         } catch {
             let stamp = Date.now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false))
                 .replacingOccurrences(of: ":", with: "-")
             let aside = fileURL.deletingLastPathComponent().appendingPathComponent("hamyon.corrupt-\(stamp).json")
-            try? FileManager.default.moveItem(at: fileURL, to: aside)
             self.book = Book()
-            loadProblem = "Не удалось прочитать сохранённые данные. Файл отложен как \(aside.lastPathComponent)."
+            do {
+                try FileManager.default.moveItem(at: fileURL, to: aside)
+                loadProblem = "Не удалось прочитать сохранённые данные. Файл отложен как \(aside.lastPathComponent). Последние копии есть в «Настройки → Данные»."
+            } catch {
+                blockedReason = "Не удалось прочитать сохранённые данные, и отложить файл тоже не вышло. Закройте Hamyon и откройте снова."
+            }
         }
     }
 
@@ -52,6 +83,11 @@ final class Store {
     static func decode(_ data: Data) throws -> Book {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
+        // A file from a newer build may hold things this one cannot read: say so instead of calling it broken.
+        struct Header: Decodable { var version: Int? }
+        if let version = (try? decoder.decode(Header.self, from: data))?.version, version > Book.currentVersion {
+            throw StoreError.newerVersion(version)
+        }
         return try decoder.decode(Book.self, from: data)
     }
 
@@ -67,7 +103,7 @@ final class Store {
     }
 
     private func save() {
-        guard let fileURL else { return }
+        guard let fileURL, blockedReason == nil else { return }
         do {
             try Store.encode(book).write(to: fileURL, options: .atomic)
         } catch {
@@ -85,12 +121,14 @@ final class Store {
 
     func restore(from data: Data) throws {
         let restored = try Store.decode(data)
+        makeSnapshot(daily: false)
         update { $0 = restored }
     }
 
     /// Wipes everything; the app goes back to its first-run setup.
     func eraseAll() {
         let photos = book.records.flatMap(\.photoNames)
+        makeSnapshot(daily: false)
         update { $0 = Book() }
         PhotoStore.delete(photos)
     }
@@ -101,10 +139,59 @@ final class Store {
         let range = AppCalendar.current.dateInterval(of: .month, for: month)
         guard let range else { return 0 }
         let before = book.records.count
+        makeSnapshot(daily: false)
         let photos = book.records.filter { range.contains($0.date) }.flatMap(\.photoNames)
         update { $0.records.removeAll { range.contains($0.date) } }
         PhotoStore.delete(photos)
         return before - book.records.count
+    }
+
+    // MARK: Safety snapshots
+
+    struct Snapshot: Identifiable, Equatable {
+        let url: URL
+        let date: Date
+        let bytes: Int
+        var id: URL { url }
+    }
+
+    /// How many safety copies are kept; the oldest go first.
+    static let snapshotLimit = 10
+
+    private var snapshotsFolder: URL? {
+        fileURL?.deletingLastPathComponent().appendingPathComponent("Snapshots", isDirectory: true)
+    }
+
+    /// The safety copies, newest first.
+    func snapshots() -> [Snapshot] {
+        guard let folder = snapshotsFolder else { return [] }
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey, .fileSizeKey])) ?? []
+        return files.filter { $0.pathExtension == "json" }.map { url in
+            let values = try? url.resourceValues(forKeys: [.creationDateKey, .fileSizeKey])
+            return Snapshot(url: url, date: values?.creationDate ?? .distantPast, bytes: values?.fileSize ?? 0)
+        }
+        .sorted { ($0.date, $0.url.lastPathComponent) > ($1.date, $1.url.lastPathComponent) }
+    }
+
+    /// Copies the saved file aside. `daily` makes at most one copy a day (at launch);
+    /// otherwise a copy is made right now, before something that cannot be undone.
+    @discardableResult
+    func makeSnapshot(daily: Bool, now: Date = .now) -> URL? {
+        guard let fileURL, let folder = snapshotsFolder, blockedReason == nil,
+              let data = try? Data(contentsOf: fileURL) else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = daily ? "yyyy-MM-dd" : "yyyy-MM-dd-HHmmss"
+        let target = folder.appendingPathComponent("hamyon-\(formatter.string(from: now)).json")
+        if FileManager.default.fileExists(atPath: target.path) { return daily ? nil : target }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try data.write(to: target, options: .atomic)
+        } catch {
+            return nil
+        }
+        for old in snapshots().dropFirst(Store.snapshotLimit) { try? FileManager.default.removeItem(at: old.url) }
+        return target
     }
 
     /// Removes photo files no record uses (left by cancelled forms or by deleted accounts).

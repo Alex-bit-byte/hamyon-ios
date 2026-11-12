@@ -398,7 +398,10 @@ struct Loan: Codable, Hashable, Identifiable {
 
 /// Everything the user owns, saved as one JSON file.
 struct Book: Codable, Equatable {
-    var version = 1
+    /// The file format this build writes and can read. Raise it whenever a new field or enum case
+    /// would make an older build misread the file; older builds then ask for an update instead.
+    static let currentVersion = 1
+    var version = Book.currentVersion
     var baseCurrency = "TJS"
     var currencies: [Currency] = [Currency(code: "TJS", rate: 1)]
     var accounts: [Account] = []

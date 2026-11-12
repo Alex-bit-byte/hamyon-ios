@@ -74,11 +74,6 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.runDuePayments(); NoticeInbox.shared.sync(store.book) }
         }
-        .alert("Данные", isPresented: Binding(get: { store.loadProblem != nil }, set: { if !$0 { store.loadProblem = nil } })) {
-            Button("Понятно", role: .cancel) {}
-        } message: {
-            Text(store.loadProblem ?? "")
-        }
     }
 }
 
