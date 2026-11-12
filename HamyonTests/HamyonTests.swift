@@ -860,3 +860,12 @@ struct UndoAndCategoryTests {
         #expect(store.book.isSetUp == false)
     }
 }
+
+struct ThemeTests {
+    @Test func blackIsADarkSchemeWithItsOwnName() {
+        #expect(AppearanceMode.allCases.map(\.rawValue) == ["system", "light", "dark", "black"])
+        #expect(AppearanceMode.black.scheme == .dark)
+        #expect(AppearanceMode.system.scheme == nil)
+        #expect(AppearanceMode(rawValue: "black")?.title == "Чёрный")
+    }
+}

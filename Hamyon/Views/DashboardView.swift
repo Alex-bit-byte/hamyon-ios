@@ -188,7 +188,7 @@ struct WidgetCard: View {
             if let forecast = book.forecast(to: month.range) {
                 Text("К концу месяца ≈ \(Money.format(forecast.end, book.baseCurrency))")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(forecast.end < 0 ? Palette.expense : Palette.accent)
+                    .foregroundStyle(forecast.end < 0 ? Palette.expense : Palette.chart)
             }
             BalanceChart(points: points).frame(height: 140)
         }
@@ -318,10 +318,10 @@ struct BalanceChart: View {
     var body: some View {
         Chart(points) { point in
             AreaMark(x: .value("Дата", point.date), y: .value("Баланс", Money.double(point.balance)))
-                .foregroundStyle(LinearGradient(colors: [Palette.accent.opacity(0.35), Palette.accent.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                .foregroundStyle(LinearGradient(colors: [Palette.chart.opacity(0.35), Palette.chart.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                 .interpolationMethod(.monotone)
             LineMark(x: .value("Дата", point.date), y: .value("Баланс", Money.double(point.balance)))
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Palette.chart)
                 .lineStyle(StrokeStyle(lineWidth: 2.5))
                 .interpolationMethod(.monotone)
         }

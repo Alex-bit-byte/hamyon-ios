@@ -23,10 +23,10 @@ extension Color {
     }
 
     // These follow the chosen theme; reading them inside a view body re-draws it when the theme changes.
-    static var screenTop: Color { AppTheme.shared.color.top }
-    static var screenBottom: Color { AppTheme.shared.color.bottom }
-    static var cardBackground: Color { AppTheme.shared.color.card }
-    static var cardStroke: Color { AppTheme.shared.color.stroke }
+    static var screenTop: Color { AppTheme.shared.appearance == .black ? .black : AppTheme.shared.color.top }
+    static var screenBottom: Color { AppTheme.shared.appearance == .black ? .black : AppTheme.shared.color.bottom }
+    static var cardBackground: Color { AppTheme.shared.appearance == .black ? AppTheme.shared.color.blackCard : AppTheme.shared.color.card }
+    static var cardStroke: Color { AppTheme.shared.appearance == .black ? AppTheme.shared.color.blackStroke : AppTheme.shared.color.stroke }
 }
 
 /// Muted sage, sand, clay and slate tones. Each color has a darker variant for light mode text.
@@ -39,21 +39,25 @@ enum Palette {
     /// The savings entry button: a clearer blue than the muted savings tint.
     static let savingsButton = Color(light: 0x2F6FB0, dark: 0x7DB4E8)
     static let balance = Color(light: 0x5B7488, dark: 0x9DB3C2)
+    /// The balance chart is always this blue, whatever theme colour is chosen.
+    static let chart = Color(light: 0x2F6FB0, dark: 0x6FA8E8)
 }
 
 /// Soft gradient with two faint color glows, shared by every screen.
 struct AppBackground: View {
     var body: some View {
+        // On the black theme the glows are fainter, so the background stays black.
+        let glow = AppTheme.shared.appearance == .black ? 0.15 : 1.0
         ZStack {
             LinearGradient(colors: [.screenTop, .screenBottom], startPoint: .top, endPoint: .bottom)
             RadialGradient(
-                colors: [Palette.accent.opacity(0.22), .clear],
+                colors: [Palette.accent.opacity(0.22 * glow), .clear],
                 center: .topLeading,
                 startRadius: 0,
                 endRadius: 460
             )
             RadialGradient(
-                colors: [Palette.balance.opacity(0.14), .clear],
+                colors: [Palette.balance.opacity(0.14 * glow), .clear],
                 center: .bottomTrailing,
                 startRadius: 0,
                 endRadius: 520

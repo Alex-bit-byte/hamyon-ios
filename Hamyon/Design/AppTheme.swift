@@ -19,70 +19,77 @@ enum ThemeColor: String, CaseIterable, Identifiable {
 
     var accent: Color {
         switch self {
-        case .green: Color(light: 0x6E9C7B, dark: 0x8DBB9B)
-        case .blue: Color(light: 0x5B84B8, dark: 0x8DB1E0)
-        case .purple: Color(light: 0x8068B0, dark: 0xB09CDC)
-        case .pink: Color(light: 0xC06A8C, dark: 0xE49DBB)
-        case .orange: Color(light: 0xC58A4A, dark: 0xE6B073)
-        case .teal: Color(light: 0x4A9A9A, dark: 0x7CCBC9)
+        case .green: Color(light: 0x609B71, dark: 0x8DBB9B)
+        case .blue: Color(light: 0x447BC0, dark: 0x8DB1E0)
+        case .purple: Color(light: 0x7454B4, dark: 0xB09CDC)
+        case .pink: Color(light: 0xC75481, dark: 0xE49DBB)
+        case .orange: Color(light: 0xCC8334, dark: 0xE6B073)
+        case .teal: Color(light: 0x3C9999, dark: 0x7CCBC9)
         }
     }
 
     var top: Color {
         switch self {
-        case .green: Color(light: 0xEEF3EF, dark: 0x141916)
-        case .blue: Color(light: 0xEEF2F7, dark: 0x131820)
-        case .purple: Color(light: 0xF1EFF7, dark: 0x161420)
-        case .pink: Color(light: 0xF7EFF2, dark: 0x1E1418)
-        case .orange: Color(light: 0xF7F2EC, dark: 0x1C1713)
-        case .teal: Color(light: 0xECF4F4, dark: 0x111A1B)
+        case .green: Color(light: 0xE1F3E5, dark: 0x141916)
+        case .blue: Color(light: 0xE3EBF6, dark: 0x131820)
+        case .purple: Color(light: 0xE8E3F6, dark: 0x161420)
+        case .pink: Color(light: 0xF6E3EA, dark: 0x1E1418)
+        case .orange: Color(light: 0xF5ECE1, dark: 0x1C1713)
+        case .teal: Color(light: 0xDFF4F4, dark: 0x111A1B)
         }
     }
 
     var bottom: Color {
         switch self {
-        case .green: Color(light: 0xE3EAE5, dark: 0x1B221E)
-        case .blue: Color(light: 0xE3E9F1, dark: 0x1A212B)
-        case .purple: Color(light: 0xE8E4F1, dark: 0x1D1A29)
-        case .pink: Color(light: 0xF1E4E9, dark: 0x281A20)
-        case .orange: Color(light: 0xF1E9DF, dark: 0x261F19)
-        case .teal: Color(light: 0xE0EBEB, dark: 0x172526)
+        case .green: Color(light: 0xD0E8D7, dark: 0x1B221E)
+        case .blue: Color(light: 0xD0DEEF, dark: 0x1A212B)
+        case .purple: Color(light: 0xDAD1F0, dark: 0x1D1A29)
+        case .pink: Color(light: 0xF0D1DD, dark: 0x281A20)
+        case .orange: Color(light: 0xEEE0CD, dark: 0x261F19)
+        case .teal: Color(light: 0xC9EDED, dark: 0x172526)
         }
     }
 
     var card: Color {
         switch self {
-        case .green: Color(light: 0xFAFBFA, dark: 0x232B27)
-        case .blue: Color(light: 0xFAFBFD, dark: 0x222A36)
-        case .purple: Color(light: 0xFBFAFD, dark: 0x2A2536)
-        case .pink: Color(light: 0xFDFAFB, dark: 0x36232B)
-        case .orange: Color(light: 0xFDFBF8, dark: 0x332B22)
-        case .teal: Color(light: 0xF9FCFC, dark: 0x1F2D2E)
+        case .green: Color(light: 0xF6F9F6, dark: 0x232B27)
+        case .blue: Color(light: 0xF6F8FB, dark: 0x222A36)
+        case .purple: Color(light: 0xF8F6FB, dark: 0x2A2536)
+        case .pink: Color(light: 0xFBF6F8, dark: 0x36232B)
+        case .orange: Color(light: 0xFAF8F5, dark: 0x332B22)
+        case .teal: Color(light: 0xF5FAFA, dark: 0x1F2D2E)
         }
     }
 
+    /// The cards and their outline on the black theme: nearly black with a trace of the accent.
+    var blackCard: Color { Color(white: 0.09).mix(with: accent, by: 0.04) }
+    var blackStroke: Color { Color(white: 0.2).mix(with: accent, by: 0.06) }
+
     var stroke: Color {
         switch self {
-        case .green: Color(light: 0xD5DED8, dark: 0x34413A)
-        case .blue: Color(light: 0xD5DDE8, dark: 0x34404F)
-        case .purple: Color(light: 0xDDD8E8, dark: 0x3F3852)
-        case .pink: Color(light: 0xE8D5DC, dark: 0x4F343E)
-        case .orange: Color(light: 0xE8DDD0, dark: 0x4D4132)
-        case .teal: Color(light: 0xD0E1E1, dark: 0x304546)
+        case .green: Color(light: 0xCADACF, dark: 0x34413A)
+        case .blue: Color(light: 0xC7D4E7, dark: 0x34404F)
+        case .purple: Color(light: 0xD3C9E7, dark: 0x3F3852)
+        case .pink: Color(light: 0xE7C7D3, dark: 0x4F343E)
+        case .orange: Color(light: 0xE5D6C3, dark: 0x4D4132)
+        case .teal: Color(light: 0xC2E0E0, dark: 0x304546)
         }
     }
 }
 
 enum AppearanceMode: String, CaseIterable, Identifiable {
     case system, light, dark
+    /// Dark with true black behind everything and near-black cards (saves power on OLED screens).
+    case black
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .system: "Как в системе"
+        case .system: "Система"
         case .light: "Светлый"
         case .dark: "Тёмный"
+        case .black: "Чёрный"
         }
     }
 
@@ -90,7 +97,7 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
         switch self {
         case .system: nil
         case .light: .light
-        case .dark: .dark
+        case .dark, .black: .dark
         }
     }
 }
