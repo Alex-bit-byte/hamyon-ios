@@ -76,13 +76,31 @@ extension View {
 
     /// Lists sit on the shared background; wrap each Section's rows with `cardRows()`.
     func appListStyle() -> some View {
+        #if os(macOS)
+        // On the Mac the rows are rounded cards with a margin from the window's edges, as on the iPhone.
         self
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
+            .listStyle(.plain)
+            .safeAreaPadding(.horizontal, 20)
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 10) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 10) }
+        #else
+        self
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
+        #endif
     }
 
     func cardRows() -> some View {
+        #if os(macOS)
+        self
+            .listRowBackground(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.cardBackground).padding(.vertical, 3))
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+        #else
         listRowBackground(Color.cardBackground)
+        #endif
     }
 
     /// Draws the row separator itself. The Mac list drops some system separators after returning from
