@@ -126,6 +126,12 @@ final class AppTheme {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "HamyonAppearance") }
     }
 
+    /// Back to what a fresh install has: green, light or dark as the system is.
+    func reset() {
+        color = .green
+        appearance = .system
+    }
+
     private init() {
         let defaults = UserDefaults.standard
         color = defaults.string(forKey: "HamyonThemeColor").flatMap(ThemeColor.init(rawValue:)) ?? .green

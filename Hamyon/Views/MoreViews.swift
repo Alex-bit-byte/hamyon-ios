@@ -756,7 +756,7 @@ struct DataManager: View {
         .appDialog(isPresented: $confirmingEraseAll,
                    title: "Стереть все данные?",
                    message: "Счета, записи, бюджеты, цели и долги удалятся, приложение начнётся с первой настройки.",
-                   choices: [DialogChoice(title: "Стереть всё", icon: "trash") { store.eraseAll() }])
+                   choices: [DialogChoice(title: "Стереть всё", icon: "trash") { store.eraseAll(); AppTheme.shared.reset() }])
         .appDialog(isPresented: Binding(get: { monthToErase != nil }, set: { if !$0 { monthToErase = nil } }),
                    title: "Стереть записи за \(monthToErase.map(Self.monthTitle) ?? "")?",
                    message: "Удалятся только записи этого месяца. Счета и остальное останется.",
