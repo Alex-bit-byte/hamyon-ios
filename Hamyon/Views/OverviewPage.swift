@@ -34,12 +34,17 @@ struct YearOverview: View {
                     table.rows
                     footnote.padding(.top, 16)
                 } header: {
-                    VStack(spacing: 10) {
-                        yearBar
+                    // One rounded block: the year and the column titles, with the corners of the table below it.
+                    VStack(spacing: 0) {
+                        yearBar.padding(.horizontal, 12).padding(.vertical, 12)
                         table.header
                     }
-                    .padding(.bottom, 8)
-                    .background(.regularMaterial)
+                    .background {
+                        Rectangle().fill(.regularMaterial)
+                        Rectangle().fill(Color.cardBackground)
+                    }
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20, style: .continuous))
+                    .padding(.top, 4)
                 }
             }
         }
@@ -125,15 +130,16 @@ private struct OverviewTable {
     let months: [OverviewMonth]
 
     #if os(macOS)
-    private let monthWidth: CGFloat = 170
+    private let monthWidth: CGFloat = 190
+    private let rowPadding: CGFloat = 17
     #else
     private let monthWidth: CGFloat = 120
+    private let rowPadding: CGFloat = 12
     #endif
 
     var header: some View {
         row([head("Месяц", leading: true)] + ["Доходы", "Долги", "Кредиты", "Бюджет", "Свободные деньги"].map { head($0) })
             .background(Palette.accent.opacity(0.12))
-            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20))
     }
 
     var rows: some View {
@@ -176,7 +182,7 @@ private struct OverviewTable {
         .font(.system(size: 17))
         #endif
         .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .padding(.vertical, rowPadding)
     }
 
     private func head(_ title: String, leading: Bool = false) -> AnyView {
