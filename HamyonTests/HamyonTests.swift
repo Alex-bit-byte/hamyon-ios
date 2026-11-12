@@ -979,3 +979,85 @@ struct PhotoTests {
         #expect(decoded.photoNames.isEmpty)
     }
 }
+
+@Suite struct AuditFixTests {
+    @Test func plannedTransferBetweenCurrenciesArrivesConverted() {
+        let (book, cash, card, _, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        let payment = PlannedPayment(name: "С карты", type: .transfer, amount: 5_00, accountID: card, toAccountID: cash,
+                                     startDate: date("2026-11-01"))
+        store.save(payment)
+        store.confirm(planned: payment.id)
+        // 5 $ at 10 смн each.
+        #expect(store.book.records.last?.toAmount == 50_00)
+        #expect(store.book.balance(of: cash) == 150_00)
+        #expect(store.book.balance(of: card) == 45_00)
+    }
+
+    @Test func plannedTransferInOneCurrencyKeepsItsAmount() {
+        var (book, cash, _, _, _) = sample()
+        let wallet = Account(name: "Копилка", currency: "TJS")
+        book.accounts.append(wallet)
+        let store = Store(fileURL: nil, book: book)
+        let payment = PlannedPayment(name: "В копилку", type: .transfer, amount: 20_00, accountID: cash, toAccountID: wallet.id,
+                                     startDate: date("2026-11-01"))
+        store.save(payment)
+        store.confirm(planned: payment.id)
+        #expect(store.book.records.last?.toAmount == nil)
+        #expect(store.book.balance(of: wallet.id) == 20_00)
+    }
+
+    @Test func debtRepaidThroughAnotherCurrencyIsConverted() {
+        let (book, cash, card, _, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        let debt = Debt(direction: .lent, person: "Фаррух", accountID: card, amount: 20_00, date: date("2026-11-01"))
+        store.save(debt)
+        // 100 смн is 10 $: half of the debt.
+        store.addRepayment(to: debt.id, amount: 100_00, accountID: cash, date: date("2026-11-05"))
+        #expect(store.book.remaining(store.book.debts[0]) == 10_00)
+        #expect(store.book.debts[0].state == .active)
+        store.addRepayment(to: debt.id, amount: 100_00, accountID: cash, date: date("2026-11-06"))
+        #expect(store.book.remaining(store.book.debts[0]) == 0)
+        #expect(store.book.debts[0].state == .closed)
+    }
+
+    @Test func movingAPaymentKeepsWhatWasAlreadyHandled() {
+        let (book, cash, _, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        var payment = PlannedPayment(name: "Аренда", amount: 10_00, accountID: cash, categoryID: food, startDate: date("2026-01-10"))
+        store.save(payment)
+        for _ in 0..<3 { store.confirm(planned: payment.id) }
+        payment = store.book.planned[0]
+        payment.startDate = date("2026-01-15")
+        store.save(payment)
+        // January to March stay paid; the next one is in April on the new day.
+        #expect(store.book.planned[0].handled == 3)
+        #expect(store.book.nextDate(of: store.book.planned[0]) == date("2026-04-15"))
+        #expect(store.book.records.count == 3)
+    }
+
+    @Test func autoPaymentDoesNotRepeatAfterItsRhythmChanges() {
+        let (book, cash, _, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        var payment = PlannedPayment(name: "Интернет", amount: 10_00, accountID: cash, categoryID: food, startDate: date("2026-01-10"), autoConfirm: true)
+        store.save(payment)
+        store.runDuePayments(now: date("2026-03-20"))
+        #expect(store.book.records.count == 3)
+        payment = store.book.planned[0]
+        payment.repeatEvery = 2
+        store.save(payment)
+        store.runDuePayments(now: date("2026-03-20"))
+        #expect(store.book.records.count == 3)
+    }
+
+    @Test func aPaymentNeverHandledFollowsItsNewStart() {
+        let (book, cash, _, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        var payment = PlannedPayment(name: "Спорт", amount: 10_00, accountID: cash, categoryID: food, startDate: date("2026-01-10"))
+        store.save(payment)
+        payment.startDate = date("2026-02-01")
+        store.save(payment)
+        #expect(store.book.planned[0].handled == 0)
+        #expect(store.book.nextDate(of: store.book.planned[0]) == date("2026-02-01"))
+    }
+}

@@ -278,10 +278,15 @@ extension Store {
         update { book in
             if let index = book.planned.firstIndex(where: { $0.id == payment.id }) {
                 var changed = payment
-                // A new start date or rhythm starts counting again.
+                // A new start date or rhythm: what was already recorded or skipped stays dealt with,
+                // so past occurrences do not come due (or get recorded) a second time.
                 let old = book.planned[index]
                 if old.startDate != payment.startDate || old.repeatUnit != payment.repeatUnit || old.repeatEvery != payment.repeatEvery {
                     changed.handled = 0
+                    if old.handled > 0 {
+                        let pivot = book.nextDate(of: old) ?? .now
+                        changed.handled = book.occurrencesHandled(of: changed, before: pivot)
+                    }
                 }
                 book.planned[index] = changed
             } else {

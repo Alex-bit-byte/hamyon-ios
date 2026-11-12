@@ -490,6 +490,13 @@ extension Book {
         return date
     }
 
+    /// How many occurrences of `payment` fall before the day of `pivot`: they count as dealt with after its dates change.
+    func occurrencesHandled(of payment: PlannedPayment, before pivot: Date) -> Int {
+        var index = 0
+        while index < 5000, let date = occurrence(index, of: payment), date.startOfDay < pivot.startOfDay { index += 1 }
+        return index
+    }
+
     /// The next occurrence not yet confirmed or skipped. Nil when the payment has finished.
     func nextDate(of payment: PlannedPayment) -> Date? {
         occurrence(payment.handled, of: payment)
@@ -517,8 +524,14 @@ extension Book {
 
     /// The record a planned payment makes for its next occurrence.
     func record(for payment: PlannedPayment, on date: Date) -> Record {
-        Record(type: payment.type, amount: payment.amount, accountID: payment.accountID,
-               toAccountID: payment.type == .transfer ? payment.toAccountID : nil,
+        // A transfer between currencies arrives converted at the current rate, not as the same number.
+        var arrived: Minor?
+        if payment.type == .transfer, let to = payment.toAccountID {
+            let from = currency(of: payment.accountID), target = currency(of: to)
+            if from != target { arrived = convert(payment.amount, from: from, to: target) }
+        }
+        return Record(type: payment.type, amount: payment.amount, accountID: payment.accountID,
+               toAccountID: payment.type == .transfer ? payment.toAccountID : nil, toAmount: arrived,
                categoryID: payment.type == .transfer ? nil : payment.categoryID,
                date: date, note: payment.note.isEmpty ? payment.name : payment.note, payee: payment.payee,
                labelIDs: payment.labelIDs, paymentType: payment.paymentType, plannedPaymentID: payment.id)
@@ -594,8 +607,10 @@ extension Book {
         records.filter { $0.debtID == debt.id && $0.type == Book.repaymentType(debt.direction) }.sorted { $0.date > $1.date }
     }
 
+    /// What came back, in the debt's currency: a repayment through an account in another currency is converted.
     func repaid(_ debt: Debt) -> Minor {
-        repayments(of: debt).reduce(0) { $0 + $1.amount }
+        let target = currency(of: debt.accountID)
+        return repayments(of: debt).reduce(0) { $0 + convert($1.amount, from: currency(of: $1.accountID), to: target) }
     }
 
     func remaining(_ debt: Debt) -> Minor {
