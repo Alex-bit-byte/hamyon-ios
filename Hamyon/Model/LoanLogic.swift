@@ -153,8 +153,11 @@ extension Book {
 
     /// The record for paying one installment.
     func paymentRecord(for loan: Loan, installment: LoanInstallment, on date: Date = .now) -> Record {
-        let category = categories.first { $0.name == "Долги и займы" && $0.parentID == nil && $0.kind == .expense }?.id
-        return Record(type: .expense, amount: installment.payment, accountID: loan.accountID, categoryID: category,
+        let category = debtsCategoryID(.expense)
+        // The same payment recorded on two devices is one record; a number already used gets a fresh identifier.
+        let derived = loanRecordID(loan, installment: installment.index)
+        let id = records.contains { $0.id == derived } ? UUID() : derived
+        return Record(id: id, type: .expense, amount: installment.payment, accountID: loan.accountID, categoryID: category,
                       date: date, note: "Платёж по кредиту: \(loan.name)", payee: loan.lender, loanID: loan.id)
     }
 }

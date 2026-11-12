@@ -110,6 +110,24 @@ extension Book {
         for index in goals.indices {
             goals[index].target = restate(goals[index].target)
             goals[index].saved = restate(goals[index].saved)
+            if var deposits = goals[index].deposits {
+                for deposit in deposits.indices { deposits[deposit].amount = restate(deposits[deposit].amount) }
+                goals[index].deposits = deposits
+                // Rounded one by one, the deposits may differ from the total by a diram: the total follows them.
+                goals[index].saved = deposits.reduce(Minor(0)) { $0 + $1.amount }
+            }
+        }
+        // Records keep the worth they had: their rates are restated against the new base.
+        let oldBase = baseCurrency
+        for index in records.indices {
+            let currency = currency(of: records[index].accountID)
+            if currency == code {
+                records[index].rate = nil
+            } else if let rate = records[index].rate {
+                records[index].rate = rate / newRate
+            } else if currency == oldBase {
+                records[index].rate = 1 / newRate
+            }
         }
         baseCurrency = code
         return true
@@ -222,7 +240,7 @@ extension Book {
     /// Signed sum of a set of records in the base currency, transfers left out (they move money, not spend it).
     func net(_ records: [Record]) -> Minor {
         records.reduce(0) { sum, record in
-            let value = toBase(record.amount, currency(of: record.accountID))
+            let value = inBase(record)
             switch record.type {
             case .expense: return sum - value
             case .income: return sum + value
@@ -263,14 +281,14 @@ extension Book {
 
     func total(_ type: RecordType, in range: DateRange, accounts ids: Set<UUID>? = nil) -> Minor {
         statRecords(in: range, accounts: ids).filter { $0.type == type }
-            .reduce(0) { $0 + toBase($1.amount, currency(of: $1.accountID)) }
+            .reduce(0) { $0 + inBase($1) }
     }
 
     /// Spending (or income) by top-level category, largest first, shares adding up to 1.
     func structure(_ type: RecordType, in range: DateRange, accounts ids: Set<UUID>? = nil) -> [CategoryShare] {
         var sums: [UUID?: Minor] = [:]
         for record in statRecords(in: range, accounts: ids) where record.type == type {
-            sums[rootCategory(record.categoryID)?.id, default: 0] += toBase(record.amount, currency(of: record.accountID))
+            sums[rootCategory(record.categoryID)?.id, default: 0] += inBase(record)
         }
         let total = sums.values.reduce(0, +)
         guard total > 0 else { return [] }
@@ -296,8 +314,8 @@ extension Book {
             let inBucket = counted.filter { bucket.contains($0.date) }
             points.append(FlowPoint(
                 start: cursor,
-                income: inBucket.filter { $0.type == .income }.reduce(0) { $0 + toBase($1.amount, currency(of: $1.accountID)) },
-                expense: inBucket.filter { $0.type == .expense }.reduce(0) { $0 + toBase($1.amount, currency(of: $1.accountID)) }
+                income: inBucket.filter { $0.type == .income }.reduce(0) { $0 + inBase($1) },
+                expense: inBucket.filter { $0.type == .expense }.reduce(0) { $0 + inBase($1) }
             ))
             cursor = next
         }
@@ -425,7 +443,7 @@ extension Book {
     }
 
     private func spent(_ records: [Record]) -> Minor {
-        records.reduce(0) { $0 + toBase($1.amount, currency(of: $1.accountID)) }
+        records.reduce(0) { $0 + inBase($1) }
     }
 
     func status(of budget: Budget, at now: Date = .now) -> BudgetStatus {
@@ -530,7 +548,10 @@ extension Book {
             let from = currency(of: payment.accountID), target = currency(of: to)
             if from != target { arrived = convert(payment.amount, from: from, to: target) }
         }
-        return Record(type: payment.type, amount: payment.amount, accountID: payment.accountID,
+        // The same occurrence confirmed on two devices is one record; a date already used gets a fresh identifier.
+        let derived = plannedRecordID(payment, on: date)
+        let id = records.contains { $0.id == derived } ? UUID() : derived
+        return Record(id: id, type: payment.type, amount: payment.amount, accountID: payment.accountID,
                toAccountID: payment.type == .transfer ? payment.toAccountID : nil, toAmount: arrived,
                categoryID: payment.type == .transfer ? nil : payment.categoryID,
                date: date, note: payment.note.isEmpty ? payment.name : payment.note, payee: payment.payee,
@@ -548,7 +569,10 @@ extension Book {
     /// The last occurrence that was recorded or skipped, and the record it made (nil for a skip).
     func lastHandled(of payment: PlannedPayment) -> (date: Date, record: Record?)? {
         guard payment.handled > 0, let date = occurrence(payment.handled - 1, of: payment) else { return nil }
-        let record = records.first { $0.plannedPaymentID == payment.id && AppCalendar.current.isDate($0.date, equalTo: date, toGranularity: .minute) }
+        // By its identifier, so a record whose date was edited is still found; older records by their time.
+        let derived = plannedRecordID(payment, on: date)
+        let record = records.first { $0.id == derived }
+            ?? records.first { $0.plannedPaymentID == payment.id && AppCalendar.current.isDate($0.date, equalTo: date, toGranularity: .minute) }
         return (date, record)
     }
 
@@ -674,7 +698,7 @@ extension Book {
             let range = DateRange(start: interval.start, end: interval.end.addingTimeInterval(-1))
             var income: Minor = 0, debts: Minor = 0, loanPaid: Minor = 0
             for record in statRecords(in: range, accounts: ids) {
-                let amount = toBase(record.amount, currency(of: record.accountID))
+                let amount = inBase(record)
                 switch (record.type, record.debtID != nil, record.loanID != nil) {
                 case (.income, false, false): income += amount
                 case (.expense, true, _): debts += amount

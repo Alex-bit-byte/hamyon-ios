@@ -1132,3 +1132,218 @@ struct PhotoTests {
         #expect(store.snapshots().count == Store.snapshotLimit)
     }
 }
+
+@Suite struct SyncPrepTests {
+    @Test func onlyWhatChangedGetsANewTime() {
+        let (book, cash, _, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        let first = Record(type: .expense, amount: 5_00, accountID: cash, categoryID: food, date: date("2026-11-01"))
+        let second = Record(type: .expense, amount: 7_00, accountID: cash, categoryID: food, date: date("2026-11-02"))
+        store.save(first)
+        store.save(second)
+        #expect(store.book.records.allSatisfy { $0.modified != nil })
+        // Nothing touched the accounts or the categories.
+        #expect(store.book.accounts.allSatisfy { $0.modified == nil })
+        #expect(store.book.categories.allSatisfy { $0.modified == nil })
+
+        var book2 = store.book
+        book2.records[1].modified = date("2020-01-01")
+        let again = Store(fileURL: nil, book: book2)
+        var edited = again.book.records[0]
+        edited.amount = 6_00
+        again.save(edited)
+        #expect(again.book.records[1].modified == date("2020-01-01"))
+        #expect(again.book.records[0].modified! > date("2026-01-01"))
+    }
+
+    @Test func aDeletionLeavesATraceUntilTheThingComesBack() {
+        let (book, cash, _, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        let record = Record(type: .expense, amount: 5_00, accountID: cash, categoryID: food, date: date("2026-11-01"))
+        store.save(record)
+        #expect(store.book.deleted == nil)
+        store.delete(record: record.id)
+        #expect(store.book.deleted?.contains { $0.kind == "record" && $0.id == record.id.uuidString } == true)
+        store.save(record)
+        #expect(store.book.deleted == nil)
+    }
+
+    @Test func deletingAnAccountTracesEverythingThatWentWithIt() {
+        let (book, cash, card, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        store.save(Record(type: .expense, amount: 5_00, accountID: card, categoryID: food, date: date("2026-11-01")))
+        store.delete(account: card)
+        let kinds = Set((store.book.deleted ?? []).map(\.kind))
+        #expect(kinds == ["account", "record"])
+        #expect(store.book.account(cash) != nil)
+    }
+
+    @Test func aFullWipeLeavesOneMarkThatSurvivesSetup() {
+        let (book, cash, _, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        store.save(Record(type: .expense, amount: 5_00, accountID: cash, categoryID: food, date: date("2026-11-01")))
+        store.eraseAll()
+        #expect(store.book.deleted?.map(\.kind) == ["everything"])
+        store.setUp(base: "TJS")
+        #expect(store.book.deleted?.contains { $0.kind == "everything" } == true)
+        #expect(store.book.isSetUp)
+    }
+
+    @Test func theSameOccurrenceOnTwoDevicesIsOneRecord() {
+        let (book, cash, _, food, _) = sample()
+        var shared = book
+        shared.planned = [PlannedPayment(name: "Аренда", amount: 10_00, accountID: cash, categoryID: food, startDate: date("2026-01-10"))]
+        let phone = Store(fileURL: nil, book: shared), mac = Store(fileURL: nil, book: shared)
+        phone.confirm(planned: shared.planned[0].id)
+        mac.confirm(planned: shared.planned[0].id)
+        #expect(phone.book.records[0].id == mac.book.records[0].id)
+        // The next occurrence is another record.
+        phone.confirm(planned: shared.planned[0].id)
+        #expect(Set(phone.book.records.map(\.id)).count == 2)
+    }
+
+    @Test func undoFindsTheRecordEvenAfterItsDateWasEdited() {
+        let (book, cash, _, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        let payment = PlannedPayment(name: "Аренда", amount: 10_00, accountID: cash, categoryID: food, startDate: date("2026-01-10"))
+        store.save(payment)
+        store.confirm(planned: payment.id)
+        var record = store.book.records[0]
+        record.date = date("2026-01-12")
+        store.save(record)
+        store.undoLast(planned: payment.id)
+        #expect(store.book.records.isEmpty)
+        #expect(store.book.planned[0].handled == 0)
+        // Recorded again after the undo: the same identifier is free again.
+        store.confirm(planned: payment.id)
+        #expect(store.book.records.count == 1)
+    }
+
+    @Test func theSameLoanPaymentOnTwoDevicesIsOneRecord() {
+        let (book, cash, _, _, _) = sample()
+        var shared = book
+        shared.loans = [Loan(name: "Кредит", principal: 1200_00, annualRate: 12, termMonths: 12,
+                             start: date("2026-01-01"), firstPayment: date("2026-02-01"), accountID: cash)]
+        let phone = Store(fileURL: nil, book: shared), mac = Store(fileURL: nil, book: shared)
+        phone.payNextInstallment(of: shared.loans![0].id)
+        mac.payNextInstallment(of: shared.loans![0].id)
+        #expect(phone.book.records[0].id == mac.book.records[0].id)
+        phone.payNextInstallment(of: shared.loans![0].id)
+        #expect(Set(phone.book.records.map(\.id)).count == 2)
+    }
+
+    @Test func goalMoneyIsAListOfDeposits() {
+        let (book, _, _, _, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        var goal = Goal(name: "Ноутбук", target: 100_00)
+        store.save(goal)
+        #expect(store.book.goals[0].deposits == nil)
+        store.addToGoal(goal.id, amount: 30_00)
+        store.addToGoal(goal.id, amount: -10_00)
+        #expect(store.book.goals[0].deposits?.map(\.amount) == [30_00, -10_00])
+        // Taking back more than there is stops at zero, and the list agrees.
+        store.addToGoal(goal.id, amount: -50_00)
+        #expect(store.book.goals[0].saved == 0)
+        #expect(store.book.goals[0].deposits?.reduce(0) { $0 + $1.amount } == 0)
+        // An amount typed into the form is a deposit for the difference.
+        goal = store.book.goals[0]
+        goal.saved = 40_00
+        store.save(goal)
+        #expect(store.book.goals[0].deposits?.last?.amount == 40_00)
+    }
+
+    @Test func anOlderGoalBecomesOneDepositWithAFixedIdentifier() throws {
+        var (book, _, _, _, _) = sample()
+        book.version = 1
+        book.goals = [Goal(name: "Отпуск", target: 500_00, saved: 120_00)]
+        let data = try Store.encode(book)
+        let first = try Store.decode(data), second = try Store.decode(data)
+        #expect(first.goals[0].deposits?.map(\.amount) == [120_00])
+        #expect(first.goals[0].deposits?.first?.id == second.goals[0].deposits?.first?.id)
+        #expect(first.version == Book.currentVersion)
+    }
+
+    @Test func startingCategoriesAreTheSameOnEveryDevice() {
+        let phone = DefaultData.book(base: "TJS"), mac = DefaultData.book(base: "USD")
+        #expect(phone.categories.map(\.id) == mac.categories.map(\.id))
+        #expect(Set(phone.categories.map(\.id)).count == phone.categories.count)
+        #expect(phone.debtsCategoryID(.expense) != nil)
+        #expect(phone.debtsCategoryID(.expense) != phone.debtsCategoryID(.income))
+    }
+
+    @Test func anOlderBookMovesItsUntouchedCategoriesToTheSharedIdentifiers() throws {
+        var book = Book()
+        book.version = 1
+        book.isSetUp = true
+        let cash = Account(name: "Наличные", currency: "TJS")
+        book.accounts = [cash]
+        let food = Category(name: "Продукты", icon: "cart", color: 0)
+        let market = Category(name: "Рынок", parentID: food.id, icon: "carrot", color: 0)
+        let renamed = Category(name: "Мой транспорт", icon: "bus", color: 3)
+        let own = Category(name: "Рынок", parentID: renamed.id, icon: "carrot", color: 3)
+        book.categories = [food, market, renamed, own]
+        book.records = [Record(type: .expense, amount: 5_00, accountID: cash.id, categoryID: market.id, date: date("2026-11-01")),
+                        Record(type: .expense, amount: 6_00, accountID: cash.id, categoryID: own.id, date: date("2026-11-02"))]
+        book.budgets = [Budget(name: "Еда", amount: 100_00, categoryIDs: [food.id])]
+        book.planned = [PlannedPayment(name: "Базар", amount: 10_00, accountID: cash.id, categoryID: market.id, startDate: date("2026-11-01"))]
+
+        let loaded = try Store.decode(Store.encode(book))
+        let foodID = DefaultData.categoryID("Продукты", kind: .expense)
+        let marketID = DefaultData.categoryID("Рынок", kind: .expense, parent: "Продукты")
+        #expect(loaded.categories.map(\.id) == [foodID, marketID, renamed.id, own.id])
+        #expect(loaded.categories[1].parentID == foodID)
+        #expect(loaded.records.map(\.categoryID) == [marketID, own.id])
+        #expect(loaded.budgets[0].categoryIDs == [foodID])
+        #expect(loaded.planned[0].categoryID == marketID)
+        // A second pass changes nothing.
+        #expect(try Store.decode(Store.encode(loaded)) == loaded)
+    }
+
+    @Test func aRecordKeepsTheRateItWasMadeWith() {
+        let (book, cash, card, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        store.save(Record(type: .expense, amount: 5_00, accountID: card, categoryID: food, date: date("2026-11-01")))
+        store.save(Record(type: .expense, amount: 5_00, accountID: cash, categoryID: food, date: date("2026-11-01")))
+        #expect(store.book.records[0].rate == 10)
+        #expect(store.book.records[1].rate == nil)
+        let month = Period(mode: .month, anchor: date("2026-11-01")).range
+        #expect(store.book.total(.expense, in: month) == 55_00)
+        // The dollar gets dearer: November stays as it was, the card's balance is worth more.
+        store.setRate("USD", rate: 12)
+        #expect(store.book.total(.expense, in: month) == 55_00)
+        #expect(store.book.toBase(store.book.balance(of: card), "USD") == 540_00)
+        // A record made now counts at the new rate.
+        store.save(Record(type: .expense, amount: 1_00, accountID: card, categoryID: food, date: date("2026-11-03")))
+        #expect(store.book.total(.expense, in: month) == 67_00)
+    }
+
+    @Test func movingARecordToAnotherCurrencyTakesThatCurrencysRate() {
+        let (book, cash, card, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        var record = Record(type: .expense, amount: 5_00, accountID: card, categoryID: food, date: date("2026-11-01"))
+        store.save(record)
+        record = store.book.records[0]
+        record.accountID = cash
+        store.save(record)
+        #expect(store.book.records[0].rate == nil)
+        record = store.book.records[0]
+        record.accountID = card
+        store.save(record)
+        #expect(store.book.records[0].rate == 10)
+    }
+
+    @Test func changingTheBaseCurrencyKeepsWhatRecordsWereWorth() {
+        let (book, cash, card, food, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        store.save(Record(type: .expense, amount: 5_00, accountID: card, categoryID: food, date: date("2026-11-01")))
+        store.save(Record(type: .expense, amount: 100_00, accountID: cash, categoryID: food, date: date("2026-11-01")))
+        let month = Period(mode: .month, anchor: date("2026-11-01")).range
+        #expect(store.book.total(.expense, in: month) == 150_00)
+        store.changeBaseCurrency(to: "USD")
+        // 150 смн at 10 смн a dollar.
+        #expect(store.book.total(.expense, in: month) == 15_00)
+        #expect(store.book.records[0].rate == nil)
+        store.setRate("TJS", rate: Decimal(string: "0.05")!)
+        #expect(store.book.total(.expense, in: month) == 15_00)
+    }
+}

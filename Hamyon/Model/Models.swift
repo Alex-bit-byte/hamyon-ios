@@ -87,6 +87,8 @@ struct Currency: Codable, Hashable, Identifiable {
     var rate: Decimal
 
     var id: String { code }
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 struct Account: Codable, Hashable, Identifiable {
@@ -100,6 +102,8 @@ struct Account: Codable, Hashable, Identifiable {
     var excludedFromStats = false
     var archived = false
     var order = 0
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 enum CategoryKind: String, Codable, CaseIterable, Identifiable {
@@ -117,6 +121,8 @@ struct Category: Codable, Hashable, Identifiable {
     var icon: String
     var color: Int
     var hidden = false
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 struct Record: Codable, Hashable, Identifiable {
@@ -151,6 +157,11 @@ struct Record: Codable, Hashable, Identifiable {
 
     static let maxLabels = 5
     static let maxPhotos = 3
+    /// How much of the base currency one unit of the account's currency was worth when the record was made.
+    /// Nil for the base currency and for older records, which count at today's rate.
+    var rate: Decimal?
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 struct RecordLabel: Codable, Hashable, Identifiable {
@@ -158,6 +169,8 @@ struct RecordLabel: Codable, Hashable, Identifiable {
     var name: String
     var color: Int = 0
     var archived = false
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 struct RecordTemplate: Codable, Hashable, Identifiable {
@@ -172,6 +185,8 @@ struct RecordTemplate: Codable, Hashable, Identifiable {
     var note = ""
     var labelIDs: [UUID] = []
     var paymentType: PaymentType = .cash
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 enum BudgetPeriod: String, Codable, CaseIterable, Identifiable {
@@ -207,6 +222,8 @@ struct Budget: Codable, Hashable, Identifiable {
     /// Warn from this share of the budget, in percent.
     var alertPercent = 80
     var color: Int = 0
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 enum RepeatUnit: String, Codable, CaseIterable, Identifiable {
@@ -256,6 +273,8 @@ struct PlannedPayment: Codable, Hashable, Identifiable {
     var remindsDayBefore: Bool { remindDayBefore ?? true }
     var remindsOnDay: Bool { remindOnDay ?? true }
     var reminderMinutes: Int { remindMinutes ?? 9 * 60 }
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 enum GoalState: String, Codable, CaseIterable, Identifiable {
@@ -272,6 +291,13 @@ enum GoalState: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+struct GoalEntry: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var date: Date
+    /// Negative when money was taken back.
+    var amount: Minor
+}
+
 struct Goal: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
@@ -283,6 +309,10 @@ struct Goal: Codable, Hashable, Identifiable {
     var color: Int = 0
     var note = ""
     var state: GoalState = .active
+    /// Every time money was put aside or taken back; `saved` is their sum. Nil in goals nothing was added to.
+    var deposits: [GoalEntry]?
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 enum DebtDirection: String, Codable, CaseIterable, Identifiable {
@@ -314,6 +344,8 @@ struct Debt: Codable, Hashable, Identifiable {
     var date: Date
     var dueDate: Date?
     var state: DebtState = .active
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
@@ -394,13 +426,15 @@ struct Loan: Codable, Hashable, Identifiable {
     /// Records each payment by itself on its date instead of waiting for a confirmation.
     var autoPay = false
     var color: Int = 0
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
 }
 
 /// Everything the user owns, saved as one JSON file.
 struct Book: Codable, Equatable {
     /// The file format this build writes and can read. Raise it whenever a new field or enum case
     /// would make an older build misread the file; older builds then ask for an update instead.
-    static let currentVersion = 1
+    static let currentVersion = 2
     var version = Book.currentVersion
     var baseCurrency = "TJS"
     var currencies: [Currency] = [Currency(code: "TJS", rate: 1)]
@@ -417,4 +451,6 @@ struct Book: Codable, Equatable {
     var isSetUp = false
     /// Optional so files saved before loans existed still load.
     var loans: [Loan]?
+    /// What was deleted and when, so another device does not bring it back.
+    var deleted: [Tombstone]?
 }

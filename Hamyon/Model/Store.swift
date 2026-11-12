@@ -88,14 +88,18 @@ final class Store {
         if let version = (try? decoder.decode(Header.self, from: data))?.version, version > Book.currentVersion {
             throw StoreError.newerVersion(version)
         }
-        return try decoder.decode(Book.self, from: data)
+        var book = try decoder.decode(Book.self, from: data)
+        book.migrate()
+        return book
     }
 
     /// Every change goes through here so it is saved once.
-    func update(_ change: (inout Book) -> Void) {
+    /// `tracked: false` skips the change times and the deletion trace (a full wipe leaves one mark instead).
+    func update(tracked: Bool = true, _ change: (inout Book) -> Void) {
         var copy = book
         change(&copy)
         guard copy != book else { return }
+        if tracked { copy.track(changesFrom: book) }
         let old = book
         book = copy
         save()
@@ -129,7 +133,7 @@ final class Store {
     func eraseAll() {
         let photos = book.records.flatMap(\.photoNames)
         makeSnapshot(daily: false)
-        update { $0 = Book() }
+        update(tracked: false) { $0 = Book(); $0.deleted = [.everything(.now)] }
         PhotoStore.delete(photos)
     }
 
@@ -406,6 +410,7 @@ extension Store {
     func save(_ goal: Goal) {
         update { book in
             var goal = goal
+            goal.recordDeposit()
             if goal.saved >= goal.target, goal.target > 0 { goal.state = .reached }
             if let index = book.goals.firstIndex(where: { $0.id == goal.id }) { book.goals[index] = goal } else { book.goals.append(goal) }
         }
@@ -415,6 +420,7 @@ extension Store {
         update { book in
             guard let index = book.goals.firstIndex(where: { $0.id == id }) else { return }
             book.goals[index].saved = max(0, book.goals[index].saved + amount)
+            book.goals[index].recordDeposit()
             if book.goals[index].saved >= book.goals[index].target {
                 book.goals[index].state = .reached
             } else if book.goals[index].state == .reached {
@@ -430,9 +436,7 @@ extension Store {
     /// Saves a debt and keeps its opening record (the money that left or arrived) in step with it.
     func save(_ debt: Debt) {
         update { book in
-            let category = book.categories.first {
-                $0.name == "Долги и займы" && $0.parentID == nil && $0.kind == (debt.direction == .lent ? .expense : .income)
-            }?.id
+            let category = book.debtsCategoryID(debt.direction == .lent ? .expense : .income)
             let opening = Record(type: Book.openingType(debt.direction), amount: debt.amount, accountID: debt.accountID,
                                  categoryID: category, date: debt.date,
                                  note: "\(debt.direction.verb): \(debt.person)", payee: debt.person, debtID: debt.id)
@@ -463,9 +467,7 @@ extension Store {
         update { book in
             guard let index = book.debts.firstIndex(where: { $0.id == debtID }), amount > 0 else { return }
             let debt = book.debts[index]
-            let category = book.categories.first {
-                $0.name == "Долги и займы" && $0.parentID == nil && $0.kind == (debt.direction == .lent ? .income : .expense)
-            }?.id
+            let category = book.debtsCategoryID(debt.direction == .lent ? .income : .expense)
             book.records.append(Record(type: Book.repaymentType(debt.direction), amount: amount, accountID: accountID,
                                        categoryID: category, date: date,
                                        note: "Возврат долга: \(debt.person)", payee: debt.person, debtID: debtID))
@@ -498,7 +500,7 @@ extension Store {
             } else {
                 all.append(loan)
                 if creditToAccount {
-                    let category = book.categories.first { $0.name == "Долги и займы" && $0.parentID == nil && $0.kind == .income }?.id
+                    let category = book.debtsCategoryID(.income)
                     book.records.append(Record(type: .income, amount: loan.principal, accountID: loan.accountID, categoryID: category,
                                                date: loan.start, note: "Кредит: \(loan.name)", payee: loan.lender, loanID: loan.id))
                 }
@@ -534,7 +536,7 @@ extension Store {
         update { book in
             guard amount > 0, var loans = book.loans, let index = loans.firstIndex(where: { $0.id == loanID }) else { return }
             loans[index].extras.append(LoanExtraPayment(date: date, amount: amount))
-            let category = book.categories.first { $0.name == "Долги и займы" && $0.parentID == nil && $0.kind == .expense }?.id
+            let category = book.debtsCategoryID(.expense)
             book.records.append(Record(type: .expense, amount: amount, accountID: loans[index].accountID, categoryID: category, date: date,
                                        note: "Досрочный платёж: \(loans[index].name)", payee: loans[index].lender, loanID: loanID))
             book.loans = loans

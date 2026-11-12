@@ -33,13 +33,20 @@ enum DefaultData {
         Seed(name: "Другой доход", icon: "plus.circle.fill", color: 2, kind: .income),
     ]
 
+    /// The starting categories by name, parents before their children.
+    static var stableCategories: [(name: String, kind: CategoryKind, parent: String?)] {
+        seeds.map { ($0.name, $0.kind, nil) } + seeds.flatMap { seed in seed.children.map { ($0.0, seed.kind, seed.name) } }
+    }
+
     static func categories() -> [Category] {
         var result: [Category] = []
         for seed in seeds {
-            let parent = Category(name: seed.name, kind: seed.kind, icon: seed.icon, color: seed.color)
+            // The same identifiers on every device, so two devices set up apart do not double the list.
+            let parent = Category(id: categoryID(seed.name, kind: seed.kind), name: seed.name, kind: seed.kind, icon: seed.icon, color: seed.color)
             result.append(parent)
             for (name, icon) in seed.children {
-                result.append(Category(name: name, parentID: parent.id, kind: seed.kind, icon: icon, color: seed.color))
+                result.append(Category(id: categoryID(name, kind: seed.kind, parent: seed.name), name: name, parentID: parent.id,
+                                       kind: seed.kind, icon: icon, color: seed.color))
             }
         }
         return result
