@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The colour schemes the interface can take: the accent and the tint of the background and cards.
 enum ThemeColor: String, CaseIterable, Identifiable {
-    case green, blue, purple, pink, orange, teal
+    case green, blue, purple, pink, orange, teal, red, yellow
 
     var id: String { rawValue }
 
@@ -14,6 +14,8 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .pink: "Розовый"
         case .orange: "Оранжевый"
         case .teal: "Бирюзовый"
+        case .red: "Красный"
+        case .yellow: "Жёлтый"
         }
     }
 
@@ -25,6 +27,8 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .pink: Color(light: 0xC75481, dark: 0xE49DBB)
         case .orange: Color(light: 0xCC8334, dark: 0xE6B073)
         case .teal: Color(light: 0x3C9999, dark: 0x7CCBC9)
+        case .red: Color(light: 0xC0443E, dark: 0xE8908A)
+        case .yellow: Color(light: 0x9C7C1C, dark: 0xE8C85A)
         }
     }
 
@@ -36,6 +40,8 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .pink: Color(light: 0xF6E3EA, dark: 0x1E1418)
         case .orange: Color(light: 0xF5ECE1, dark: 0x1C1713)
         case .teal: Color(light: 0xDFF4F4, dark: 0x111A1B)
+        case .red: Color(light: 0xF6E3E3, dark: 0x1E1414)
+        case .yellow: Color(light: 0xF4F0DE, dark: 0x1C1A11)
         }
     }
 
@@ -47,6 +53,8 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .pink: Color(light: 0xF0D1DD, dark: 0x281A20)
         case .orange: Color(light: 0xEEE0CD, dark: 0x261F19)
         case .teal: Color(light: 0xC9EDED, dark: 0x172526)
+        case .red: Color(light: 0xEFD2CF, dark: 0x281A19)
+        case .yellow: Color(light: 0xEDE5C8, dark: 0x262216)
         }
     }
 
@@ -58,6 +66,8 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .pink: Color(light: 0xFBF6F8, dark: 0x36232B)
         case .orange: Color(light: 0xFAF8F5, dark: 0x332B22)
         case .teal: Color(light: 0xF5FAFA, dark: 0x1F2D2E)
+        case .red: Color(light: 0xFBF6F6, dark: 0x362524)
+        case .yellow: Color(light: 0xFAF9F4, dark: 0x332E1F)
         }
     }
 
@@ -73,6 +83,8 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .pink: Color(light: 0xE7C7D3, dark: 0x4F343E)
         case .orange: Color(light: 0xE5D6C3, dark: 0x4D4132)
         case .teal: Color(light: 0xC2E0E0, dark: 0x304546)
+        case .red: Color(light: 0xE7C8C6, dark: 0x4F3736)
+        case .yellow: Color(light: 0xE3DBBE, dark: 0x4D4630)
         }
     }
 }
