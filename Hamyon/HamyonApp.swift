@@ -47,7 +47,9 @@ import SwiftUI
             .toolbar(showingSplash ? .hidden : .automatic, for: .windowToolbar)
             #endif
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { lock.lockIfNeeded() }
+                // Already when the app stops being in front: by the time it is in the background
+                // the system has taken its picture for the app switcher.
+                if phase != .active { lock.lockIfNeeded() }
                 if phase == .active { Task { await lock.returned() } }
             }
             .task { lock.showCover(); await lock.unlock() }
@@ -181,8 +183,10 @@ enum LockCover {
 
     static func set(_ shown: Bool, lock: AppLock) {
         guard shown else {
-            window?.isHidden = true
+            // Fades away, so a quick return does not blink.
+            let old = window
             window = nil
+            UIView.animate(withDuration: 0.18, animations: { old?.alpha = 0 }) { _ in old?.isHidden = true }
             return
         }
         guard window == nil,
@@ -210,13 +214,16 @@ struct LockScreen: View {
     var body: some View {
         ZStack {
             AppBackground()
-            VStack(spacing: 18) {
-                Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(Palette.accent)
-                Text("Hamyon закрыт").font(.title2.weight(.semibold))
-                Button("Открыть") { Task { await lock.unlock() } }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Palette.accent)
-                    .controlSize(.large)
+            // While the app is only veiled (just left, or just back) the cover is plain: no lock, no button.
+            if lock.locked {
+                VStack(spacing: 18) {
+                    Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(Palette.accent)
+                    Text("Hamyon закрыт").font(.title2.weight(.semibold))
+                    Button("Открыть") { Task { await lock.unlock() } }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Palette.accent)
+                        .controlSize(.large)
+                }
             }
         }
         .ignoresSafeArea()

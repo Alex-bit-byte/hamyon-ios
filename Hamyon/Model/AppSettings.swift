@@ -34,6 +34,9 @@ final class AppLock {
     static let shared = AppLock()
 
     var locked: Bool { didSet { showCover() } }
+    /// The app is in the background (or just back) and hidden behind a plain cover, without asking yet:
+    /// nothing shows in the app switcher, and a quick return does not flash the lock.
+    var veiled = false { didSet { showCover() } }
     private var asking = false
     /// When the app was left while it was open; a quick return within `grace` needs no check.
     private var leftOpenAt: Date?
@@ -63,28 +66,33 @@ final class AppLock {
         }
     }
 
-    /// The app went to the background: it is covered at once, so nothing shows in the app switcher.
+    /// The app stopped being in front: it is covered at once, so nothing shows in the app switcher.
     func lockIfNeeded(now: Date = .now) {
-        guard AppSettings.shared.requireUnlock, !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") else { return }
-        if !locked { leftOpenAt = now }
-        locked = true
+        guard AppSettings.shared.requireUnlock, !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory"), !locked, !veiled else { return }
+        leftOpenAt = now
+        veiled = true
     }
 
     /// The app is in front again: open without a check after a short absence, ask otherwise.
     func returned(now: Date = .now) async {
-        let trusted = AppLock.stillTrusted(leftAt: leftOpenAt, now: now)
-        leftOpenAt = nil
-        if locked, trusted {
-            locked = false
-        } else {
-            await unlock()
+        if veiled {
+            let trusted = AppLock.stillTrusted(leftAt: leftOpenAt, now: now)
+            leftOpenAt = nil
+            if trusted {
+                veiled = false
+                return
+            }
+            // Away for too long: the plain cover becomes the lock, without a gap between them.
+            locked = true
+            veiled = false
         }
+        await unlock()
     }
 
     /// The lock screen sits in a window of its own on iOS, above any open form or sheet.
     func showCover() {
         #if os(iOS)
-        LockCover.set(locked, lock: self)
+        LockCover.set(locked || veiled, lock: self)
         #endif
     }
 
