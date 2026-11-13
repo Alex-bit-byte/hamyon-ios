@@ -48,9 +48,9 @@ import SwiftUI
             #endif
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { lock.lockIfNeeded() }
-                if phase == .active { Task { await lock.unlock() } }
+                if phase == .active { Task { await lock.returned() } }
             }
-            .task { await lock.unlock() }
+            .task { lock.showCover(); await lock.unlock() }
             // Shown over the first-run screen too: a file that was set aside leaves the app empty.
             .alert("Данные", isPresented: Binding(get: { store.loadProblem != nil }, set: { if !$0 { store.loadProblem = nil } })) {
                 Button("Понятно", role: .cancel) {}
@@ -169,6 +169,39 @@ enum AppTab: Hashable {
     /// Not a screen: the round "+" beside the tab bar on iOS, which opens a new record.
     case add
 }
+
+#if os(iOS)
+import UIKit
+
+/// The lock screen in a window above everything the app shows. A cover inside the main window
+/// would sit under an open sheet, which stayed visible and usable while Face ID was asking.
+@MainActor
+enum LockCover {
+    private static var window: UIWindow?
+
+    static func set(_ shown: Bool, lock: AppLock) {
+        guard shown else {
+            window?.isHidden = true
+            window = nil
+            return
+        }
+        guard window == nil,
+              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        // Put the system keyboard away: it lives above the app's windows.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        let cover = UIWindow(windowScene: scene)
+        cover.windowLevel = .alert + 1
+        cover.rootViewController = UIHostingController(rootView: LockScreen(lock: lock).appAppearance().tint(Palette.accent))
+        switch AppTheme.shared.appearance.scheme {
+        case .dark: cover.overrideUserInterfaceStyle = .dark
+        case .light: cover.overrideUserInterfaceStyle = .light
+        default: cover.overrideUserInterfaceStyle = .unspecified
+        }
+        cover.isHidden = false
+        window = cover
+    }
+}
+#endif
 
 /// Covers the app until the device says it is the owner.
 struct LockScreen: View {

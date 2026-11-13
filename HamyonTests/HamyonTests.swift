@@ -1468,3 +1468,16 @@ struct PhotoTests {
         #expect(loaded.goals.map(\.state) == [.active, .reached])
     }
 }
+
+@Suite struct LockTests {
+    @Test func aQuickReturnNeedsNoCheck() {
+        let left = date("2026-11-13")
+        #expect(AppLock.stillTrusted(leftAt: left, now: left.addingTimeInterval(5)))
+        #expect(AppLock.stillTrusted(leftAt: left, now: left.addingTimeInterval(14.9)))
+        #expect(!AppLock.stillTrusted(leftAt: left, now: left.addingTimeInterval(15)))
+        #expect(!AppLock.stillTrusted(leftAt: left, now: left.addingTimeInterval(600)))
+        // Never left while open (locked from the start), or the clock went back: ask.
+        #expect(!AppLock.stillTrusted(leftAt: nil, now: left))
+        #expect(!AppLock.stillTrusted(leftAt: left, now: left.addingTimeInterval(-30)))
+    }
+}

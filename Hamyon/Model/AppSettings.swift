@@ -33,8 +33,19 @@ final class AppSettings {
 final class AppLock {
     static let shared = AppLock()
 
-    var locked: Bool
+    var locked: Bool { didSet { showCover() } }
     private var asking = false
+    /// When the app was left while it was open; a quick return within `grace` needs no check.
+    private var leftOpenAt: Date?
+
+    /// Leaving and coming back within this many seconds does not ask again.
+    static let grace: TimeInterval = 15
+
+    static func stillTrusted(leftAt: Date?, now: Date) -> Bool {
+        guard let leftAt else { return false }
+        let gap = now.timeIntervalSince(leftAt)
+        return gap >= 0 && gap < grace
+    }
 
     private init() {
         locked = AppSettings.shared.requireUnlock && !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
@@ -52,8 +63,29 @@ final class AppLock {
         }
     }
 
-    func lockIfNeeded() {
-        if AppSettings.shared.requireUnlock, !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") { locked = true }
+    /// The app went to the background: it is covered at once, so nothing shows in the app switcher.
+    func lockIfNeeded(now: Date = .now) {
+        guard AppSettings.shared.requireUnlock, !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") else { return }
+        if !locked { leftOpenAt = now }
+        locked = true
+    }
+
+    /// The app is in front again: open without a check after a short absence, ask otherwise.
+    func returned(now: Date = .now) async {
+        let trusted = AppLock.stillTrusted(leftAt: leftOpenAt, now: now)
+        leftOpenAt = nil
+        if locked, trusted {
+            locked = false
+        } else {
+            await unlock()
+        }
+    }
+
+    /// The lock screen sits in a window of its own on iOS, above any open form or sheet.
+    func showCover() {
+        #if os(iOS)
+        LockCover.set(locked, lock: self)
+        #endif
     }
 
     func unlock() async {
