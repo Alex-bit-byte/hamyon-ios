@@ -12,6 +12,7 @@ struct RecordsView: View {
     /// The month as a calendar of days instead of one long list.
     @State private var showingCalendar = false
     @State private var selectedDay: Date?
+    @State private var paywall: PlusFeature?
 
     private var book: Book { store.book }
 
@@ -19,7 +20,17 @@ struct RecordsView: View {
         var current = filter
         current.range = period.range
         current.text = search
+        current.searchAmounts = Entitlements.shared.isPlus
         return book.records(matching: current)
+    }
+
+    private var searchPrompt: String {
+        Entitlements.shared.isPlus ? "Заметка, получатель, категория или сумма" : "Заметка, получатель или категория"
+    }
+
+    /// The text is a number and the subscription is off: say that searching by amount needs it.
+    private var showsAmountHint: Bool {
+        !Entitlements.shared.isPlus && Money.parse(search.trimmingCharacters(in: .whitespaces)).map { $0 > 0 } == true
     }
 
     var body: some View {
@@ -32,7 +43,7 @@ struct RecordsView: View {
             Section {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Заметка, получатель, категория или сумма", text: $search)
+                    TextField(searchPrompt, text: $search)
                         .textFieldStyle(.plain)
                     if !search.isEmpty {
                         Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
@@ -51,6 +62,15 @@ struct RecordsView: View {
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             }
             #endif
+            if showsAmountHint {
+                Section {
+                    Button { paywall = .amountSearch } label: {
+                        Label("Поиск по сумме — по подписке", systemImage: "lock.fill")
+                    }
+                    .foregroundStyle(Palette.accent)
+                }
+                .cardRows()
+            }
             Section {
                 PeriodBar(period: $period)
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
@@ -107,7 +127,7 @@ struct RecordsView: View {
         }
         .appListStyle()
         #if os(iOS)
-        .searchable(text: $search, prompt: "Заметка, получатель, категория или сумма")
+        .searchable(text: $search, prompt: searchPrompt)
         #endif
         .navigationTitle("Записи")
         .inlineTitle()
@@ -130,6 +150,7 @@ struct RecordsView: View {
         }
         .addRecordButton()
         .onChange(of: period) { selectedDay = nil }
+        .paywall($paywall)
         .entryPanel(isPresented: $editingFilter, height: 680) {
             FilterForm(filter: $filter).appAppearance()
         }

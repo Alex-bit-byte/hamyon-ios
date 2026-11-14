@@ -1,29 +1,38 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LoanRef: Hashable { let id: UUID }
 struct DebtRef: Hashable { let id: UUID }
 struct PaymentRef: Hashable { let id: UUID }
 
-enum PlanningSection: Hashable {
+enum PlanningSection: String, Hashable, CaseIterable {
     case budgets, planned, goals, debts, loans
 }
 
 /// The planning hub: tiles for budgets, planned payments, goals and debts, each with its headline number.
 struct PlanningView: View {
     @Environment(Store.self) private var store
+    private let settings = AppSettings.shared
+    @State private var dragged: PlanningSection?
 
     private var book: Book { store.book }
+
+    /// The tiles in the order the user chose; sections that are not in the saved order go last.
+    private var sections: [PlanningSection] {
+        let saved = settings.planningOrder.compactMap(PlanningSection.init(rawValue:))
+        var result: [PlanningSection] = []
+        for section in saved + PlanningSection.allCases where !result.contains(section) { result.append(section) }
+        return result
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
-                    tile(.budgets, title: "Бюджеты", subtitle: budgetsLine, icon: "gauge.with.dots.needle.33percent", tint: Palette.accent)
-                    tile(.planned, title: "Платежи", subtitle: plannedLine, icon: "calendar", tint: Palette.balance)
-                    tile(.goals, title: "Цели", subtitle: goalsLine, icon: "flag.fill", tint: Palette.savingsButton)
-                    tile(.debts, title: "Долги", subtitle: debtsLine, icon: "arrow.left.arrow.right", tint: Palette.loan)
-                    tile(.loans, title: "Кредиты", subtitle: loansLine, icon: "percent", tint: Palette.expense)
+                LazyVGrid(columns: settings.planningAsList ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+                    ForEach(sections, id: \.self) { section in tile(section) }
                 }
+                .animation(.default, value: sections)
+                .animation(.default, value: settings.planningAsList)
                 if !book.budgets.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Бюджеты сейчас").headingFont()
@@ -45,6 +54,16 @@ struct PlanningView: View {
         .background { AppBackground() }
         .navigationTitle("Планы")
         .inlineTitle()
+        .toolbar {
+            ToolbarItemGroup(placement: toolbarPlacement) {
+                Button { settings.planningAsList.toggle() } label: {
+                    Image(systemName: settings.planningAsList ? "square.grid.2x2" : "line.3.horizontal")
+                }
+                .accessibilityLabel(settings.planningAsList ? "Показать плитками" : "Показать списком")
+                NavigationLink { SettingsView() } label: { Image(systemName: "gearshape") }
+                    .accessibilityLabel("Настройки")
+            }
+        }
         .navigationDestination(for: PlanningSection.self) { section in
             switch section {
             case .budgets: BudgetsView()
@@ -60,11 +79,58 @@ struct PlanningView: View {
         .navigationDestination(for: PaymentRef.self) { PaymentConfirmView(paymentID: $0.id) }
     }
 
-    private func tile(_ section: PlanningSection, title: String, subtitle: String, icon: String, tint: Color) -> some View {
-        NavigationLink(value: section) {
-            SettingsTile(title: title, subtitle: subtitle, icon: icon, tint: tint)
+    private var toolbarPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarTrailing
+        #else
+        .automatic
+        #endif
+    }
+
+    /// A tile or a row; it opens on a tap and is picked up with a long press, like an icon on the home screen.
+    private func tile(_ section: PlanningSection) -> some View {
+        NavigationLink(value: section) { tileContent(section) }
+            .buttonStyle(.plain)
+            .onDrag {
+                dragged = section
+                return NSItemProvider(object: section.rawValue as NSString)
+            }
+            .onDrop(of: [.text], delegate: TileDropDelegate(target: section, sections: sections, dragged: $dragged) { order in
+                settings.planningOrder = order.map(\.rawValue)
+            })
+            .accessibilityHint("Удерживайте и перетащите, чтобы поменять порядок")
+    }
+
+    private func info(_ section: PlanningSection) -> (title: String, subtitle: String, icon: String, tint: Color) {
+        switch section {
+        case .budgets: ("Бюджеты", budgetsLine, "gauge.with.dots.needle.33percent", Palette.accent)
+        case .planned: ("Платежи", plannedLine, "calendar", Palette.balance)
+        case .goals: ("Цели", goalsLine, "flag.fill", Palette.savingsButton)
+        case .debts: ("Долги", debtsLine, "arrow.left.arrow.right", Palette.loan)
+        case .loans: ("Кредиты", loansLine, "percent", Palette.expense)
         }
-        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func tileContent(_ section: PlanningSection) -> some View {
+        let item = info(section)
+        if settings.planningAsList {
+            HStack(spacing: 14) {
+                IconBadge(icon: item.icon, tint: item.tint, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title).font(.headline)
+                    Text(item.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+            }
+            .padding(.vertical, 2)
+            .card()
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+        } else {
+            SettingsTile(title: item.title, subtitle: item.subtitle, icon: item.icon, tint: item.tint)
+        }
     }
 
     private var budgetsLine: String {
@@ -96,6 +162,29 @@ struct PlanningView: View {
         let active = book.debts.filter { $0.state == .active }
         if active.isEmpty { return "Кто кому и сколько должен" }
         return "Открытых: \(active.count)"
+    }
+}
+
+/// Moves the dragged tile to the place of the tile it is held over.
+private struct TileDropDelegate: DropDelegate {
+    let target: PlanningSection
+    let sections: [PlanningSection]
+    @Binding var dragged: PlanningSection?
+    let save: ([PlanningSection]) -> Void
+
+    func dropEntered(info: DropInfo) {
+        guard let dragged, dragged != target,
+              let from = sections.firstIndex(of: dragged), let to = sections.firstIndex(of: target) else { return }
+        var order = sections
+        order.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
+        save(order)
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        dragged = nil
+        return true
     }
 }
 
@@ -138,6 +227,7 @@ struct BudgetSummary: View {
 struct BudgetsView: View {
     @Environment(Store.self) private var store
     @State private var adding = false
+    @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
@@ -145,7 +235,7 @@ struct BudgetsView: View {
             if book.budgets.isEmpty {
                 Section {
                     EmptyHint(title: "Бюджетов нет", message: "Бюджет — это лимит трат по категориям, счетам или меткам на неделю, месяц, год или свои даты.",
-                              icon: "gauge.with.dots.needle.33percent", actionTitle: "Создать бюджет") { adding = true }
+                              icon: "gauge.with.dots.needle.33percent", actionTitle: "Создать бюджет") { Entitlements.shared.attempt(.budgets, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
                 .cardRows()
             }
@@ -163,10 +253,11 @@ struct BudgetsView: View {
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { adding = true } label: { Label("Новый бюджет", systemImage: "plus") }
+                Button { Entitlements.shared.attempt(.budgets, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый бюджет", systemImage: "plus") }
             }
         }
         .entryPanel(isPresented: $adding, height: 760) { BudgetForm(budget: nil).appAppearance() }
+        .paywall($paywall)
     }
 }
 
@@ -535,6 +626,7 @@ struct PaymentConfirmView: View {
 struct PlannedPaymentsView: View {
     @Environment(Store.self) private var store
     @State private var editing: PlannedEditorRequest?
+    @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
@@ -546,7 +638,7 @@ struct PlannedPaymentsView: View {
                 Section {
                     EmptyHint(title: "Плановых платежей нет",
                               message: "Повторяющиеся траты и доходы по графику: приложение напомнит о них или запишет само.",
-                              icon: "calendar.badge.plus", actionTitle: "Добавить платёж") { editing = PlannedEditorRequest(payment: nil) }
+                              icon: "calendar.badge.plus", actionTitle: "Добавить платёж") { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } }
                 }
                 .cardRows()
             }
@@ -619,10 +711,11 @@ struct PlannedPaymentsView: View {
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { editing = PlannedEditorRequest(payment: nil) } label: { Label("Новый платёж", systemImage: "plus") }
+                Button { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } } label: { Label("Новый платёж", systemImage: "plus") }
             }
         }
         .entryPanel(item: $editing, height: 780) { PlannedForm(payment: $0.payment).appAppearance() }
+        .paywall($paywall)
     }
 }
 

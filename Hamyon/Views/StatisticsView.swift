@@ -45,7 +45,7 @@ struct StatisticsView: View {
                 switch page {
                 case .balance: balancePage
                 case .spending: spendingPage
-                case .flow: YearOverview(accountIDs: ids)
+                case .flow: YearOverview(accountIDs: ids).plusLocked(.overview, height: 460)
                 case .report: reportPage
                 }
             }
@@ -136,6 +136,7 @@ struct StatisticsView: View {
                 } else {
                     SpendingDonut(shares: shares, currency: book.baseCurrency, limit: 0)
                         .frame(maxWidth: .infinity)
+                        .plusLocked(.charts, height: 360)
                 }
             }
             .card()
@@ -176,6 +177,7 @@ struct StatisticsView: View {
         let expenseRows = reportRows(.expense, current: current, previous: previous)
         return VStack(alignment: .leading, spacing: 16) {
             IncomeExpenseChart(points: book.cashFlow(in: period, accounts: ids), mode: period.mode)
+                .plusLocked(.charts, height: 380)
             reportTable(title: "Доходы", rows: incomeRows, type: .income)
             reportTable(title: "Расходы", rows: expenseRows, type: .expense)
             if period.mode != .all {

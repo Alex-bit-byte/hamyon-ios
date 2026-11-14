@@ -19,6 +19,8 @@ struct PhotoAttachments: View {
     @Binding var takingPhoto: Bool
     /// Told about every file saved here, so a cancelled form can remove them again.
     var onAdded: (String) -> Void = { _ in }
+    /// Asked for when the free room is used up; the form shows the subscription screen.
+    var onLimit: () -> Void = {}
 
     @State private var picked: [PhotosPickerItem] = []
     @State private var problem: String?
@@ -52,7 +54,12 @@ struct PhotoAttachments: View {
                     .padding(.vertical, 4)
                 }
             }
-            if room > 0 && PhotoStore.isFull {
+            if room > 0 && PhotoStore.isFull && !Entitlements.shared.isPlus {
+                Button { onLimit() } label: {
+                    Label("Место для фото закончилось (\(Entitlements.freePhotoBytes / 1_048_576) МБ). Оформите подписку", systemImage: "lock.fill")
+                }
+                .foregroundStyle(Palette.accent)
+            } else if room > 0 && PhotoStore.isFull {
                 Text("Фото занимают \(Self.megabytes(PhotoStore.totalBytes())) МБ — это предел. Удалите старые фото в «Настройки → Данные», чтобы добавить новые.")
                     .font(.footnote).foregroundStyle(.secondary)
             } else if room > 0 {
@@ -85,7 +92,10 @@ struct PhotoAttachments: View {
 
     private func add(_ data: Data) {
         guard names.count < Record.maxPhotos else { return }
-        guard !PhotoStore.isFull else { problem = "Фото занимают слишком много места. Удалите старые в «Настройки → Данные»."; return }
+        guard !PhotoStore.isFull else {
+            if Entitlements.shared.isPlus { problem = "Фото занимают слишком много места. Удалите старые в «Настройки → Данные»." } else { onLimit() }
+            return
+        }
         guard let name = PhotoStore.save(data) else { problem = "Не удалось сохранить фото."; return }
         names.append(name)
         onAdded(name)

@@ -14,7 +14,7 @@ final class HamyonUITests: XCTestCase {
     /// A clean app past the first screen: base currency TJS, one cash account.
     private func launchFresh() {
         app = XCUIApplication()
-        app.launchArguments = ["-HamyonInMemory"]
+        app.launchArguments = ["-HamyonInMemory", "-HamyonPro"]
         app.launch()
         let start = app.buttons["Начать"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
@@ -25,7 +25,7 @@ final class HamyonUITests: XCTestCase {
     /// The app with three months of sample data.
     private func launchDemo() {
         app = XCUIApplication()
-        app.launchArguments = ["-HamyonInMemory", "-HamyonDemo"]
+        app.launchArguments = ["-HamyonInMemory", "-HamyonDemo", "-HamyonPro"]
         app.launch()
         XCTAssertTrue(app.buttons["Новая запись"].waitForExistence(timeout: 5))
     }

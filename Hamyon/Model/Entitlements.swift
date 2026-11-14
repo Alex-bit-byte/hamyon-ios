@@ -1,0 +1,146 @@
+import Foundation
+import Observation
+
+/// What the subscription "Hamyon Плюс" opens. The screens ask `Entitlements` whether something is allowed,
+/// never whether the subscription is bought, so the rules live in one place.
+enum PlusFeature: String, Identifiable {
+    case accounts, budgets, payments, goals, debts, loans
+    case subcategories, theme, charts, overview, amountSearch, photos, csv
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .accounts: "Больше счетов"
+        case .budgets: "Больше бюджетов"
+        case .payments: "Больше плановых платежей"
+        case .goals: "Больше целей"
+        case .debts: "Больше долгов"
+        case .loans: "Больше кредитов"
+        case .subcategories: "Подкатегории"
+        case .theme: "Цвета и чёрный режим"
+        case .charts: "Графики"
+        case .overview: "Обзор года"
+        case .amountSearch: "Поиск по сумме"
+        case .photos: "Больше места для фото"
+        case .csv: "Выгрузка в CSV"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .accounts: "wallet.bifold.fill"
+        case .budgets: "gauge.with.dots.needle.33percent"
+        case .payments: "calendar.badge.clock"
+        case .goals: "flag.fill"
+        case .debts: "arrow.left.arrow.right"
+        case .loans: "percent"
+        case .subcategories: "square.grid.2x2.fill"
+        case .theme: "paintpalette.fill"
+        case .charts: "chart.pie.fill"
+        case .overview: "calendar"
+        case .amountSearch: "magnifyingglass"
+        case .photos: "photo.on.rectangle"
+        case .csv: "tablecells"
+        }
+    }
+
+    /// The free limit for features counted in pieces.
+    var freeLimit: Int? {
+        switch self {
+        case .accounts: 3
+        case .budgets: 3
+        case .payments: 3
+        case .goals: 1
+        case .debts: 3
+        case .loans: 1
+        default: nil
+        }
+    }
+
+    /// One line for the paywall: what is free and what the subscription changes.
+    var message: String {
+        if let limit = freeLimit {
+            return "Без подписки можно держать до \(limit). С подпиской — без ограничений."
+        }
+        switch self {
+        case .subcategories: return "Подкатегории доступны по подписке. Уже созданные остаются."
+        case .theme: return "Без подписки доступны зелёный цвет и режимы «Система», «Светлый», «Тёмный»."
+        case .charts: return "Диаграмма расходов и график в отчёте открываются по подписке."
+        case .overview: return "Обзор года открывается по подписке."
+        case .amountSearch: return "Поиск по тексту бесплатный, поиск по сумме — по подписке."
+        case .photos: return "Без подписки на фото отведено \(Entitlements.freePhotoBytes / 1_048_576) МБ, с подпиской — \(PhotoStore.maxTotalBytes / 1_048_576) МБ."
+        case .csv: return "Выгрузка записей в таблицу CSV доступна по подписке."
+        default: return ""
+        }
+    }
+}
+
+@Observable
+final class Entitlements {
+    static let shared = Entitlements()
+
+    /// Free room for photos; the subscription raises it to `PhotoStore.maxTotalBytes`.
+    static let freePhotoBytes = 20 * 1_048_576
+
+    private static let debugKey = "HamyonDebugPlus"
+
+    /// Whether the subscription is on. For now only the switch in Settings (Debug builds) or a launch
+    /// argument sets it; StoreKit takes over later.
+    var isPlus: Bool {
+        didSet { UserDefaults.standard.set(isPlus, forKey: Self.debugKey) }
+    }
+
+    init(isPlus: Bool = false) {
+        self.isPlus = isPlus
+    }
+
+    private convenience init() {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-HamyonPro") {
+            self.init(isPlus: true)
+        } else if arguments.contains("-HamyonFree") {
+            self.init(isPlus: false)
+        } else {
+            self.init(isPlus: UserDefaults.standard.bool(forKey: Self.debugKey))
+        }
+        #else
+        self.init(isPlus: false)
+        #endif
+    }
+
+    /// How many of this kind count against the free limit. Archived accounts, finished payments,
+    /// reached goals, closed debts and paid-off loans do not.
+    func count(_ feature: PlusFeature, in book: Book) -> Int {
+        switch feature {
+        case .accounts: book.accounts.filter { !$0.archived }.count
+        case .budgets: book.budgets.count
+        case .payments: book.planned.filter { book.nextDate(of: $0) != nil }.count
+        case .goals: book.goals.filter { $0.state != .reached }.count
+        case .debts: book.debts.filter { $0.state == .active }.count
+        case .loans: book.allLoans.filter { book.summary(of: $0).remaining > 0 }.count
+        default: 0
+        }
+    }
+
+    /// Whether one more of this kind may be created. Only creating is limited: what exists stays.
+    func canAdd(_ feature: PlusFeature, to book: Book) -> Bool {
+        if isPlus { return true }
+        guard let limit = feature.freeLimit else { return false }
+        return count(feature, in: book) < limit
+    }
+
+    /// Runs `action` when allowed, otherwise asks for the paywall.
+    func attempt(_ feature: PlusFeature, in book: Book, paywall: (PlusFeature?) -> Void, _ action: () -> Void) {
+        if canAdd(feature, to: book) { action() } else { paywall(feature) }
+    }
+
+    /// How much the photos may take now.
+    var photoLimitBytes: Int { isPlus ? PhotoStore.maxTotalBytes : Self.freePhotoBytes }
+
+    static let freeColor = ThemeColor.green
+
+    func allows(color: ThemeColor) -> Bool { isPlus || color == Self.freeColor }
+    func allows(appearance: AppearanceMode) -> Bool { isPlus || appearance != .black }
+}

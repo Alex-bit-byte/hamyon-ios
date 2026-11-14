@@ -48,6 +48,7 @@ struct GoalSummary: View {
 struct GoalsView: View {
     @Environment(Store.self) private var store
     @State private var editing: GoalEditorRequest?
+    @State private var paywall: PlusFeature?
     @State private var depositing: Goal?
     /// A full goal's window only takes money out.
     @State private var withdrawOnly = false
@@ -59,7 +60,7 @@ struct GoalsView: View {
             if book.goals.isEmpty {
                 Section {
                     EmptyHint(title: "Целей нет", message: "Машина, отпуск, подушка безопасности: задайте сумму и дату, приложение посчитает, сколько откладывать.",
-                              icon: "flag", actionTitle: "Новая цель") { editing = GoalEditorRequest(goal: nil) }
+                              icon: "flag", actionTitle: "Новая цель") { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } }
                 }
                 .cardRows()
             }
@@ -93,7 +94,7 @@ struct GoalsView: View {
                             }
                             .contextMenu {
                                 if goal.state == .reached {
-                                    Button { store.repeatGoal(goal.id) } label: { Label("Повторить", systemImage: "arrow.clockwise") }
+                                    Button { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { store.repeatGoal(goal.id) } } label: { Label("Повторить", systemImage: "arrow.clockwise") }
                                     Button(role: .destructive) { deleting = goal } label: { Label("Удалить", systemImage: "trash") }
                                 } else {
                                     Button { withdrawOnly = goal.isFull; depositing = goal } label: {
@@ -117,10 +118,11 @@ struct GoalsView: View {
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { editing = GoalEditorRequest(goal: nil) } label: { Label("Новая цель", systemImage: "plus") }
+                Button { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } } label: { Label("Новая цель", systemImage: "plus") }
             }
         }
         .entryPanel(item: $editing, height: 760) { GoalForm(goal: $0.goal).appAppearance() }
+        .paywall($paywall)
         .entryPanel(item: $depositing, height: 520) { GoalDeposit(goal: $0, withdrawOnly: withdrawOnly).appAppearance() }
         .appDialog(item: $deleting, title: { "Удалить цель «\($0.name)»?" }, message: { _ in "Это нельзя отменить." },
                    choices: { goal in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(goal: goal.id) }] })
@@ -317,6 +319,7 @@ struct GoalForm: View {
 struct DebtsView: View {
     @Environment(Store.self) private var store
     @State private var adding = false
+    @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
@@ -324,7 +327,7 @@ struct DebtsView: View {
             if book.debts.isEmpty {
                 Section {
                     EmptyHint(title: "Долгов нет", message: "Отмечайте, кому дали в долг и у кого взяли. Возвраты уменьшают остаток.",
-                              icon: "arrow.left.arrow.right", actionTitle: "Новый долг") { adding = true }
+                              icon: "arrow.left.arrow.right", actionTitle: "Новый долг") { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
                 .cardRows()
             }
@@ -360,9 +363,10 @@ struct DebtsView: View {
         .navigationTitle("Долги")
         .inlineTitle()
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Label("Новый долг", systemImage: "plus") } }
+            ToolbarItem(placement: .primaryAction) { Button { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый долг", systemImage: "plus") } }
         }
         .entryPanel(isPresented: $adding, height: 720) { DebtForm(debt: nil).appAppearance() }
+        .paywall($paywall)
     }
 }
 

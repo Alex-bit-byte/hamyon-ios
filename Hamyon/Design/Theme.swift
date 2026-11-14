@@ -23,15 +23,15 @@ extension Color {
     }
 
     // These follow the chosen theme; reading them inside a view body re-draws it when the theme changes.
-    static var screenTop: Color { AppTheme.shared.appearance == .black ? .black : AppTheme.shared.color.top }
-    static var screenBottom: Color { AppTheme.shared.appearance == .black ? .black : AppTheme.shared.color.bottom }
-    static var cardBackground: Color { AppTheme.shared.appearance == .black ? AppTheme.shared.color.blackCard : AppTheme.shared.color.card }
-    static var cardStroke: Color { AppTheme.shared.appearance == .black ? AppTheme.shared.color.blackStroke : AppTheme.shared.color.stroke }
+    static var screenTop: Color { AppTheme.shared.shownAppearance == .black ? .black : AppTheme.shared.shownColor.top }
+    static var screenBottom: Color { AppTheme.shared.shownAppearance == .black ? .black : AppTheme.shared.shownColor.bottom }
+    static var cardBackground: Color { AppTheme.shared.shownAppearance == .black ? AppTheme.shared.shownColor.blackCard : AppTheme.shared.shownColor.card }
+    static var cardStroke: Color { AppTheme.shared.shownAppearance == .black ? AppTheme.shared.shownColor.blackStroke : AppTheme.shared.shownColor.stroke }
 }
 
 /// Muted sage, sand, clay and slate tones. Each color has a darker variant for light mode text.
 enum Palette {
-    static var accent: Color { AppTheme.shared.color.accent }
+    static var accent: Color { AppTheme.shared.shownColor.accent }
     static let income = Color(light: 0x4C8561, dark: 0x8FC5A0)
     static let loan = Color(light: 0xA9833F, dark: 0xD6B170)
     static let expense = Color(light: 0xBA6657, dark: 0xE0897A)
@@ -47,7 +47,7 @@ enum Palette {
 struct AppBackground: View {
     var body: some View {
         // On the black theme the glows are fainter, so the background stays black.
-        let glow = AppTheme.shared.appearance == .black ? 0.15 : 1.0
+        let glow = AppTheme.shared.shownAppearance == .black ? 0.15 : 1.0
         ZStack {
             LinearGradient(colors: [.screenTop, .screenBottom], startPoint: .top, endPoint: .bottom)
             RadialGradient(

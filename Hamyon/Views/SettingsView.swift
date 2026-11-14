@@ -18,7 +18,7 @@ struct SettingsView: View {
                 row("Общие", "slider.horizontal.3", AppColors.color(1)) { GeneralSettings() }
                 Button { editingWidgets = true } label: { label("Главная", "rectangle.3.group.fill", AppColors.color(2), detail: "Виджеты") }
                     .buttonStyle(.plain)
-                row("Тема", "paintpalette.fill", AppTheme.shared.color.accent, detail: AppTheme.shared.color.title) { ThemeForm().navigationTitle("Тема").inlineTitle() }
+                row("Тема", "paintpalette.fill", AppTheme.shared.shownColor.accent, detail: AppTheme.shared.shownColor.title) { ThemeForm().navigationTitle("Тема").inlineTitle() }
             }
             .cardRows()
             Section {
@@ -36,6 +36,17 @@ struct SettingsView: View {
                 row("О приложении", "info.circle.fill", AppColors.color(4)) { AboutView() }
             }
             .cardRows()
+            #if DEBUG
+            Section {
+                @Bindable var entitlements = Entitlements.shared
+                Toggle(isOn: $entitlements.isPlus) { label("Hamyon Плюс", "star.fill", AppColors.color(8)) }
+            } header: {
+                Text("Для разработки")
+            } footer: {
+                Text("Переключатель есть только в сборках для проверки. Показывает приложение с подпиской и без неё.")
+            }
+            .cardRows()
+            #endif
         }
         .appListStyle()
         .navigationTitle("Настройки")

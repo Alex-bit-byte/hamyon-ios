@@ -199,6 +199,8 @@ struct RecordFilter: Equatable {
     var labelIDs: Set<UUID> = []
     var types: Set<RecordType> = []
     var text = ""
+    /// A number in the text also finds records of that amount. A subscription feature; plain text search is free.
+    var searchAmounts = true
 
     var isNarrowed: Bool {
         !accountIDs.isEmpty || !categoryIDs.isEmpty || !labelIDs.isEmpty || !types.isEmpty
@@ -211,7 +213,7 @@ extension Book {
         let categories = expandCategories(Array(filter.categoryIDs))
         let needle = filter.text.trimmingCharacters(in: .whitespaces).lowercased()
         // "450" or "1 500,5" also finds records of that exact amount, in any of their currencies.
-        let amountNeedle = Money.parse(needle).flatMap { $0 > 0 ? $0 : nil }
+        let amountNeedle = filter.searchAmounts ? Money.parse(needle).flatMap { $0 > 0 ? $0 : nil } : nil
         return records.filter { record in
             guard filter.range.contains(record.date) else { return false }
             if !filter.accountIDs.isEmpty,

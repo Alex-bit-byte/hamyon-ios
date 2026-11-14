@@ -13,9 +13,8 @@ struct OnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Image(systemName: "wallet.bifold.fill")
-                        .font(.system(size: 44, weight: .semibold))
-                        .foregroundStyle(Palette.accent)
+                    HamyonMark(color: Palette.accent)
+                        .frame(width: 84, height: 84)
                     Text("Hamyon").font(.largeTitle.weight(.bold))
                     Text("Все счета, траты и планы в одном месте. Данные хранятся только на этом устройстве.")
                         .font(.title3)

@@ -126,6 +126,10 @@ final class AppTheme {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "HamyonAppearance") }
     }
 
+    /// What is drawn: the choice, unless it needs the subscription and it is off (the choice is kept for when it is back).
+    var shownColor: ThemeColor { Entitlements.shared.allows(color: color) ? color : Entitlements.freeColor }
+    var shownAppearance: AppearanceMode { Entitlements.shared.allows(appearance: appearance) ? appearance : .dark }
+
     /// Back to what a fresh install has: green, light or dark as the system is.
     func reset() {
         color = .green
@@ -170,6 +174,7 @@ struct SettingsTile: View {
 /// The colour choices and the light/dark mode.
 struct ThemeForm: View {
     private let theme = AppTheme.shared
+    @State private var paywall: PlusFeature?
 
     var body: some View {
         @Bindable var theme = theme
@@ -177,17 +182,21 @@ struct ThemeForm: View {
             Section("Цвет") {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {
                     ForEach(ThemeColor.allCases) { option in
-                        Button { theme.color = option } label: {
+                        Button {
+                            if Entitlements.shared.allows(color: option) { theme.color = option } else { paywall = .theme }
+                        } label: {
                             VStack(spacing: 6) {
                                 Circle()
                                     .fill(option.accent)
                                     .frame(width: 44, height: 44)
                                     .overlay {
-                                        if theme.color == option {
+                                        if !Entitlements.shared.allows(color: option) {
+                                            Image(systemName: "lock.fill").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                                        } else if theme.shownColor == option {
                                             Image(systemName: "checkmark").font(.headline.weight(.bold)).foregroundStyle(.white)
                                         }
                                     }
-                                    .overlay { Circle().strokeBorder(.primary.opacity(theme.color == option ? 0.6 : 0.15), lineWidth: 2) }
+                                    .overlay { Circle().strokeBorder(.primary.opacity(theme.shownColor == option ? 0.6 : 0.15), lineWidth: 2) }
                                 Text(option.title).font(.footnote)
                             }
                             .frame(maxWidth: .infinity)
@@ -195,14 +204,21 @@ struct ThemeForm: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(option.title)
-                        .accessibilityAddTraits(theme.color == option ? .isSelected : [])
+                        .accessibilityAddTraits(theme.shownColor == option ? .isSelected : [])
                     }
                 }
                 .padding(.vertical, 6)
             }
             Section("Режим") {
-                Picker("Режим", selection: $theme.appearance) {
-                    ForEach(AppearanceMode.allCases) { Text($0.title).tag($0) }
+                Picker("Режим", selection: Binding(
+                    get: { theme.appearance },
+                    set: { new in
+                        if Entitlements.shared.allows(appearance: new) { theme.appearance = new } else { paywall = .theme }
+                    }
+                )) {
+                    ForEach(AppearanceMode.allCases) { mode in
+                        if Entitlements.shared.allows(appearance: mode) { Text(mode.title).tag(mode) } else { Text("\(mode.title) 🔒").tag(mode) }
+                    }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -211,6 +227,7 @@ struct ThemeForm: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background { AppBackground() }
+        .paywall($paywall)
     }
 }
 
@@ -218,7 +235,7 @@ extension View {
     /// Applies the chosen light or dark mode. Sheets are separate presentations and do not always
     /// inherit the window's choice, so each one applies it itself.
     func appAppearance() -> some View {
-        preferredColorScheme(AppTheme.shared.appearance.scheme)
+        preferredColorScheme(AppTheme.shared.shownAppearance.scheme)
             .environment(\.locale, Locale(identifier: "ru_RU"))
     }
 }

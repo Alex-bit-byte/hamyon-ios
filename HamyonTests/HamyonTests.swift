@@ -1481,3 +1481,62 @@ struct PhotoTests {
         #expect(!AppLock.stillTrusted(leftAt: left, now: left.addingTimeInterval(-30)))
     }
 }
+
+@Suite struct EntitlementTests {
+    private func book(accounts: Int = 0, budgets: Int = 0, goals: [Goal] = [], debts: [Debt] = []) -> Book {
+        var book = Book()
+        book.accounts = (0..<accounts).map { Account(name: "Счёт \($0)", currency: "TJS") }
+        book.budgets = (0..<budgets).map { Budget(name: "Б\($0)", amount: 100_00) }
+        book.goals = goals
+        book.debts = debts
+        return book
+    }
+
+    @Test func freeLimitsStopCreatingNotExisting() {
+        let free = Entitlements(isPlus: false)
+        #expect(free.canAdd(.accounts, to: book(accounts: 2)))
+        #expect(!free.canAdd(.accounts, to: book(accounts: 3)))
+        // More than the limit already exists: nothing is removed, only adding is blocked.
+        #expect(!free.canAdd(.accounts, to: book(accounts: 7)))
+        #expect(!free.canAdd(.budgets, to: book(budgets: 3)))
+        #expect(free.canAdd(.budgets, to: book(budgets: 2)))
+    }
+
+    @Test func plusHasNoLimits() {
+        let plus = Entitlements(isPlus: true)
+        #expect(plus.canAdd(.accounts, to: book(accounts: 50)))
+        #expect(plus.canAdd(.goals, to: book(goals: [Goal(name: "a", target: 1, saved: 0), Goal(name: "b", target: 1, saved: 0)])))
+    }
+
+    @Test func archivedAndFinishedThingsDoNotCount() {
+        let free = Entitlements(isPlus: false)
+        var withArchived = book(accounts: 3)
+        withArchived.accounts[0].archived = true
+        #expect(free.canAdd(.accounts, to: withArchived))
+        let reached = Goal(name: "Отпуск", target: 100, saved: 0, state: .reached)
+        #expect(free.canAdd(.goals, to: book(goals: [reached])))
+        #expect(!free.canAdd(.goals, to: book(goals: [reached, Goal(name: "Ноутбук", target: 100, saved: 0)])))
+    }
+
+    @Test func photoRoomAndLooksFollowTheSubscription() {
+        #expect(Entitlements(isPlus: false).photoLimitBytes == 20 * 1_048_576)
+        #expect(Entitlements(isPlus: true).photoLimitBytes == PhotoStore.maxTotalBytes)
+        let free = Entitlements(isPlus: false)
+        #expect(free.allows(color: .green))
+        #expect(!free.allows(color: .blue))
+        #expect(free.allows(appearance: .dark))
+        #expect(!free.allows(appearance: .black))
+        #expect(Entitlements(isPlus: true).allows(appearance: .black))
+    }
+
+    @Test func searchByAmountNeedsTheSubscription() {
+        var (book, _, _, _, _) = sample()
+        book.records = [Record(type: .expense, amount: 450_00, accountID: book.accounts[0].id, date: date("2026-11-10"))]
+        var filter = RecordFilter()
+        filter.text = "450"
+        filter.searchAmounts = true
+        #expect(book.records(matching: filter).count == 1)
+        filter.searchAmounts = false
+        #expect(book.records(matching: filter).isEmpty)
+    }
+}

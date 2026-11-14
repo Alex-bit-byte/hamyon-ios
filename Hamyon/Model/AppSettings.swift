@@ -15,8 +15,16 @@ final class AppSettings {
     /// Ask for Face ID, Touch ID or the device passcode when the app opens.
     var requireUnlock: Bool { didSet { UserDefaults.standard.set(requireUnlock, forKey: "HamyonRequireUnlock") } }
 
+    /// The order of the tiles on the Planning tab (raw names of `PlanningSection`); missing ones go last.
+    var planningOrder: [String] { didSet { UserDefaults.standard.set(planningOrder, forKey: "HamyonPlanningOrder") } }
+
+    /// The Planning tab shows its sections as a list instead of tiles.
+    var planningAsList: Bool { didSet { UserDefaults.standard.set(planningAsList, forKey: "HamyonPlanningList") } }
+
     private init() {
         let defaults = UserDefaults.standard
+        planningAsList = defaults.bool(forKey: "HamyonPlanningList")
+        planningOrder = defaults.stringArray(forKey: "HamyonPlanningOrder") ?? []
         showDecimals = defaults.object(forKey: "HamyonShowDecimals") as? Bool ?? true
         statisticsPeriod = PeriodMode(rawValue: defaults.string(forKey: "HamyonStatsPeriod") ?? "") ?? .month
         recordsPeriod = PeriodMode(rawValue: defaults.string(forKey: "HamyonRecordsPeriod") ?? "") ?? .month

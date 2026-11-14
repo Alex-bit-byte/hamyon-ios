@@ -33,6 +33,7 @@ struct AboutView: View {
 struct AccountsManager: View {
     @Environment(Store.self) private var store
     @State private var editing: AccountEditorRequest?
+    @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
@@ -62,10 +63,11 @@ struct AccountsManager: View {
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { editing = AccountEditorRequest(account: nil) } label: { Label("Новый счёт", systemImage: "plus") }
+                Button { Entitlements.shared.attempt(.accounts, in: book, paywall: { paywall = $0 }) { editing = AccountEditorRequest(account: nil) } } label: { Label("Новый счёт", systemImage: "plus") }
             }
         }
         .entryPanel(item: $editing, height: 700) { AccountForm(account: $0.account).appAppearance() }
+        .paywall($paywall)
     }
 
     private func row(_ account: Account, book: Book) -> some View {
@@ -97,6 +99,7 @@ struct CategoriesManager: View {
     @Environment(Store.self) private var store
     @State private var kind = CategoryKind.expense
     @State private var editing: CategoryEditorRequest?
+    @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
@@ -113,8 +116,10 @@ struct CategoriesManager: View {
                 Section {
                     categoryRow(category, isChild: false)
                     ForEach(book.children(of: category.id)) { child in categoryRow(child, isChild: true) }
-                    Button { editing = CategoryEditorRequest(category: nil, parent: category, kind: kind) } label: {
-                        Label("Подкатегория", systemImage: "plus").font(.subheadline)
+                    Button {
+                        if Entitlements.shared.isPlus { editing = CategoryEditorRequest(category: nil, parent: category, kind: kind) } else { paywall = .subcategories }
+                    } label: {
+                        Label("Подкатегория", systemImage: Entitlements.shared.isPlus ? "plus" : "lock.fill").font(.subheadline)
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Palette.accent)
@@ -131,6 +136,7 @@ struct CategoriesManager: View {
             }
         }
         .entryPanel(item: $editing, height: 720) { CategoryForm(request: $0).appAppearance() }
+        .paywall($paywall)
     }
 
     private func categoryRow(_ category: Category, isChild: Bool) -> some View {
@@ -629,6 +635,7 @@ struct DataManager: View {
     @State private var message: String?
     @State private var backup = BackupDocument(data: Data())
     @State private var csv = CSVDocument(text: "")
+    @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
@@ -685,16 +692,20 @@ struct DataManager: View {
             }
             Section {
                 Button {
-                    csv = CSVDocument(text: CSVExport.records(book))
-                    exportingCSV = true
-                } label: { Label("Выгрузить записи в CSV…", systemImage: "tablecells") }
+                    if Entitlements.shared.isPlus {
+                        csv = CSVDocument(text: CSVExport.records(book))
+                        exportingCSV = true
+                    } else {
+                        paywall = .csv
+                    }
+                } label: { Label("Выгрузить записи в CSV…", systemImage: Entitlements.shared.isPlus ? "tablecells" : "lock.fill") }
             } footer: {
                 Text("Таблица для Numbers или Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки.")
             }
             .cardRows()
             if photoBytes > 0 {
                 Section {
-                    AmountLineText(title: "Занимают", value: "\(photoBytes / 1_048_576) МБ из \(PhotoStore.maxTotalBytes / 1_048_576)")
+                    AmountLineText(title: "Занимают", value: "\(photoBytes / 1_048_576) МБ из \(Entitlements.shared.photoLimitBytes / 1_048_576)")
                     Button(role: .destructive) { confirmingPhotoDelete = true } label: { Label("Удалить все фото…", systemImage: "photo.badge.minus") }
                 } header: {
                     Text("Фото")
@@ -713,6 +724,7 @@ struct DataManager: View {
         .appListStyle()
         .navigationTitle("Данные")
         .inlineTitle()
+        .paywall($paywall)
         .fileExporter(isPresented: $exportingBackup, document: backup, contentType: .json,
                       defaultFilename: "Hamyon \(Date.now.formatted(.iso8601.year().month().day()))") { result in
             if case .failure(let error) = result { message = "Не удалось сохранить: \(error.localizedDescription)" }

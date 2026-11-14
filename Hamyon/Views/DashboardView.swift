@@ -6,6 +6,7 @@ struct DashboardView: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @State private var addingAccount = false
+    @State private var paywall: PlusFeature?
     @State private var editingWidgets = false
 
     private var book: Book { store.book }
@@ -45,6 +46,7 @@ struct DashboardView: View {
         .entryPanel(isPresented: $addingAccount, height: 640) {
             AccountForm(account: nil).appAppearance()
         }
+        .paywall($paywall)
         .entryPanel(isPresented: $editingWidgets, height: 600) {
             WidgetSettings().appAppearance()
         }
@@ -67,7 +69,7 @@ struct DashboardView: View {
                 }
                 .buttonStyle(.plain)
             }
-            Button { addingAccount = true } label: {
+            Button { Entitlements.shared.attempt(.accounts, in: book, paywall: { paywall = $0 }) { addingAccount = true } } label: {
                 VStack(spacing: 8) {
                     Image(systemName: "plus").font(.title2.weight(.semibold))
                     Text("Счёт").font(.subheadline.weight(.semibold))

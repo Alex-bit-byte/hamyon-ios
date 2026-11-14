@@ -26,6 +26,7 @@ private func termTitle(_ months: Int) -> String {
 struct LoansView: View {
     @Environment(Store.self) private var store
     @State private var adding = false
+    @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
@@ -37,7 +38,7 @@ struct LoansView: View {
                 Section {
                     EmptyHint(title: "Кредитов нет",
                               message: "Укажите сумму, ставку и срок: Hamyon посчитает платёж, покажет график и напомнит о каждом платеже.",
-                              icon: "percent", actionTitle: "Добавить кредит") { adding = true }
+                              icon: "percent", actionTitle: "Добавить кредит") { Entitlements.shared.attempt(.loans, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
                 .cardRows()
             }
@@ -79,9 +80,10 @@ struct LoansView: View {
         .navigationTitle("Кредиты")
         .inlineTitle()
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Label("Новый кредит", systemImage: "plus") } }
+            ToolbarItem(placement: .primaryAction) { Button { Entitlements.shared.attempt(.loans, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый кредит", systemImage: "plus") } }
         }
         .entryPanel(isPresented: $adding, height: 760) { LoanForm(loan: nil).appAppearance() }
+        .paywall($paywall)
     }
 }
 

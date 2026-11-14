@@ -66,7 +66,7 @@ import SwiftUI
             }
             .environment(store)
             .environment(router)
-            .preferredColorScheme(AppTheme.shared.appearance.scheme)
+            .preferredColorScheme(AppTheme.shared.shownAppearance.scheme)
             .environment(\.locale, Locale(identifier: "ru_RU"))
             .tint(Palette.accent)
         }
@@ -196,7 +196,7 @@ enum LockCover {
         let cover = UIWindow(windowScene: scene)
         cover.windowLevel = .alert + 1
         cover.rootViewController = UIHostingController(rootView: LockScreen(lock: lock).appAppearance().tint(Palette.accent))
-        switch AppTheme.shared.appearance.scheme {
+        switch AppTheme.shared.shownAppearance.scheme {
         case .dark: cover.overrideUserInterfaceStyle = .dark
         case .light: cover.overrideUserInterfaceStyle = .light
         default: cover.overrideUserInterfaceStyle = .unspecified

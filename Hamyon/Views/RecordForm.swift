@@ -23,6 +23,7 @@ struct RecordForm: View {
     @State private var originalPhotos: [String]
     @State private var viewingPhoto: PhotoViewing?
     @State private var takingPhoto = false
+    @State private var paywall: PlusFeature?
 
     init(request: RecordEditorRequest) {
         self.request = request
@@ -163,7 +164,8 @@ struct RecordForm: View {
                 .cardRows()
 
                 Section {
-                    PhotoAttachments(names: photoNames, viewing: $viewingPhoto, takingPhoto: $takingPhoto) { addedPhotos.append($0) }
+                    PhotoAttachments(names: photoNames, viewing: $viewingPhoto, takingPhoto: $takingPhoto,
+                                     onAdded: { addedPhotos.append($0) }, onLimit: { paywall = .photos })
                 } header: {
                     Text("Фото")
                 }
@@ -194,10 +196,16 @@ struct RecordForm: View {
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
             .photoCovers(viewing: $viewingPhoto, camera: $takingPhoto) { data in
-                guard draft.photoNames.count < Record.maxPhotos, !PhotoStore.isFull, let name = PhotoStore.save(data) else { return }
+                guard draft.photoNames.count < Record.maxPhotos else { return }
+                guard !PhotoStore.isFull else {
+                    if !Entitlements.shared.isPlus { paywall = .photos }
+                    return
+                }
+                guard let name = PhotoStore.save(data) else { return }
                 draft.photos = draft.photoNames + [name]
                 addedPhotos.append(name)
             }
+            .paywall($paywall)
             .onAppear(perform: prepare)
             .onChange(of: draft.type) { _, type in
                 // A category of the other kind does not fit any more.

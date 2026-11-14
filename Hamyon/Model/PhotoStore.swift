@@ -32,7 +32,8 @@ enum PhotoStore {
         return files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
     }
 
-    static var isFull: Bool { totalBytes() >= maxTotalBytes }
+    /// The room left is used up: the free limit without the subscription, `maxTotalBytes` with it.
+    static var isFull: Bool { totalBytes() >= Entitlements.shared.photoLimitBytes }
 
     static func url(for name: String) -> URL { directory.appendingPathComponent(name) }
 
