@@ -7,12 +7,18 @@ struct YearOverview: View {
     @Environment(Store.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The year the list starts with.
     @State private var year = AppCalendar.current.component(.year, from: .now)
+    /// How many following years "Показать ещё" has added.
+    @State private var more = 0
 
     private var showsCards: Bool { sizeClass == .compact && verticalSizeClass != .compact }
 
     var body: some View {
-        let months = store.book.overview(year: year, accounts: accountIDs)
+        let book = store.book
+        let months = (0...more).flatMap { book.overview(year: year + $0, accounts: accountIDs, extend: false) }
+        // The button is there while the next year has something to show.
+        let hasMore = book.hasOverviewData(year: year + more + 1, accounts: accountIDs)
         ScrollViewReader { proxy in
         if showsCards {
             VStack(alignment: .leading, spacing: 16) {
@@ -22,6 +28,7 @@ struct YearOverview: View {
                         .id(month.start)
                 }
                 TotalsCard(months: months)
+                if hasMore || more > 0 { moreButtons(hasMore: hasMore) }
                 footnote
             }
             .onAppear { scrollToCurrentMonth(proxy) }
@@ -32,6 +39,7 @@ struct YearOverview: View {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                 Section {
                     table.rows
+                    if hasMore || more > 0 { moreButtons(hasMore: hasMore).padding(.top, 16) }
                     footnote.padding(.top, 16)
                 } header: {
                     // One rounded block: the year and the column titles, with the corners of the table below it.
@@ -63,13 +71,35 @@ struct YearOverview: View {
         DispatchQueue.main.async { proxy.scrollTo(start, anchor: .top) }
     }
 
+    /// "Скрыть" takes the last added year off again, "Показать ещё" adds the next one.
+    private func moreButtons(hasMore: Bool) -> some View {
+        HStack(spacing: 12) {
+            if more > 0 {
+                Button { withAnimation { more -= 1 } } label: {
+                    Label("Скрыть", systemImage: "chevron.up").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .accessibilityHint("Убирает последний добавленный год")
+            }
+            if hasMore {
+                Button { withAnimation { more += 1 } } label: {
+                    Label("Показать ещё", systemImage: "chevron.down").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .accessibilityHint("Добавляет следующий год в конец списка")
+            }
+        }
+    }
+
     private var yearBar: some View {
         HStack {
-            CircleIconButton(icon: "chevron.left", label: "Предыдущий год") { year -= 1 }
+            CircleIconButton(icon: "chevron.left", label: "Предыдущий год") { year -= 1; more = 0 }
             Spacer()
             Text(String(year)).font(.headline).monospacedDigit()
             Spacer()
-            CircleIconButton(icon: "chevron.right", label: "Следующий год") { year += 1 }
+            CircleIconButton(icon: "chevron.right", label: "Следующий год") { year += 1; more = 0 }
         }
     }
 }

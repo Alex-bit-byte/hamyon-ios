@@ -724,6 +724,21 @@ struct LoanTests {
         #expect(months.last.map { AppCalendar.current.component(.year, from: $0.start) } == 2028)
         #expect(withLoan.overview(year: 2025, now: now).count == 12, "past years keep twelve months")
     }
+
+    @Test func overviewShowsYearsOneAtATimeAndKnowsWhenThereIsMore() {
+        let (book, cash, _, _, _) = sample()
+        var withLoan = book
+        withLoan.loans = [loan(cash)] // payments until November 2028
+        let now = date("2026-11-11")
+        #expect(withLoan.overview(year: 2026, now: now, extend: false).count == 12)
+        #expect(withLoan.hasOverviewData(year: 2027, now: now))
+        #expect(withLoan.hasOverviewData(year: 2028, now: now))
+        #expect(!withLoan.hasOverviewData(year: 2029, now: now), "nothing left to show")
+        // Budgets alone are not data.
+        var onlyBudget = book
+        onlyBudget.budgets = [Budget(name: "Еда", amount: 100_00)]
+        #expect(!onlyBudget.hasOverviewData(year: 2027, now: now))
+    }
 }
 
 // MARK: - Reminders: options, targets, inbox

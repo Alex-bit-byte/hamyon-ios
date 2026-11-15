@@ -710,15 +710,21 @@ extension Book {
         }
     }
 
-    /// The months of a year from January to December, carried on past December while a loan is still being paid.
-    func overview(year: Int, accounts ids: Set<UUID>? = nil, now: Date = .now) -> [OverviewMonth] {
+    /// Whether a year has anything to show in the overview: income, debts or loan payments. Budgets alone do not count.
+    func hasOverviewData(year: Int, accounts ids: Set<UUID>? = nil, now: Date = .now) -> Bool {
+        overview(year: year, accounts: ids, now: now, extend: false).contains { $0.income > 0 || $0.debts > 0 || $0.loans > 0 }
+    }
+
+    /// The months of a year from January to December. With `extend`, carried on past December while a loan is
+    /// still being paid; the overview screen instead shows the following years one at a time.
+    func overview(year: Int, accounts ids: Set<UUID>? = nil, now: Date = .now, extend: Bool = true) -> [OverviewMonth] {
         let calendar = AppCalendar.current
         guard let first = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) else { return [] }
         var count = 12
         let currentYear = calendar.component(.year, from: now)
         let loans = allLoans.filter { ids == nil || ids!.contains($0.accountID) }
         let schedules = loans.map { ($0, summary(of: $0).schedule.filter { !$0.isPaid }) }
-        if year >= currentYear, let last = schedules.flatMap(\.1).map(\.date).max() {
+        if extend, year >= currentYear, let last = schedules.flatMap(\.1).map(\.date).max() {
             let months = calendar.dateComponents([.month], from: first, to: last).month ?? 0
             count = max(12, months + 1)
         }
