@@ -137,6 +137,7 @@ extension DefaultData {
     }
 
     static let debtsCategoryName = "Долги и займы"
+    static let goalsCategoryName = "Цели и накопления"
 }
 
 extension Book {
@@ -145,6 +146,15 @@ extension Book {
         let stable = DefaultData.categoryID(DefaultData.debtsCategoryName, kind: kind)
         if categories.contains(where: { $0.id == stable }) { return stable }
         return categories.first { $0.name == DefaultData.debtsCategoryName && $0.parentID == nil && $0.kind == kind }?.id
+    }
+
+    /// The category money moved to or from a goal is written to; made on first use and the same on every device.
+    mutating func goalsCategoryID(_ kind: CategoryKind) -> UUID {
+        let stable = DefaultData.categoryID(DefaultData.goalsCategoryName, kind: kind)
+        if categories.contains(where: { $0.id == stable }) { return stable }
+        if let named = categories.first(where: { $0.name == DefaultData.goalsCategoryName && $0.parentID == nil && $0.kind == kind }) { return named.id }
+        categories.append(Category(id: stable, name: DefaultData.goalsCategoryName, kind: kind, icon: "flag.fill", color: 3))
+        return stable
     }
 
     /// The record a planned payment makes for the occurrence on `date` gets this identifier on every device.

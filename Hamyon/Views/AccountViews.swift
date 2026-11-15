@@ -63,7 +63,7 @@ struct AccountDetailView: View {
             ForEach(days, id: \.day) { day in
                 Section(day.day.dayTitle) {
                     ForEach(day.records) { record in
-                        Button { router.edit(record) } label: { RecordRow(record: record, book: book, accountID: accountID, balanceAfter: balances[record.id]) }
+                        Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book, accountID: accountID, balanceAfter: balances[record.id]) }
                             .buttonStyle(.plain)
                     }
                 }
@@ -125,12 +125,14 @@ struct AccountForm: View {
                 }
                 .cardRows()
                 Section {
-                    AmountInput(title: "Начальный баланс", text: $balanceText,
+                    AmountInput(title: account == nil ? "Начальный баланс" : "Баланс", text: $balanceText,
                                 tint: balanceNegative ? Palette.expense : Palette.income, currency: draft.currency,
                                 keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                     Toggle("Баланс отрицательный (долг по карте)", isOn: $balanceNegative)
                 } header: {
-                    Text("Сколько было на счёте до первой записи")
+                    Text(account == nil ? "Сколько было на счёте до первой записи" : "Сколько на счёте сейчас")
+                } footer: {
+                    if account != nil { Text("Здесь остаток со всеми записями. Если поменять, разница уйдёт в начальный баланс, новая запись не создаётся.") }
                 }
                 .cardRows()
                 Section("Цвет") {
@@ -194,8 +196,10 @@ struct AccountForm: View {
     private func prepare() {
         if let account {
             draft = account
-            balanceText = Money.editable(abs(account.initialBalance))
-            balanceNegative = account.initialBalance < 0
+            // The balance as it is now, with the records; saving turns a change of it into the starting balance.
+            let current = book.balance(of: account.id)
+            balanceText = Money.editable(abs(current))
+            balanceNegative = current < 0
         } else {
             draft = Account(name: "", currency: book.baseCurrency, color: book.accounts.count)
         }
@@ -215,7 +219,13 @@ struct AccountForm: View {
         }
         var account = draft
         account.name = name
-        account.initialBalance = balanceNegative ? -amount : amount
+        let entered = balanceNegative ? -amount : amount
+        if let existing = self.account {
+            // The entered figure is the balance now: the difference to the current one moves the starting balance.
+            account.initialBalance = existing.initialBalance + (entered - book.balance(of: existing.id))
+        } else {
+            account.initialBalance = entered
+        }
         store.save(account)
         close()
     }

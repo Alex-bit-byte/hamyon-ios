@@ -114,6 +114,7 @@ struct GoalsView: View {
             }
         }
         .appListStyle()
+        .pullToAdd { Entitlements.shared.attempt(.goals, in: store.book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } }
         .navigationTitle("Цели")
         .inlineTitle()
         .toolbar {
@@ -160,6 +161,8 @@ struct GoalDeposit: View {
     @State private var amountText = ""
     @State private var keypadShown = true
     @State private var withdrawing = false
+    /// The account the money comes from, or goes back to. Nil only marks the sum, without moving money.
+    @State private var accountID: UUID?
 
     var body: some View {
         FormChrome {
@@ -175,15 +178,22 @@ struct GoalDeposit: View {
                     }
                     AmountInput(title: withdrawOnly ? "Сколько снять" : "Сумма", text: $amountText, tint: withdrawing ? Palette.expense : Palette.savingsButton,
                                 currency: store.book.baseCurrency, keypadShown: $keypadShown)
+                    Picker(withdrawing ? "На счёт" : "Со счёта", selection: $accountID) {
+                        Text("Не двигать деньги").tag(UUID?.none)
+                        ForEach(store.book.sortedAccounts()) { Text($0.name).tag(UUID?.some($0.id)) }
+                    }
                 } footer: {
-                    Text(withdrawOnly
-                         ? "Цель накоплена. Снимите часть, и она вернётся в активные, или снимите всё, чтобы отметить её достигнутой."
-                         : "Приложение не переводит деньги. Отложите их на сберегательный счёт сами, а здесь отметьте сумму.")
+                    Text((withdrawOnly
+                          ? "Цель накоплена. Снимите часть, и она вернётся в активные, или снимите всё, чтобы отметить её достигнутой. "
+                          : "")
+                         + (accountID == nil
+                            ? "Без счёта это только отметка суммы: деньги нигде не списываются."
+                            : (withdrawing ? "Сумма придёт на выбранный счёт записью дохода." : "Сумма спишется с выбранного счёта записью расхода.")))
                 }
                 .cardRows()
                 if withdrawOnly {
                     Section {
-                        Button { store.completeGoal(goal.id); close() } label: {
+                        Button { store.completeGoal(goal.id, accountID: accountID); close() } label: {
                             Label("Снять полностью", systemImage: "checkmark.circle")
                                 .frame(maxWidth: .infinity)
                         }
@@ -202,14 +212,17 @@ struct GoalDeposit: View {
             } confirm: {
                 Button("Готово") {
                         if let amount = Money.parse(amountText), amount > 0 {
-                            store.addToGoal(goal.id, amount: withdrawing ? -amount : amount)
+                            store.addToGoal(goal.id, amount: withdrawing ? -amount : amount, accountID: accountID)
                         }
                         close()
                     }
                     .keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
-            .onAppear { if withdrawOnly { withdrawing = true } }
+            .onAppear {
+                if withdrawOnly { withdrawing = true }
+                accountID = store.book.sortedAccounts().first?.id
+            }
         }
     }
 }
@@ -360,6 +373,7 @@ struct DebtsView: View {
             }
         }
         .appListStyle()
+        .pullToAdd { Entitlements.shared.attempt(.debts, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle("Долги")
         .inlineTitle()
         .toolbar {
@@ -437,7 +451,7 @@ struct DebtDetailView: View {
                 .cardRows()
                 if debt.state == .active {
                     Section {
-                        Button { repaying = true } label: { Label("Отметить возврат", systemImage: "arrow.uturn.backward.circle") }
+                        Button { repaying = true } label: { Label(debt.direction == .lent ? "Получить часть долга" : "Вернуть часть долга", systemImage: "arrow.uturn.backward.circle") }
                         if debt.direction == .lent {
                             Button { confirming = .forgive } label: { Label("Простить долг", systemImage: "heart") }
                         }
@@ -593,25 +607,26 @@ struct RepaymentForm: View {
         FormChrome {
             Form {
                 Section {
-                    AmountInput(title: "Сумма возврата", text: $amountText, tint: Book.repaymentType(debt.direction).tint,
+                    AmountInput(title: debt.direction == .lent ? "Сколько получили" : "Сколько вернули", text: $amountText, tint: Book.repaymentType(debt.direction).tint,
                                 currency: book.currency(of: accountID), keypadShown: $keypadShown)
-                    Picker("Счёт", selection: $accountID) {
+                    Picker(debt.direction == .lent ? "На счёт" : "Со счёта", selection: $accountID) {
                         ForEach(book.sortedAccounts()) { Text($0.name).tag($0.id) }
                     }
                     DatePicker("Дата", selection: $date)
                 } footer: {
-                    Text("Осталось вернуть: \(Money.format(book.remaining(debt), book.currency(of: debt.accountID)))")
+                    Text((debt.direction == .lent ? "Осталось получить: " : "Осталось вернуть: ") + Money.format(book.remaining(debt), book.currency(of: debt.accountID))
+                         + ". Часть можно вносить сколько угодно раз, каждый раз с нужного счёта.")
                 }
                 .cardRows()
                 Section {
-                    Button("Вернули всё") { amountText = Money.editable(book.remaining(debt)) }
+                    Button(debt.direction == .lent ? "Получили всё" : "Вернули всё") { amountText = Money.editable(book.remaining(debt)) }
                 }
                 .cardRows()
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome("Возврат") {
+            .formChrome(debt.direction == .lent ? "Получение долга" : "Возврат долга") {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Сохранить") {

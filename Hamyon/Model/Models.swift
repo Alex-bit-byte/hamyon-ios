@@ -150,6 +150,8 @@ struct Record: Codable, Hashable, Identifiable {
     var originalCurrency: String?
     /// A payment on a loan, or the money it paid out.
     var loanID: UUID?
+    /// Money put into a savings goal from an account, or taken back out of it.
+    var goalID: UUID?
     /// File names of attached photos (see `PhotoStore`). Nil for records without any.
     var photos: [String]?
 

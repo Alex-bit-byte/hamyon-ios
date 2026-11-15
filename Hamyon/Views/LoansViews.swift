@@ -77,6 +77,7 @@ struct LoansView: View {
             }
         }
         .appListStyle()
+        .pullToAdd { Entitlements.shared.attempt(.loans, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle("Кредиты")
         .inlineTitle()
         .toolbar {

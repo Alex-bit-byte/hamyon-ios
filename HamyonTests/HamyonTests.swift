@@ -343,18 +343,17 @@ struct BudgetTests {
         let market = book.categories[1].id
         let shop = Category(name: "Магазин", parentID: food, icon: "basket", color: 0)
         book.categories.append(shop)
+        // Ticking the parent ticks it with all its subcategories.
         var chosen = book.toggling(food, in: [])
-        #expect(chosen == [food])
-        // The subcategories are not ticked, though the parent covers them.
-        #expect(!book.isChosen(shop, in: chosen))
-        #expect(!book.isChosen(book.category(market)!, in: chosen))
-        #expect(book.expandCategories(chosen).contains(shop.id))
-        chosen = book.toggling(market, in: chosen)   // narrows to one subcategory
-        #expect(chosen == [market])
-        chosen = book.toggling(shop.id, in: chosen)  // a second one joins
-        #expect(Set(chosen) == [market, shop.id])
-        chosen = book.toggling(food, in: chosen)     // the parent replaces them
-        #expect(chosen == [food])
+        #expect(Set(chosen) == [food, market, shop.id])
+        #expect(book.isChosen(shop, in: chosen))
+        // Unticking one subcategory leaves the parent unticked and the other one.
+        chosen = book.toggling(market, in: chosen)
+        #expect(Set(chosen) == [shop.id])
+        // Ticking it again completes the set and the parent is ticked once more.
+        chosen = book.toggling(market, in: chosen)
+        #expect(Set(chosen) == [food, market, shop.id])
+        // The parent clears everything.
         chosen = book.toggling(food, in: chosen)
         #expect(chosen.isEmpty)
     }
@@ -850,20 +849,31 @@ struct UndoAndCategoryTests {
         #expect(book.planned[0].handled == 0)
     }
 
-    @Test func choosingAnotherCategoryDropsTheTicksOfTheFirst() {
+    @Test func severalCategoriesCanBeTickedForABudget() {
         var (book, _, _, food, _) = sample()
         let market = book.categories[1].id
         let rest = Category(name: "Отдых", icon: "gamecontroller", color: 0)
         let cinema = Category(name: "Кино", parentID: rest.id, icon: "film", color: 0)
         book.categories += [rest, cinema]
         var chosen = book.toggling(food, in: [])
-        chosen = book.toggling(market, in: chosen)
         chosen = book.toggling(rest.id, in: chosen)
-        #expect(chosen == [rest.id], "Отдых replaces Продукты and its subcategory")
-        chosen = book.toggling(market, in: chosen)
-        #expect(chosen == [market])
+        #expect(Set(chosen) == [food, market, rest.id, cinema.id], "both categories stay ticked")
         chosen = book.toggling(cinema.id, in: chosen)
-        #expect(chosen == [cinema.id])
+        #expect(Set(chosen) == [food, market], "one subcategory of Отдых off, and Отдых itself off with it")
+    }
+
+    @Test func confirmingAPaymentEarlyRecordsItToday() {
+        var (book, cash, _, food, _) = sample()
+        let tomorrow = date("2026-11-14")
+        book.planned = [PlannedPayment(name: "Аренда", amount: 50_00, accountID: cash, categoryID: food, startDate: tomorrow)]
+        let now = date("2026-11-13")
+        book.confirm(book.planned[0].id, now: now)
+        #expect(book.records.count == 1)
+        #expect(book.records[0].date == now, "dated today, not tomorrow")
+        #expect(book.planned[0].handled == 1)
+        // Undo still finds the record by the occurrence, not by the date it was given.
+        book.undoLast(book.planned[0].id)
+        #expect(book.records.isEmpty)
     }
 
     @Test func budgetsCountPerMonthByTheirPeriod() {
@@ -1538,5 +1548,73 @@ struct PhotoTests {
         #expect(book.records(matching: filter).count == 1)
         filter.searchAmounts = false
         #expect(book.records(matching: filter).isEmpty)
+    }
+}
+
+@Suite struct ReviewFixTests {
+    @Test func goalMoneyMovesToAndFromAnAccount() {
+        let (book, cash, card, _, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        let goal = Goal(name: "Ноутбук", target: 500_00)
+        store.save(goal)
+        // 100 TJS in, from the cash account: an expense on it, tied to the goal.
+        store.addToGoal(goal.id, amount: 100_00, accountID: cash)
+        #expect(store.book.balance(of: cash) == 0)
+        let out = store.book.records[0]
+        #expect(out.type == .expense && out.goalID == goal.id && out.amount == 100_00)
+        #expect(store.book.category(out.categoryID)?.name == DefaultData.goalsCategoryName)
+        // 30 TJS back to the dollar card at 10 TJS per dollar: 3 dollars arrive.
+        store.addToGoal(goal.id, amount: -30_00, accountID: card)
+        #expect(store.book.balance(of: card) == 50_00 + 3_00)
+        // Without an account it is only a mark: no record.
+        let before = store.book.records.count
+        store.addToGoal(goal.id, amount: 10_00)
+        #expect(store.book.records.count == before)
+        // Taking everything out returns what is left (80) to the account.
+        store.completeGoal(goal.id, accountID: cash)
+        #expect(store.book.balance(of: cash) == 80_00)
+        #expect(store.book.goals[0].state == .reached)
+    }
+
+    @Test func aGoalDeletedLeavesItsRecordsUnlinked() {
+        let (book, cash, _, _, _) = sample()
+        let store = Store(fileURL: nil, book: book)
+        let goal = Goal(name: "Отпуск", target: 90_00)
+        store.save(goal)
+        store.addToGoal(goal.id, amount: 20_00, accountID: cash)
+        store.delete(goal: goal.id)
+        #expect(store.book.records.count == 1)
+        #expect(store.book.records[0].goalID == nil)
+    }
+
+    @Test func aDebtYouOweShowsInTheMonthItIsDue() {
+        var (book, cash, _, _, _) = sample()
+        book.debts = [Debt(direction: .borrowed, person: "Рустам", accountID: cash, amount: 400_00, date: date("2026-11-01"), dueDate: date("2026-12-10"))]
+        let months = book.overview(year: 2026, now: date("2026-11-13"))
+        #expect(months[11].debts == 400_00, "due in December")
+        #expect(months[10].debts == 0)
+        // Part paid back: only what is left is still due.
+        book.records.append(Record(type: .expense, amount: 100_00, accountID: cash, date: date("2026-11-20"), debtID: book.debts[0].id))
+        let later = book.overview(year: 2026, now: date("2026-11-13"))
+        #expect(later[10].debts == 100_00, "the repayment, in the month it was made")
+        #expect(later[11].debts == 300_00)
+    }
+
+    @Test func aDebtYouOweWithoutADueDateShowsOnlyInTheMonthItWasTaken() {
+        var (book, cash, _, _, _) = sample()
+        book.debts = [Debt(direction: .borrowed, person: "Рустам", accountID: cash, amount: 400_00, date: date("2026-11-05"))]
+        let months = book.overview(year: 2026, now: date("2026-11-13"))
+        #expect(months[10].debts == 400_00)
+        #expect(months[9].debts == 0)
+        #expect(months[11].debts == 0)
+    }
+
+    @Test func budgetIconsSkipSubcategoriesOfATickedParent() {
+        let (book, _, _, food, _) = sample()
+        let market = book.categories[1].id
+        let budget = Budget(name: "Еда", amount: 100_00, categoryIDs: [food, market])
+        #expect(book.budgetCategories(budget).map(\.id) == [food])
+        let narrow = Budget(name: "Рынок", amount: 100_00, categoryIDs: [market])
+        #expect(book.budgetCategories(narrow).map(\.id) == [market])
     }
 }

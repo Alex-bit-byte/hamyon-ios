@@ -269,8 +269,8 @@ final class HamyonUITests: XCTestCase {
         person.typeText("Фаррух")
         save()
         button(containing: "Фаррух").tap()
-        button(containing: "Отметить возврат").tap()
-        app.buttons["Вернули всё"].tap()
+        button(containing: "Получить часть долга").tap()
+        app.buttons["Получили всё"].tap()
         save()
         XCTAssertTrue(button(containing: "Открыть снова").waitForExistence(timeout: 3), "долг закрыт")
     }

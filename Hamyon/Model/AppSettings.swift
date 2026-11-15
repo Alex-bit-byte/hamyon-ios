@@ -21,8 +21,12 @@ final class AppSettings {
     /// The Planning tab shows its sections as a list instead of tiles.
     var planningAsList: Bool { didSet { UserDefaults.standard.set(planningAsList, forKey: "HamyonPlanningList") } }
 
+    /// The expense categories on the Statistics tab as squares instead of a list.
+    var spendingAsGrid: Bool { didSet { UserDefaults.standard.set(spendingAsGrid, forKey: "HamyonSpendingGrid") } }
+
     private init() {
         let defaults = UserDefaults.standard
+        spendingAsGrid = defaults.bool(forKey: "HamyonSpendingGrid")
         planningAsList = defaults.bool(forKey: "HamyonPlanningList")
         planningOrder = defaults.stringArray(forKey: "HamyonPlanningOrder") ?? []
         showDecimals = defaults.object(forKey: "HamyonShowDecimals") as? Bool ?? true

@@ -194,3 +194,30 @@ private struct OverviewTable {
             .frame(maxWidth: .infinity, alignment: leading ? .leading : .trailing))
     }
 }
+
+#if os(iOS)
+import UIKit
+
+/// Turns the whole screen to landscape and back by hand, so the overview can show its table without turning the phone.
+enum ScreenTurn {
+    static var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
+    private static var scene: UIWindowScene? {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+    }
+
+    static func turn() {
+        guard let scene else { return }
+        request(scene.interfaceOrientation.isLandscape ? .portrait : .landscapeRight)
+    }
+
+    static func portrait() {
+        guard let scene, scene.interfaceOrientation.isLandscape else { return }
+        request(.portrait)
+    }
+
+    private static func request(_ mask: UIInterfaceOrientationMask) {
+        scene?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+    }
+}
+#endif

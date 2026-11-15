@@ -38,7 +38,7 @@ struct PlanningView: View {
                         Text("Бюджеты сейчас").headingFont()
                         ForEach(book.budgets) { budget in
                             NavigationLink(value: budget.id) {
-                                BudgetSummary(budget: budget, status: book.status(of: budget), currency: book.baseCurrency)
+                                BudgetSummary(budget: budget, status: book.status(of: budget), currency: book.baseCurrency, categories: book.budgetCategories(budget))
                             }
                             .buttonStyle(.plain)
                         }
@@ -194,11 +194,26 @@ struct BudgetSummary: View {
     let budget: Budget
     let status: BudgetStatus
     let currency: String
+    /// The categories the money is set aside for, shown as icons.
+    var categories: [Category] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Circle().fill(AppColors.color(budget.color)).frame(width: 10, height: 10)
+            HStack(spacing: 8) {
+                if categories.isEmpty {
+                    // No categories chosen: the budget takes every expense.
+                    IconBadge(icon: "square.grid.2x2.fill", tint: AppColors.color(budget.color), size: 28)
+                } else {
+                    HStack(spacing: -6) {
+                        ForEach(categories.prefix(4)) { category in
+                            IconBadge(icon: category.icon, tint: AppColors.color(category.color), size: 28, filled: true)
+                                .overlay { Circle().strokeBorder(Color.cardBackground, lineWidth: 2) }
+                        }
+                    }
+                    if categories.count > 4 {
+                        Text("+\(categories.count - 4)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    }
+                }
                 Text(budget.name).font(.rowTitle).lineLimit(1)
                 Spacer()
                 Text(budget.period.title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -242,13 +257,14 @@ struct BudgetsView: View {
             ForEach(book.budgets) { budget in
                 Section {
                     NavigationLink(value: budget.id) {
-                        BudgetSummary(budget: budget, status: book.status(of: budget), currency: book.baseCurrency)
+                        BudgetSummary(budget: budget, status: book.status(of: budget), currency: book.baseCurrency, categories: book.budgetCategories(budget))
                     }
                 }
                 .cardRows()
             }
         }
         .appListStyle()
+        .pullToAdd { Entitlements.shared.attempt(.budgets, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle("Бюджеты")
         .inlineTitle()
         .toolbar {
@@ -319,7 +335,7 @@ struct BudgetDetailView: View {
                 Section("Записи") {
                     if records.isEmpty { Text("В этом периоде трат по бюджету нет").foregroundStyle(.secondary) }
                     ForEach(records) { record in
-                        Button { router.edit(record) } label: { RecordRow(record: record, book: book) }.buttonStyle(.plain)
+                        Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book) }.buttonStyle(.plain)
                     }
                 }
                 .cardRows()
@@ -398,7 +414,7 @@ struct BudgetForm: View {
                 } header: {
                     Text("Категории")
                 } footer: {
-                    Text("Ничего не выбрано — в бюджет идут все расходы. Отметка на категории берёт её целиком. Под ней откроются подкатегории: отметьте одну или несколько, чтобы бюджет считал только их.")
+                    Text("Ничего не выбрано — в бюджет идут все расходы. Можно отметить несколько категорий. Отметка на категории отмечает и все её подкатегории; снимите лишние, чтобы бюджет считал только остальные.")
                 }
                 .cardRows()
                 Section {
@@ -579,24 +595,42 @@ struct PaymentConfirmView: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @State private var editing: PlannedEditorRequest?
+    /// What was done a moment ago ("Записано"), shown before going back to the notifications.
+    @State private var done: String?
+
+    private func finish(_ text: String) {
+        done = text
+        Task {
+            try? await Task.sleep(for: .milliseconds(900))
+            router.openNotifications()
+        }
+    }
 
     var body: some View {
         let book = store.book
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if let payment = book.planned.first(where: { $0.id == paymentID }), let date = book.nextDate(of: payment) {
+                if let done {
+                    VStack(spacing: 10) {
+                        Image(systemName: "checkmark.circle.fill").font(.system(size: 44)).foregroundStyle(Palette.income)
+                        Text(done).font(.headline)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 30)
+                    .card()
+                } else if let payment = book.planned.first(where: { $0.id == paymentID }), let date = book.nextDate(of: payment) {
                     VStack(alignment: .leading, spacing: 14) {
                         PlannedRow(payment: payment, date: date, book: book)
                         Text(payment.autoConfirm
                              ? "Платёж запишется сам в день оплаты. Можно записать сейчас или пропустить этот раз."
                              : "Запишите платёж, когда он оплачен, или пропустите этот раз.")
                             .font(.footnote).foregroundStyle(.secondary)
-                        Button { store.confirm(planned: payment.id); router.openNotifications() } label: {
+                        Button { store.confirm(planned: payment.id); finish("Записано") } label: {
                             Label("Записать", systemImage: "checkmark").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(Palette.accentStrong)
-                        Button { store.skip(planned: payment.id); router.openNotifications() } label: {
+                        Button { store.skip(planned: payment.id); finish("Пропущено") } label: {
                             Label("Пропустить", systemImage: "forward.end").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
@@ -707,6 +741,7 @@ struct PlannedPaymentsView: View {
             }
         }
         .appListStyle()
+        .pullToAdd { Entitlements.shared.attempt(.payments, in: store.book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } }
         .navigationTitle("Плановые платежи")
         .inlineTitle()
         .toolbar {

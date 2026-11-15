@@ -104,7 +104,7 @@ struct RecordsView: View {
             ForEach(days, id: \.day) { day in
                 Section {
                     ForEach(day.records) { record in
-                        Button { router.edit(record) } label: { RecordRow(record: record, book: book) }
+                        Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book) }
                             .buttonStyle(.plain)
                             .contextMenu { menu(for: record) }
                             .swipeActions(edge: .trailing) {

@@ -204,7 +204,7 @@ struct WidgetCard: View {
         } else {
             VStack(spacing: 10) {
                 ForEach(records) { record in
-                    Button { router.edit(record) } label: { RecordRow(record: record, book: book) }
+                    Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book) }
                         .buttonStyle(.plain)
                 }
             }
@@ -256,7 +256,7 @@ struct WidgetCard: View {
         } else {
             VStack(spacing: 14) {
                 ForEach(book.budgets.prefix(4)) { budget in
-                    BudgetSummary(budget: budget, status: book.status(of: budget), currency: book.baseCurrency)
+                    BudgetSummary(budget: budget, status: book.status(of: budget), currency: book.baseCurrency, categories: book.budgetCategories(budget))
                 }
             }
         }
@@ -458,9 +458,9 @@ struct WidgetSettings: View {
 
 
 #if os(iOS)
-/// Pulling the Home screen down past a threshold and letting go opens a new record, as if "+" was tapped.
-private struct PullToAddRecord: ViewModifier {
-    @Environment(Router.self) private var router
+/// Pulling a screen down past a threshold and letting go runs `action` (a new record, a new budget...), as if "+" was tapped.
+private struct PullToAdd: ViewModifier {
+    let action: () -> Void
     @State private var pull: CGFloat = 0
     @State private var armed = false
     @State private var dragging = false
@@ -479,7 +479,7 @@ private struct PullToAddRecord: ViewModifier {
                 // Let go while armed: open the form.
                 if old == .interacting, new != .interacting, armed {
                     armed = false
-                    router.newRecord(accountID: nil)
+                    action()
                 }
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: armed) { _, now in now }
@@ -501,11 +501,30 @@ private struct PullToAddRecord: ViewModifier {
 }
 #endif
 
+#if os(iOS)
+private struct PullToAddRecord: ViewModifier {
+    @Environment(Router.self) private var router
+
+    func body(content: Content) -> some View {
+        content.modifier(PullToAdd { router.newRecord(accountID: nil) })
+    }
+}
+#endif
+
 extension View {
     /// Pull down on the iPhone to start a new record.
     @ViewBuilder func pullToAddRecord() -> some View {
         #if os(iOS)
         modifier(PullToAddRecord())
+        #else
+        self
+        #endif
+    }
+
+    /// Pull down on the iPhone to add something on this screen (a budget, a goal...).
+    @ViewBuilder func pullToAdd(_ action: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        modifier(PullToAdd(action: action))
         #else
         self
         #endif

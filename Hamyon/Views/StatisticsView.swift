@@ -25,6 +25,7 @@ struct StatisticsView: View {
     @State private var accountIDs: Set<UUID> = []
     @State private var showIncome = false
     @State private var openedCategory: CategoryShare?
+    private let settings = AppSettings.shared
 
     private var book: Book { store.book }
     private var ids: Set<UUID>? { accountIDs.isEmpty ? nil : accountIDs }
@@ -57,8 +58,26 @@ struct StatisticsView: View {
         .navigationTitle("Статистика")
         .inlineTitle()
         .toolbar {
-            ToolbarItem(placement: .automatic) { accountMenu }
+            ToolbarItemGroup(placement: .automatic) {
+                if page == .spending {
+                    Button { settings.spendingAsGrid.toggle() } label: {
+                        Image(systemName: settings.spendingAsGrid ? "list.bullet" : "square.grid.2x2")
+                    }
+                    .accessibilityLabel(settings.spendingAsGrid ? "Показать списком" : "Показать квадратиками")
+                }
+                #if os(iOS)
+                if page == .flow, ScreenTurn.isPhone {
+                    Button { ScreenTurn.turn() } label: { Image(systemName: "rotate.right") }
+                        .accessibilityLabel("Повернуть экран")
+                }
+                #endif
+                accountMenu
+            }
         }
+        #if os(iOS)
+        // Leaving the overview puts the screen upright again if it was turned for it.
+        .onChange(of: page) { old, _ in if old == .flow { ScreenTurn.portrait() } }
+        #endif
         .navigationDestination(item: $openedCategory) { share in
             CategoryRecordsView(categoryID: share.category?.id, range: period.range, accountIDs: ids)
         }
@@ -140,7 +159,32 @@ struct StatisticsView: View {
                 }
             }
             .card()
-            if !shares.isEmpty {
+            if !shares.isEmpty, settings.spendingAsGrid {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 12)], spacing: 12) {
+                    ForEach(shares) { share in
+                        Button { openedCategory = share } label: {
+                            VStack(spacing: 8) {
+                                IconBadge(icon: share.category?.icon ?? "questionmark",
+                                          tint: share.category.map { AppColors.color($0.color) } ?? .gray, size: 44)
+                                Text(share.category?.name ?? "Без категории")
+                                    .font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
+                                    .frame(height: 34, alignment: .top)
+                                Text(Money.format(share.amount, book.baseCurrency))
+                                    .font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                                Text("\(Int((share.share * 100).rounded())) %")
+                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .padding(.horizontal, 6)
+                            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.cardStroke) }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            } else if !shares.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(shares) { share in
                         Button { openedCategory = share } label: {
@@ -378,7 +422,7 @@ struct CategoryRecordsView: View {
             ForEach(book.groupedByDay(records), id: \.day) { day in
                 Section(day.day.dayTitle) {
                     ForEach(day.records) { record in
-                        Button { router.edit(record) } label: { RecordRow(record: record, book: book) }
+                        Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book) }
                             .buttonStyle(.plain)
                     }
                 }

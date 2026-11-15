@@ -41,33 +41,38 @@ extension Book {
         return result
     }
 
-    /// A tap on a category in a multiple choice (budgets). A chosen parent stands for the whole category,
-    /// but its subcategories stay unticked; tapping one of them narrows the choice to that subcategory. Choosing a different category clears the previous one.
+    /// A tap on a category in a multiple choice (budgets). Any number of categories can be ticked. A tap on a
+    /// parent ticks it together with all its subcategories (or clears them all); a tap on a subcategory ticks just
+    /// that one, and the parent is ticked only while every subcategory is.
     func toggling(_ id: UUID, in selection: [UUID]) -> [UUID] {
         guard let category = category(id) else { return selection }
-        var result = selection
-        // Only one category at a time: choosing another one drops the ticks of the previous one.
-        let group = category.parentID ?? id
-        if !result.contains(id) {
-            result.removeAll { other in
-                guard let c = self.category(other) else { return true }
-                return (c.parentID ?? c.id) != group
-            }
-        }
-        if result.contains(id) {
-            result.removeAll { $0 == id }
-        } else if let parentID = category.parentID {
+        var result = selection.filter { self.category($0) != nil }
+        if let parentID = category.parentID {
+            if result.contains(id) { result.removeAll { $0 == id } } else { result.append(id) }
+            let siblings = children(of: parentID).map(\.id)
             result.removeAll { $0 == parentID }
-            result.append(id)
+            if !siblings.isEmpty, siblings.allSatisfy(result.contains) { result.append(parentID) }
         } else {
             let childIDs = children(of: id).map(\.id)
-            result.removeAll(where: childIDs.contains)
-            result.append(id)
+            if result.contains(id) {
+                result.removeAll { $0 == id || childIDs.contains($0) }
+            } else {
+                result.removeAll(where: childIDs.contains)
+                result.append(id)
+                result.append(contentsOf: childIDs)
+            }
         }
         return result
     }
 
-    /// Whether a category itself is ticked. A chosen parent covers its subcategories without ticking them.
+    /// The categories a budget is about, for its icons: a subcategory is left out when its parent is ticked too.
+    func budgetCategories(_ budget: Budget) -> [Category] {
+        let chosen = budget.categoryIDs.compactMap { category($0) }
+        let ids = Set(chosen.map(\.id))
+        return chosen.filter { $0.parentID.map(ids.contains) != true }
+    }
+
+    /// Whether a category itself is ticked.
     func isChosen(_ category: Category, in selection: [UUID]) -> Bool {
         selection.contains(category.id)
     }
@@ -564,11 +569,14 @@ extension Book {
                labelIDs: payment.labelIDs, paymentType: payment.paymentType, plannedPaymentID: payment.id)
     }
 
-    /// Records the next occurrence of a payment and moves it on.
-    mutating func confirm(_ paymentID: UUID) {
+    /// Records the next occurrence of a payment and moves it on. Confirming before the day comes dates the
+    /// record today (it is being paid now), so it shows at once and not under a future date.
+    mutating func confirm(_ paymentID: UUID, now: Date = .now) {
         guard let index = planned.firstIndex(where: { $0.id == paymentID }),
               let date = nextDate(of: planned[index]) else { return }
-        records.append(record(for: planned[index], on: date))
+        var record = record(for: planned[index], on: date)
+        if record.date > now { record.date = now }
+        records.append(record)
         planned[index].handled += 1
     }
 
@@ -613,6 +621,18 @@ extension Book {
 // MARK: - Goals
 
 extension Book {
+    /// The record for money that moved between an account and a goal. `moved` is in the base currency:
+    /// positive went into the goal (an expense), negative came out of it (an income). Does nothing without an account.
+    mutating func recordGoalMoney(_ moved: Minor, goal: Goal, accountID: UUID?, now: Date) {
+        guard moved != 0, let accountID, account(accountID) != nil else { return }
+        let kind: CategoryKind = moved > 0 ? .expense : .income
+        let amount = convert(abs(moved), from: baseCurrency, to: currency(of: accountID))
+        guard amount > 0 else { return }
+        records.append(Record(type: moved > 0 ? .expense : .income, amount: amount, accountID: accountID,
+                              categoryID: goalsCategoryID(kind), date: now,
+                              note: (moved > 0 ? "В цель: " : "Из цели: ") + goal.name, goalID: goal.id))
+    }
+
     static func progress(of goal: Goal) -> Double {
         goal.target > 0 ? min(1, Double(goal.saved) / Double(goal.target)) : 0
     }
@@ -656,7 +676,7 @@ struct OverviewMonth: Identifiable {
     var id: Date { start }
     let start: Date
     let income: Minor
-    /// Money that went out on debts: lent, or paid back.
+    /// Money that went out on debts: lent, or paid back, plus what is still owed and due in the month.
     let debts: Minor
     /// Loan payments made in the month, plus those still due by the schedule.
     let loans: Minor
@@ -715,6 +735,13 @@ extension Book {
                 case (.expense, false, true): loanPaid += amount
                 default: break
                 }
+            }
+            // A debt you owe, not yet paid back, counts in the month it is due, as a loan payment still to come does;
+            // without a due date, in the month it was taken, and only there.
+            for debt in self.debts where debt.state == .active && debt.direction == .borrowed {
+                let when = debt.dueDate ?? debt.date
+                guard range.contains(when), ids == nil || ids!.contains(debt.accountID) else { continue }
+                debts += toBase(remaining(debt), currency(of: debt.accountID))
             }
             for (loan, installments) in schedules {
                 for installment in installments where range.contains(installment.date) {

@@ -154,6 +154,22 @@ final class Router {
     func edit(_ record: Record) {
         editor = RecordEditorRequest(existing: record, type: record.type, accountID: record.accountID, template: nil)
     }
+
+    /// A tap on a record: a record that belongs to a debt, a loan, a goal or a planned payment opens that
+    /// (the record itself can be changed from there); any other record opens its own form.
+    func open(_ record: Record, in book: Book) {
+        if let id = record.debtID, book.debts.contains(where: { $0.id == id }) {
+            open(.debt(id))
+        } else if let id = record.loanID, book.loan(id) != nil {
+            open(.loan(id))
+        } else if let id = record.goalID, book.goals.contains(where: { $0.id == id }) {
+            open(section: .goals)
+        } else if let id = record.plannedPaymentID, book.planned.contains(where: { $0.id == id }) {
+            open(section: .planned)
+        } else {
+            edit(record)
+        }
+    }
 }
 
 struct NotificationsRoute: Hashable {}

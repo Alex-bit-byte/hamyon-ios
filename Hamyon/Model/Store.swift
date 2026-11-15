@@ -446,23 +446,30 @@ extension Store {
         }
     }
 
-    func addToGoal(_ id: UUID, amount: Minor) {
+    /// Puts money into a goal (positive) or takes it out (negative). With an account, the money really moves:
+    /// an expense on it for what goes in, an income for what comes back.
+    func addToGoal(_ id: UUID, amount: Minor, accountID: UUID? = nil, now: Date = .now) {
         update { book in
             guard let index = book.goals.firstIndex(where: { $0.id == id }) else { return }
-            book.goals[index].saved = max(0, book.goals[index].saved + amount)
+            let before = book.goals[index].saved
+            book.goals[index].saved = max(0, before + amount)
+            let moved = book.goals[index].saved - before
             book.goals[index].recordDeposit()
             // Money put into a finished goal starts it again.
             if book.goals[index].state == .reached, book.goals[index].saved > 0 { book.goals[index].state = .active }
+            book.recordGoalMoney(moved, goal: book.goals[index], accountID: accountID, now: now)
         }
     }
 
-    /// Takes everything out of a goal and marks it reached.
-    func completeGoal(_ id: UUID) {
+    /// Takes everything out of a goal and marks it reached; with an account, the money goes back to it.
+    func completeGoal(_ id: UUID, accountID: UUID? = nil, now: Date = .now) {
         update { book in
             guard let index = book.goals.firstIndex(where: { $0.id == id }) else { return }
+            let before = book.goals[index].saved
             book.goals[index].saved = 0
             book.goals[index].recordDeposit()
             book.goals[index].state = .reached
+            book.recordGoalMoney(-before, goal: book.goals[index], accountID: accountID, now: now)
         }
     }
 
@@ -478,7 +485,11 @@ extension Store {
     }
 
     func delete(goal id: UUID) {
-        update { $0.goals.removeAll { $0.id == id } }
+        update { book in
+            book.goals.removeAll { $0.id == id }
+            // The money that moved stays as ordinary records.
+            for index in book.records.indices where book.records[index].goalID == id { book.records[index].goalID = nil }
+        }
     }
 
     /// Saves a debt and keeps its opening record (the money that left or arrived) in step with it.
