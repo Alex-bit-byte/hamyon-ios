@@ -99,7 +99,6 @@ struct CategoriesManager: View {
     @Environment(Store.self) private var store
     @State private var kind = CategoryKind.expense
     @State private var editing: CategoryEditorRequest?
-    @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
@@ -116,10 +115,8 @@ struct CategoriesManager: View {
                 Section {
                     categoryRow(category, isChild: false)
                     ForEach(book.children(of: category.id)) { child in categoryRow(child, isChild: true) }
-                    Button {
-                        if Entitlements.shared.isPlus { editing = CategoryEditorRequest(category: nil, parent: category, kind: kind) } else { paywall = .subcategories }
-                    } label: {
-                        Label("Подкатегория", systemImage: Entitlements.shared.isPlus ? "plus" : "lock.fill").font(.subheadline)
+                    Button { editing = CategoryEditorRequest(category: nil, parent: category, kind: kind) } label: {
+                        Label("Подкатегория", systemImage: "plus").font(.subheadline)
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Palette.accent)
@@ -136,7 +133,6 @@ struct CategoriesManager: View {
             }
         }
         .entryPanel(item: $editing, height: 720) { CategoryForm(request: $0).appAppearance() }
-        .paywall($paywall)
     }
 
     private func categoryRow(_ category: Category, isChild: Bool) -> some View {

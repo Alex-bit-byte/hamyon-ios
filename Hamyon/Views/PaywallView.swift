@@ -8,7 +8,7 @@ struct PaywallView: View {
 
     private let benefits: [(String, String)] = [
         ("wallet.bifold.fill", "Любое число счетов"),
-        ("square.grid.2x2.fill", "Подкатегории"),
+        ("square.grid.2x2.fill", "Выбор подкатегорий в записях"),
         ("paintpalette.fill", "Все цвета и чёрный режим"),
         ("chart.pie.fill", "Графики и обзор года"),
         ("calendar.badge.clock", "Больше бюджетов, платежей, целей, долгов и кредитов"),

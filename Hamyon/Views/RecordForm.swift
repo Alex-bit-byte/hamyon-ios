@@ -379,6 +379,7 @@ struct CategoryPicker: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var opened: Category?
+    @State private var paywall: PlusFeature?
 
     private let columns = [GridItem(.adaptive(minimum: 92), spacing: 12)]
 
@@ -393,7 +394,7 @@ struct CategoryPicker: View {
                     .foregroundStyle(Palette.accent)
                     LazyVGrid(columns: columns, spacing: 14) {
                         cell(opened, title: "Вся категория")
-                        ForEach(store.book.children(of: opened.id).filter { !$0.hidden }) { cell($0) }
+                        ForEach(store.book.children(of: opened.id).filter { !$0.hidden }) { cell($0, locked: isLocked($0)) }
                     }
                 }
                 .padding(16)
@@ -409,15 +410,23 @@ struct CategoryPicker: View {
         .background { AppBackground() }
         .navigationTitle(opened?.name ?? "Категория")
         .inlineTitle()
+        .paywall($paywall)
         .onAppear {
             // Open the parent of the current choice, so the chosen subcategory is in view.
             if let current = store.book.category(selection), let parent = store.book.category(current.parentID) { opened = parent }
         }
     }
 
-    private func cell(_ category: Category, title: String? = nil, opensChildren: Bool = false) -> some View {
+    /// Subcategories can be made freely but chosen only with the subscription; one already chosen stays.
+    private func isLocked(_ category: Category) -> Bool {
+        !Entitlements.shared.isPlus && category.parentID != nil && selection != category.id
+    }
+
+    private func cell(_ category: Category, title: String? = nil, opensChildren: Bool = false, locked: Bool = false) -> some View {
         Button {
-            if opensChildren {
+            if locked {
+                paywall = .subcategories
+            } else if opensChildren {
                 withAnimation { opened = category }
             } else {
                 selection = category.id
@@ -426,6 +435,17 @@ struct CategoryPicker: View {
         } label: {
             VStack(spacing: 8) {
                 IconBadge(icon: category.icon, tint: AppColors.color(category.color), size: 54, filled: selection == category.id)
+                    .opacity(locked ? 0.5 : 1)
+                    .overlay(alignment: .bottomTrailing) {
+                        if locked {
+                            Image(systemName: "lock.fill")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.white)
+                                .padding(5)
+                                .background(Palette.accent, in: Circle())
+                                .offset(x: 4, y: 4)
+                        }
+                    }
                 Text(title ?? category.name)
                     .font(.footnote.weight(.medium))
                     .multilineTextAlignment(.center)
@@ -436,7 +456,7 @@ struct CategoryPicker: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title ?? category.name)
+        .accessibilityLabel(locked ? "\(title ?? category.name), по подписке" : (title ?? category.name))
         .accessibilityAddTraits(selection == category.id ? .isSelected : [])
     }
 }
