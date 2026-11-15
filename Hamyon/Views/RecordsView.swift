@@ -268,7 +268,7 @@ struct MonthCalendar: View {
     let book: Book
     @Binding var selected: Date?
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 5), count: 7)
     private let weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
     var body: some View {
@@ -278,10 +278,10 @@ struct MonthCalendar: View {
         let dayCount = range.days
         let totals = dailyTotals()
         VStack(spacing: 6) {
-            LazyVGrid(columns: columns, spacing: 4) {
-                ForEach(weekdays, id: \.self) { Text($0).font(.caption2.weight(.semibold)).foregroundStyle(.secondary) }
+            LazyVGrid(columns: columns, spacing: 5) {
+                ForEach(weekdays, id: \.self) { Text($0).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
                 // Blanks get negative ids, so they never clash with the days in the same grid.
-                ForEach(-firstWeekday..<0, id: \.self) { _ in Color.clear.frame(height: 52) }
+                ForEach(-firstWeekday..<0, id: \.self) { _ in Color.clear.frame(height: 66) }
                 ForEach(0..<dayCount, id: \.self) { offset in
                     let day = calendar.date(byAdding: .day, value: offset, to: range.start) ?? range.start
                     cell(day: day, number: offset + 1, totals: totals[day] ?? (0, 0))
@@ -313,18 +313,18 @@ struct MonthCalendar: View {
         let isSelected = selected == day
         let isToday = AppCalendar.current.isDateInToday(day)
         return Button { selected = isSelected ? nil : day } label: {
-            VStack(spacing: 1) {
+            VStack(spacing: 2) {
                 Text("\(number)")
-                    .font(.footnote.weight(isToday ? .bold : .medium))
+                    .font(.callout.weight(isToday ? .bold : .medium))
                     .foregroundStyle(isToday ? Palette.accent : .primary)
                 Text(totals.income > 0 ? "+" + Money.compact(totals.income) : " ")
-                    .font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.income)
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.income)
                 Text(totals.expense > 0 ? "−" + Money.compact(totals.expense) : " ")
-                    .font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.expense)
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.expense)
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .minimumScaleFactor(0.55)
+            .frame(maxWidth: .infinity, minHeight: 66)
             .background(isSelected ? Palette.accent.opacity(0.2) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay {
                 if isToday { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Palette.accent.opacity(0.6)) }

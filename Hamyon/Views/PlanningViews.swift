@@ -264,6 +264,10 @@ struct BudgetsView: View {
             }
         }
         .appListStyle()
+        #if os(iOS)
+        // The cards of the budgets sit close together.
+        .listSectionSpacing(6)
+        #endif
         .pullToAdd { Entitlements.shared.attempt(.budgets, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle("Бюджеты")
         .inlineTitle()

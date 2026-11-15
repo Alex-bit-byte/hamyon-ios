@@ -464,18 +464,31 @@ private struct PullToAdd: ViewModifier {
     @State private var pull: CGFloat = 0
     @State private var armed = false
     @State private var dragging = false
+    /// Whether this scroll view reports when a finger is on it. Lists do not, so for them letting go is
+    /// seen as the pull falling back from its highest point.
+    @State private var phaseSeen = false
+    @State private var peak: CGFloat = 0
     private let threshold: CGFloat = 85
 
     func body(content: Content) -> some View {
         content
+            // A short list does not bounce by itself, and then there is nothing to pull.
+            .scrollBounceBehavior(.always)
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
             } action: { _, new in
                 pull = new
-                if new >= threshold, dragging { armed = true } else if new < 8 { armed = false }
+                if new >= threshold, dragging || !phaseSeen { armed = true } else if new < 8 { armed = false }
+                if armed { peak = max(peak, new) } else { peak = 0 }
+                if armed, !phaseSeen, new < peak - 14 {
+                    armed = false
+                    peak = 0
+                    action()
+                }
             }
             .onScrollPhaseChange { old, new in
                 dragging = new == .interacting
+                if dragging { phaseSeen = true }
                 // Let go while armed: open the form.
                 if old == .interacting, new != .interacting, armed {
                     armed = false
