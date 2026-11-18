@@ -6,6 +6,8 @@ import SwiftUI
     @State private var lock = AppLock.shared
     @Environment(\.scenePhase) private var scenePhase
     /// UI tests and demos start straight on the main screen.
+    @AppStorage("introSeen") private var introSeen = false
+    @State private var introFinished = false
     @State private var showingSplash = !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
 
     private static func makeStore() -> Store {
@@ -23,6 +25,13 @@ import SwiftUI
         return store
     }
 
+    /// The welcome pages come once, before the first-run screen; tests skip them (`-HamyonIntro` forces them).
+    private var showIntro: Bool {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-HamyonIntro") { return !introFinished }
+        return !introSeen && !args.contains("-HamyonInMemory")
+    }
+
     var body: some Scene {
         WindowGroup {
             ZStack {
@@ -34,6 +43,11 @@ import SwiftUI
                     }
                 } else if store.book.isSetUp {
                     RootView()
+                } else if showIntro {
+                    IntroView {
+                        introSeen = true
+                        withAnimation(.easeInOut(duration: 0.3)) { introFinished = true }
+                    }
                 } else {
                     OnboardingView()
                 }

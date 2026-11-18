@@ -5,7 +5,9 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string>LaunchBackground</string>
+		<string>LaunchScreenColor</string>
+		<key>UIImageName</key>
+		<string>LaunchIcon</string>
 	</dict>
 </dict>
 </plist>

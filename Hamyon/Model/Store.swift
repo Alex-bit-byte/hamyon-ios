@@ -135,6 +135,8 @@ final class Store {
         makeSnapshot(daily: false)
         update(tracked: false) { $0 = Book(); $0.deleted = [.everything(.now)] }
         PhotoStore.delete(photos)
+        // After a wipe the welcome pages are shown again, from the first one.
+        UserDefaults.standard.set(false, forKey: "introSeen")
     }
 
     /// Deletes the records dated in the month of `month`. Accounts and everything else stay.

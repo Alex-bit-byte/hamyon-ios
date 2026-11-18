@@ -6,16 +6,7 @@ struct PaywallView: View {
     let feature: PlusFeature
     @Environment(\.dismiss) private var dismiss
 
-    private let benefits: [(String, String)] = [
-        ("wallet.bifold.fill", "Любое число счетов"),
-        ("square.grid.2x2.fill", "Выбор подкатегорий в записях"),
-        ("paintpalette.fill", "Все цвета и чёрный режим"),
-        ("chart.pie.fill", "Графики и обзор года"),
-        ("calendar.badge.clock", "Больше бюджетов, платежей, целей, долгов и кредитов"),
-        ("magnifyingglass", "Поиск по сумме"),
-        ("photo.on.rectangle", "300 МБ для фото"),
-        ("tablecells", "Выгрузка в CSV"),
-    ]
+    private var benefits: [(String, String)] { PlusBenefits.all }
 
     var body: some View {
         NavigationStack {
@@ -70,7 +61,21 @@ struct PaywallView: View {
     }
 }
 
-private struct BenefitLabelStyle: LabelStyle {
+/// What the subscription opens; shared by the subscription screen and the welcome pages.
+enum PlusBenefits {
+    static let all: [(String, String)] = [
+        ("wallet.bifold.fill", "Любое число счетов"),
+        ("square.grid.2x2.fill", "Выбор подкатегорий в записях"),
+        ("paintpalette.fill", "Все цвета и чёрный режим"),
+        ("chart.pie.fill", "Графики и обзор года"),
+        ("calendar.badge.clock", "Больше бюджетов, платежей, целей, долгов и кредитов"),
+        ("magnifyingglass", "Поиск по сумме"),
+        ("photo.on.rectangle", "300 МБ для фото"),
+        ("tablecells", "Выгрузка в CSV"),
+    ]
+}
+
+struct BenefitLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
             configuration.icon.foregroundStyle(Palette.accent).frame(width: 26)
