@@ -364,15 +364,27 @@ struct BalanceForecast: Equatable {
     let now: Minor
     /// Planned payments still due before the end of the period: incomes minus expenses.
     let planned: Minor
-    /// Everyday money in and out, from the last 90 days without planned records, for the days that are left.
+    /// Everyday spending (not planned payments, debts or loans) for the days that are left, at the pace of
+    /// the last 30 days: zero or negative.
     let usual: Minor
+    /// The same pace per day, a positive amount.
+    let perDay: Minor
     let daysLeft: Int
 
-    var end: Minor { now + planned + usual }
+    /// What is left once the planned payments are paid, before any everyday spending.
+    var free: Minor { now + planned }
+    var end: Minor { free + usual }
+    /// How much can be spent each remaining day to finish the period at zero. Negative when the planned
+    /// payments already exceed the balance.
+    var allowancePerDay: Minor { daysLeft > 0 ? free / Minor(daysLeft) : 0 }
+    /// True when the current pace of spending is more than the balance allows.
+    var overspending: Bool { perDay > 0 && perDay > allowancePerDay }
 }
 
 extension Book {
     /// Where the counted balance is heading by the end of `range`. Nil when the range is already over.
+    /// The number is plain: the balance now, the planned payments that are still ahead, and everyday spending
+    /// at the pace of the last 30 days. Money coming in outside the plans is not counted on.
     func forecast(to range: DateRange, accounts ids: Set<UUID>? = nil, now: Date = .now) -> BalanceForecast? {
         guard range.end > now, range.end != .distantFuture else { return nil }
         let ids = ids ?? statsAccountIDs
@@ -391,15 +403,20 @@ extension Book {
 
         planned -= loanPayments(in: due, accounts: ids)
 
-        let lookBack = DateRange(start: calendar.date(byAdding: .day, value: -90, to: today) ?? today, end: today)
-        let history = statRecords(in: lookBack, accounts: ids).filter { $0.plannedPaymentID == nil && $0.debtID == nil && $0.loanID == nil }
+        let lookBack = DateRange(start: calendar.date(byAdding: .day, value: -30, to: today) ?? today, end: today)
+        let spending = statRecords(in: lookBack, accounts: ids)
+            .filter { $0.type == .expense && $0.plannedPaymentID == nil && $0.debtID == nil && $0.loanID == nil }
         let days = rest.days
         var usual: Minor = 0
-        if let first = history.map(\.date).min() {
-            let span = max(1, DateRange(start: first.startOfDay, end: today).days)
-            usual = Minor((Double(net(history)) / Double(span) * Double(days)).rounded())
+        var perDay: Minor = 0
+        if let first = spending.map(\.date).min() {
+            // A new user has less than 30 days of history: divide by the days that really passed.
+            let span = min(30, max(1, DateRange(start: first.startOfDay, end: today).days))
+            let total = spending.reduce(Minor(0)) { $0 + inBase($1) }
+            perDay = Minor((Double(total) / Double(span)).rounded())
+            usual = -Minor((Double(total) / Double(span) * Double(days)).rounded())
         }
-        return BalanceForecast(now: totalBalance(at: now, accounts: ids), planned: planned, usual: usual, daysLeft: days)
+        return BalanceForecast(now: totalBalance(at: now, accounts: ids), planned: planned, usual: usual, perDay: perDay, daysLeft: days)
     }
 }
 

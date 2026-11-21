@@ -434,7 +434,7 @@ struct EmptyHint: View {
 
 extension Palette {
     /// For filled buttons with white text: the theme colour darkened enough to read on.
-    static let accentStrong = Color(light: 0x3F6B4B, dark: 0x3F6B4B)
+    static var accentStrong: Color { AppTheme.shared.shownColor.strong }
 }
 
 /// The big coloured amount cell of the forms. On the iPhone it is typed on the app's keypad

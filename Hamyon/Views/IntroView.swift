@@ -16,25 +16,31 @@ struct IntroView: View {
         var isOffer = false
     }
 
+    // Shades of teal for the page icons, so the whole intro stays in one colour family.
+    private static let teal1 = Color(light: 0x2F9C9C, dark: 0x4FB8B6)
+    private static let teal2 = Color(light: 0x2B8FA6, dark: 0x4BA9C0)
+    private static let teal3 = Color(light: 0x34A58C, dark: 0x55BFA5)
+    private static let teal4 = Color(light: 0x2A7F8C, dark: 0x45A0AE)
+
     private var pages: [Page] {
         [
-            Page(id: 0, symbol: nil, tint: Palette.accent, title: "Hamyon",
+            Page(id: 0, symbol: nil, tint: Self.teal1, title: "Hamyon",
                  text: "Личные финансы без лишнего: счета, траты и планы в одном месте. Всё хранится у вас на устройстве."),
-            Page(id: 1, symbol: "creditcard.fill", tint: Palette.balance, title: "Счета",
+            Page(id: 1, symbol: "creditcard.fill", tint: Self.teal2, title: "Счета",
                  text: "Заведите наличные, карты и вклады в нужных валютах. Переводы между счетами и пересчёт по курсу уже внутри."),
-            Page(id: 2, symbol: "square.and.pencil", tint: Palette.expense, title: "Записи",
+            Page(id: 2, symbol: "square.and.pencil", tint: Self.teal3, title: "Записи",
                  text: "Вносите доходы и расходы за пару касаний: категория, метки, место и фото чека."),
-            Page(id: 3, symbol: "chart.bar.fill", tint: Palette.income, title: "Бюджеты",
+            Page(id: 3, symbol: "chart.bar.fill", tint: Self.teal4, title: "Бюджеты",
                  text: "Задайте лимит на месяц и сразу видьте, сколько ещё можно потратить и что осталось."),
-            Page(id: 4, symbol: "calendar.badge.clock", tint: Palette.loan, title: "Планы",
+            Page(id: 4, symbol: "calendar.badge.clock", tint: Self.teal1, title: "Планы",
                  text: "Регулярные платежи, кредиты и долги: напомним заранее и покажем, сколько денег останется после них."),
-            Page(id: 5, symbol: "target", tint: Palette.saving, title: "Цели",
+            Page(id: 5, symbol: "target", tint: Self.teal2, title: "Цели",
                  text: "Копите на мечту: откладывайте со счёта и смотрите, как растёт накопление."),
-            Page(id: 6, symbol: "chart.pie.fill", tint: Palette.chart, title: "Статистика",
+            Page(id: 6, symbol: "chart.pie.fill", tint: Self.teal3, title: "Статистика",
                  text: "Графики и обзор года покажут, куда уходят деньги и как меняется баланс."),
-            Page(id: 7, symbol: "lock.shield.fill", tint: Palette.accent, title: "Только у вас",
+            Page(id: 7, symbol: "lock.shield.fill", tint: Self.teal4, title: "Только у вас",
                  text: "Без регистрации и рекламы. Данные остаются на устройстве, а копию можно сохранить файлом в любой момент."),
-            Page(id: 8, symbol: "sparkles", tint: Palette.loan, title: "Hamyon Плюс",
+            Page(id: 8, symbol: "sparkles", tint: Self.teal1, title: "Hamyon Плюс",
                  text: "Откройте все возможности приложения.", isOffer: true)
         ]
     }

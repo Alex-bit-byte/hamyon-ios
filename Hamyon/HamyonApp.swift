@@ -108,6 +108,8 @@ final class Router {
     var planningPath = NavigationPath()
     /// What is open inside the Home tab.
     var homePath = NavigationPath()
+    /// The Statistics page to show when the tab opens, set by a tap on a Home widget.
+    var statisticsPage: StatisticsPage?
     /// The account whose screen is open, so the "+" beside the tab bar adds to it.
     var addAccountID: UUID?
 
@@ -151,6 +153,12 @@ final class Router {
         path.append(NotificationsRoute())
         select(.home)
         homePath = path
+    }
+
+    /// Opens Statistics on the given page.
+    func openStatistics(_ page: StatisticsPage) {
+        statisticsPage = page
+        tab = .statistics
     }
 
     /// Opens one of the sections of the Planning tab.

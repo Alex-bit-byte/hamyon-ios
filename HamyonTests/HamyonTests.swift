@@ -234,10 +234,10 @@ struct CurrencyAndForecastTests {
         #expect(store.book.records[2].originalAmount == nil)
     }
 
-    @Test func forecastAddsPlannedAndUsualMoney() {
+    @Test func forecastIsBalancePlannedPaymentsAndSpendingPace() {
         var (book, cash, _, food, salary) = sample()
         book.accounts.removeLast() // only the cash account, 100 TJS to start
-        // 90 days back: 900 out and 1800 in without plans, so +10 a day.
+        // 90 days back: 10 out and 20 in every day without plans.
         let now = date("2026-11-16")
         for back in stride(from: 1, through: 90, by: 1) {
             let day = AppCalendar.current.date(byAdding: .day, value: -back, to: now)!
@@ -251,9 +251,15 @@ struct CurrencyAndForecastTests {
         #expect(forecast?.now == expectedNow)
         #expect(forecast?.planned == -300_00)
         #expect(forecast?.daysLeft == 15)
-        #expect(forecast?.usual == 150_00)
-        let expectedEnd: Minor = 850_00 // 1000 − 300 rent + 150 usual
+        // The pace is the spending of the last 30 days only (10 a day); money coming in is not counted on.
+        #expect(forecast?.perDay == 10_00)
+        #expect(forecast?.usual == -150_00)
+        #expect(forecast?.free == 700_00)
+        let expectedEnd: Minor = 550_00 // 1000 − 300 rent − 150 spending
         #expect(forecast?.end == expectedEnd)
+        // 700 free over 15 days: 46.66 a day is allowed, and 10 a day is within it.
+        #expect(forecast?.allowancePerDay == 46_66)
+        #expect(forecast?.overspending == false)
         // A past period has no forecast.
         #expect(book.forecast(to: Period(mode: .month, anchor: date("2026-10-10")).range, now: now) == nil)
     }
@@ -1547,8 +1553,9 @@ struct PhotoTests {
         #expect(Entitlements(isPlus: false).photoLimitBytes == 20 * 1_048_576)
         #expect(Entitlements(isPlus: true).photoLimitBytes == PhotoStore.maxTotalBytes)
         let free = Entitlements(isPlus: false)
-        #expect(free.allows(color: .green))
+        #expect(free.allows(color: .teal))
         #expect(!free.allows(color: .blue))
+        #expect(!free.allows(color: .green))
         #expect(free.allows(appearance: .dark))
         #expect(!free.allows(appearance: .black))
         #expect(Entitlements(isPlus: true).allows(appearance: .black))

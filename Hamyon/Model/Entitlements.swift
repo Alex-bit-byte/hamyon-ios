@@ -139,7 +139,7 @@ final class Entitlements {
     /// How much the photos may take now.
     var photoLimitBytes: Int { isPlus ? PhotoStore.maxTotalBytes : Self.freePhotoBytes }
 
-    static let freeColor = ThemeColor.green
+    static let freeColor = ThemeColor.teal
 
     func allows(color: ThemeColor) -> Bool { isPlus || color == Self.freeColor }
     func allows(appearance: AppearanceMode) -> Bool { isPlus || appearance != .black }

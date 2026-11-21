@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The colour schemes the interface can take: the accent and the tint of the background and cards.
 enum ThemeColor: String, CaseIterable, Identifiable {
-    case green, blue, purple, pink, orange, teal, red, yellow
+    case teal, green, blue, purple, pink, orange, red, yellow
 
     var id: String { rawValue }
 
@@ -29,6 +29,20 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .teal: Color(light: 0x3C9999, dark: 0x7CCBC9)
         case .red: Color(light: 0xC0443E, dark: 0xE8908A)
         case .yellow: Color(light: 0x9C7C1C, dark: 0xE8C85A)
+        }
+    }
+
+    /// For filled buttons with white text: the colour darkened enough to read on.
+    var strong: Color {
+        switch self {
+        case .green: Color(light: 0x3F6B4B, dark: 0x3F6B4B)
+        case .blue: Color(light: 0x2F5C99, dark: 0x2F5C99)
+        case .purple: Color(light: 0x5A3F94, dark: 0x5A3F94)
+        case .pink: Color(light: 0xA33D66, dark: 0xA33D66)
+        case .orange: Color(light: 0xA8651F, dark: 0xA8651F)
+        case .teal: Color(light: 0x1F7A7A, dark: 0x1F7A7A)
+        case .red: Color(light: 0x9E3430, dark: 0x9E3430)
+        case .yellow: Color(light: 0x7A6010, dark: 0x7A6010)
         }
     }
 
@@ -130,15 +144,15 @@ final class AppTheme {
     var shownColor: ThemeColor { Entitlements.shared.allows(color: color) ? color : Entitlements.freeColor }
     var shownAppearance: AppearanceMode { Entitlements.shared.allows(appearance: appearance) ? appearance : .dark }
 
-    /// Back to what a fresh install has: green, light or dark as the system is.
+    /// Back to what a fresh install has: teal, light or dark as the system is.
     func reset() {
-        color = .green
+        color = .teal
         appearance = .system
     }
 
     private init() {
         let defaults = UserDefaults.standard
-        color = defaults.string(forKey: "HamyonThemeColor").flatMap(ThemeColor.init(rawValue:)) ?? .green
+        color = defaults.string(forKey: "HamyonThemeColor").flatMap(ThemeColor.init(rawValue:)) ?? .teal
         appearance = defaults.string(forKey: "HamyonAppearance").flatMap(AppearanceMode.init(rawValue:)) ?? .system
     }
 }

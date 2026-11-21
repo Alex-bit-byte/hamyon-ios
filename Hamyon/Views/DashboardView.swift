@@ -144,6 +144,8 @@ struct WidgetCard: View {
                         case .planned: router.open(section: .planned)
                         case .budgets: router.open(section: .budgets)
                         case .goals: router.open(section: .goals)
+                        case .balanceTrend: router.openStatistics(.balance)
+                        case .spending: router.openStatistics(.spending)
                         default: router.tab = target
                         }
                     }
@@ -189,9 +191,14 @@ struct WidgetCard: View {
             }
             Text("С начала месяца").font(.caption).foregroundStyle(.secondary)
             if let forecast = book.forecast(to: month.range) {
-                Text("К концу месяца ≈ \(Money.format(forecast.end, book.baseCurrency))")
+                Text("К концу месяца останется ≈ \(Money.format(forecast.end, book.baseCurrency))")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(forecast.end < 0 ? Palette.expense : Palette.chart)
+                if forecast.daysLeft > 0, forecast.allowancePerDay > 0 {
+                    Text("Можно тратить ≈ \(Money.format(forecast.allowancePerDay, book.baseCurrency)) в день")
+                        .font(.caption)
+                        .foregroundStyle(forecast.overspending ? Palette.loan : .secondary)
+                }
             }
             BalanceChart(points: points).frame(height: 140)
         }
