@@ -81,6 +81,13 @@ struct RecordsView: View {
                 summary(records)
             }
             .cardRows()
+            if showingCalendar {
+                Section {
+                    MonthCalendar(month: period.anchor, records: records, book: book, selected: $selectedDay)
+                }
+                .cardRows()
+            }
+            // Under the calendar, on every device, so the month stays in one place with or without records.
             if days.isEmpty {
                 Section {
                     EmptyHint(
@@ -92,12 +99,6 @@ struct RecordsView: View {
                         actionTitle: book.records.isEmpty ? "Новая запись" : nil,
                         action: book.records.isEmpty ? { router.newRecord() } : nil
                     )
-                }
-                .cardRows()
-            }
-            if showingCalendar {
-                Section {
-                    MonthCalendar(month: period.anchor, records: records, book: book, selected: $selectedDay)
                 }
                 .cardRows()
             }

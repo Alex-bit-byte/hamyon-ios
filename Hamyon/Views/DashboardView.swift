@@ -61,8 +61,13 @@ struct DashboardView: View {
         #endif
     }
 
+    /// Width of the area the tiles live in: on a wide screen (iPad, an open iPhone Duo) the tiles get more room,
+    /// so an account name is not cut short beside plenty of free space.
+    @State private var gridWidth: CGFloat = 0
+    private var tileMinimum: CGFloat { gridWidth > 600 ? max(tileWidth, 190) : tileWidth }
+
     private var accountsGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinimum), spacing: 12)], spacing: 12) {
             ForEach(book.sortedAccounts()) { account in
                 NavigationLink(value: account.id) {
                     AccountTile(account: account, balance: book.balance(of: account.id))
@@ -85,6 +90,7 @@ struct DashboardView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Добавить счёт")
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
     }
 }
 
