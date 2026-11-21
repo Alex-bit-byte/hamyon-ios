@@ -129,6 +129,7 @@ struct StatisticsView: View {
             .card()
             if let forecast = book.forecast(to: period.range, accounts: ids) {
                 ForecastCard(forecast: forecast, currency: book.baseCurrency)
+                SavingsCard(forecast: forecast, currency: book.baseCurrency)
             }
             VStack(spacing: 10) {
                 AmountLine(title: "В начале периода", amount: Money.double(start))
@@ -440,58 +441,71 @@ struct CategoryRecordsView: View {
     }
 }
 
-/// Where the balance is heading by the end of the period, how much can be spent per day, and from what.
+/// Where the balance is heading by the end of the period, if everyday spending goes on as usual.
 struct ForecastCard: View {
     let forecast: BalanceForecast
     let currency: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 HeroAmount(caption: "К концу периода останется", amount: forecast.end, currency: currency)
                 ChangeBadge(current: forecast.end, previous: forecast.now)
             }
-            VStack(spacing: 8) {
-                line("Сейчас на счетах", forecast.now, tint: .primary)
-                line("Плановые платежи впереди", forecast.planned, tint: forecast.planned < 0 ? Palette.expense : Palette.income, signed: true)
-                line(forecast.perDay > 0 ? "Обычные траты, ≈ \(Money.format(forecast.perDay, currency)) в день" : "Обычные траты",
-                     forecast.usual, tint: forecast.usual < 0 ? Palette.expense : .secondary, signed: true)
-            }
-            if forecast.daysLeft > 0 {
-                Divider()
-                allowance
-            }
-            Text("Дней до конца периода: \(forecast.daysLeft). Обычные траты считаются по последним 30 дням, без плановых платежей, долгов и кредитов. Доходы вне плановых платежей не учитываются.")
+            Text("Баланс, плановые платежи, кредиты и долги до конца периода и обычные траты в темпе последних 30 дней (без плановых платежей, долгов, кредитов и вкладов в цели). Дней до конца: \(forecast.daysLeft).")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
         .card()
         .accessibilityElement(children: .combine)
     }
+}
 
-    /// The number that is useful day to day: what can be spent per day, against the current pace.
-    private var allowance: some View {
-        let tint = forecast.allowancePerDay <= 0 ? Palette.expense : (forecast.overspending ? Palette.loan : Palette.income)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Можно тратить в день").foregroundStyle(.secondary)
-                Spacer()
-                Text(forecast.allowancePerDay > 0 ? Money.format(forecast.allowancePerDay, currency) : "—")
-                    .font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(tint)
+/// How much can be put aside for goals: the balance minus everything that is already spoken for, and a share of what is left.
+struct SavingsCard: View {
+    let forecast: BalanceForecast
+    let currency: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Сколько можно отложить на цели", systemImage: "flag.fill").headingFont()
+            VStack(spacing: 8) {
+                line("На счетах", forecast.now, tint: .primary)
+                if forecast.loans != 0 { line("Кредиты", forecast.loans, tint: Palette.expense, signed: true) }
+                if forecast.debts != 0 { line("Долги", forecast.debts, tint: Palette.expense, signed: true) }
+                if forecast.budgets != 0 { line("Бюджеты", forecast.budgets, tint: Palette.expense, signed: true) }
+                if forecast.plannedOutside != 0 {
+                    line("Плановые платежи вне бюджетов", forecast.plannedOutside,
+                         tint: forecast.plannedOutside < 0 ? Palette.expense : Palette.income, signed: true)
+                }
+                if forecast.uncovered != 0 { line("Остальные траты вне бюджетов", forecast.uncovered, tint: Palette.expense, signed: true) }
             }
-            Text(advice).font(.footnote).foregroundStyle(tint)
+            Divider()
+            HStack(alignment: .firstTextBaseline) {
+                Text("Остаток").foregroundStyle(.secondary)
+                Spacer()
+                Text(Money.format(forecast.remainder, currency))
+                    .fontWeight(.semibold).monospacedDigit()
+                    .foregroundStyle(forecast.remainder < 0 ? Palette.expense : .primary)
+            }
+            if forecast.savings > 0 {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Можно отложить").font(.headline)
+                    Spacer()
+                    Text(Money.format(forecast.savings, currency))
+                        .font(.title2.weight(.bold)).monospacedDigit().foregroundStyle(Palette.income)
+                }
+                Text("Это \(Int((BalanceForecast.savingsShare * 100).rounded())) % остатка: остальное остаётся запасом на непредвиденное.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Text("Откладывать пока нечего: платежи, долги и бюджеты уже больше остатка на счетах.")
+                    .font(.footnote).foregroundStyle(Palette.expense)
+            }
+            Text("В бюджеты входят плановые платежи, которые лежат внутри них, поэтому они не показаны отдельно и не считаются дважды. Доходы вне плановых платежей и деньги, которые должны вам, не учитываются.")
+                .font(.footnote).foregroundStyle(.secondary)
         }
-    }
-
-    private var advice: String {
-        if forecast.allowancePerDay <= 0 {
-            return "Плановые платежи уже больше остатка: на обычные траты денег не хватит."
-        }
-        if forecast.perDay == 0 { return "Свободно после плановых платежей: \(Money.format(forecast.free, currency))." }
-        if forecast.overspending {
-            return "Сейчас вы тратите больше: \(Money.format(forecast.perDay, currency)) в день. В таком темпе денег не хватит до конца периода."
-        }
-        return "Сейчас вы тратите \(Money.format(forecast.perDay, currency)) в день: это укладывается в остаток."
+        .card()
+        .accessibilityElement(children: .combine)
     }
 
     private func line(_ title: String, _ amount: Minor, tint: Color, signed: Bool = false) -> some View {

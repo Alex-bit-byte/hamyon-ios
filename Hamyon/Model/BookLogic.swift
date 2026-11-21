@@ -360,31 +360,43 @@ extension Book {
 // MARK: - Forecast
 
 struct BalanceForecast: Equatable {
+    /// The share of what is left that is suggested for goals; the rest stays as a cushion.
+    static let savingsShare = 0.2
+
     /// The counted balance today.
     let now: Minor
-    /// Planned payments still due before the end of the period: incomes minus expenses.
+    /// Loan instalments still due before the end of the period: zero or negative.
+    let loans: Minor
+    /// Planned payments still due before the end of the period, incomes minus expenses, all of them.
     let planned: Minor
-    /// Everyday spending (not planned payments, debts or loans) for the days that are left, at the pace of
-    /// the last 30 days: zero or negative.
+    /// The part of the planned expenses that lies inside a running budget (a positive amount): the budget already covers it.
+    let plannedInBudgets: Minor
+    /// Money still to be paid back on debts the user owes, due before the end of the period: zero or negative.
+    let debts: Minor
+    /// Everyday spending (not planned payments, debts, loans or goal deposits) for the days that are left, at
+    /// the pace of the last 30 days: zero or negative.
     let usual: Minor
-    /// The same pace per day, a positive amount.
-    let perDay: Minor
+    /// What the running budgets still hold for the rest of the period, planned payments inside them included: zero or negative.
+    let budgets: Minor
+    /// Spending that no budget covers, for the days that are left, at the same pace: zero or negative.
+    let uncovered: Minor
     let daysLeft: Int
 
-    /// What is left once the planned payments are paid, before any everyday spending.
-    var free: Minor { now + planned }
-    var end: Minor { free + usual }
-    /// How much can be spent each remaining day to finish the period at zero. Negative when the planned
-    /// payments already exceed the balance.
-    var allowancePerDay: Minor { daysLeft > 0 ? free / Minor(daysLeft) : 0 }
-    /// True when the current pace of spending is more than the balance allows.
-    var overspending: Bool { perDay > 0 && perDay > allowancePerDay }
+    /// Planned payments that no budget covers (signed: expenses are negative).
+    var plannedOutside: Minor { planned + plannedInBudgets }
+    /// Where the balance is heading if everyday spending goes on at its usual pace.
+    var end: Minor { now + loans + planned + debts + usual }
+    /// What is left of the balance once every coming payment, debt, budget and the spending outside budgets is set aside.
+    var remainder: Minor { now + loans + debts + budgets + plannedOutside + uncovered }
+    /// How much of the remainder to put aside for goals.
+    var savings: Minor { remainder > 0 ? Minor((Double(remainder) * Self.savingsShare).rounded(.down)) : 0 }
 }
 
 extension Book {
-    /// Where the counted balance is heading by the end of `range`. Nil when the range is already over.
-    /// The number is plain: the balance now, the planned payments that are still ahead, and everyday spending
-    /// at the pace of the last 30 days. Money coming in outside the plans is not counted on.
+    /// Where the counted balance is heading by the end of `range`, and how much of it can go to goals.
+    /// Every obligation counts once: a planned payment is taken in full, and a budget only for what is left of it
+    /// beyond the planned payments inside it, so "internet 100" in a budget and as a payment is 100, not 200.
+    /// Money coming in outside the plans, and money lent out, is not counted on. Nil when the range is over.
     func forecast(to range: DateRange, accounts ids: Set<UUID>? = nil, now: Date = .now) -> BalanceForecast? {
         guard range.end > now, range.end != .distantFuture else { return nil }
         let ids = ids ?? statsAccountIDs
@@ -394,29 +406,88 @@ extension Book {
         // Everything not yet recorded or skipped up to the end of the period, overdue payments included:
         // that money is still going to move.
         let due = DateRange(start: .distantPast, end: range.end)
+        let running = budgets.filter { self.range(of: $0, at: now).contains(now) }
 
         var planned: Minor = 0
+        var inBudgets: Minor = 0
         for payment in self.planned where payment.type != .transfer && ids.contains(payment.accountID) {
             let value = toBase(payment.amount, currency(of: payment.accountID)) * Minor(occurrences(of: payment, in: due).count)
             planned += payment.type == .income ? value : -value
+            if payment.type == .expense,
+               running.contains(where: { matches($0, .expense, account: payment.accountID, category: payment.categoryID, labels: payment.labelIDs) }) {
+                inBudgets += value
+            }
         }
 
-        planned -= loanPayments(in: due, accounts: ids)
+        let loans = -loanPayments(in: due, accounts: ids)
+
+        // Debts the user owes and has to pay back by the end of the period (overdue ones too).
+        var debts: Minor = 0
+        for debt in self.debts where debt.state == .active && debt.direction == .borrowed && ids.contains(debt.accountID) {
+            guard let dueDate = debt.dueDate, dueDate < range.end else { continue }
+            debts -= toBase(remaining(debt), currency(of: debt.accountID))
+        }
+
+        let days = rest.days
+        let budgetsLeft = budgetReserve(daysLeft: days, now: now)
 
         let lookBack = DateRange(start: calendar.date(byAdding: .day, value: -30, to: today) ?? today, end: today)
-        let spending = statRecords(in: lookBack, accounts: ids)
-            .filter { $0.type == .expense && $0.plannedPaymentID == nil && $0.debtID == nil && $0.loanID == nil }
-        let days = rest.days
+        let spending = statRecords(in: lookBack, accounts: ids).filter {
+            $0.type == .expense && $0.plannedPaymentID == nil && $0.debtID == nil && $0.loanID == nil && $0.goalID == nil
+        }
         var usual: Minor = 0
-        var perDay: Minor = 0
+        var uncovered: Minor = 0
         if let first = spending.map(\.date).min() {
             // A new user has less than 30 days of history: divide by the days that really passed.
-            let span = min(30, max(1, DateRange(start: first.startOfDay, end: today).days))
+            let span = Double(min(30, max(1, DateRange(start: first.startOfDay, end: today).days)))
+            let outside = spending.filter { record in
+                !running.contains { matches($0, record.type, account: record.accountID, category: record.categoryID, labels: record.labelIDs) }
+            }
             let total = spending.reduce(Minor(0)) { $0 + inBase($1) }
-            perDay = Minor((Double(total) / Double(span)).rounded())
-            usual = -Minor((Double(total) / Double(span) * Double(days)).rounded())
+            let outsideTotal = outside.reduce(Minor(0)) { $0 + inBase($1) }
+            usual = -Minor((Double(total) / span * Double(days)).rounded())
+            uncovered = -Minor((Double(outsideTotal) / span * Double(days)).rounded())
         }
-        return BalanceForecast(now: totalBalance(at: now, accounts: ids), planned: planned, usual: usual, perDay: perDay, daysLeft: days)
+        return BalanceForecast(now: totalBalance(at: now, accounts: ids), loans: loans, planned: planned, plannedInBudgets: inBudgets,
+                               debts: debts, usual: usual, budgets: -(budgetsLeft + inBudgets), uncovered: uncovered, daysLeft: days)
+    }
+
+    /// What the budgets that are running now still allow to be spent in the next `daysLeft` days, not counting the
+    /// planned payments inside them (those are taken separately). Never negative.
+    /// A budget that lies wholly inside another one (same period) is skipped: its spending is already limited there.
+    private func budgetReserve(daysLeft: Int, now: Date) -> Minor {
+        let running = budgets.filter { range(of: $0, at: now).contains(now) }
+        var total: Minor = 0
+        for (index, budget) in running.enumerated() {
+            let skipped = running.enumerated().contains { other in
+                other.offset != index && other.element.period == budget.period
+                    && covers(other.element, budget) && (!covers(budget, other.element) || other.offset < index)
+            }
+            if skipped { continue }
+            let status = self.status(of: budget, at: now)
+            let free = max(0, status.limit - status.spent - status.planned)
+            let left = max(1, DateRange(start: now.startOfDay, end: status.range.end).days)
+            switch budget.period {
+            case .month:
+                total += free
+            case .week:
+                // The rest of this week, and the same weekly limit for the weeks after it.
+                total += free + Minor((Double(budget.amount) * Double(max(0, daysLeft - left)) / 7).rounded())
+            case .year, .once:
+                // Spread evenly over what is left of the budget.
+                total += Minor((Double(free) * min(1, Double(daysLeft) / Double(left))).rounded())
+            }
+        }
+        return total
+    }
+
+    /// True when everything `narrow` counts is also counted by `broad`.
+    private func covers(_ broad: Budget, _ narrow: Budget) -> Bool {
+        let accounts = broad.accountIDs.isEmpty || (!narrow.accountIDs.isEmpty && Set(narrow.accountIDs).isSubset(of: Set(broad.accountIDs)))
+        let categories = broad.categoryIDs.isEmpty
+            || (!narrow.categoryIDs.isEmpty && expandCategories(narrow.categoryIDs).isSubset(of: expandCategories(broad.categoryIDs)))
+        let labels = broad.labelIDs.isEmpty || (!narrow.labelIDs.isEmpty && Set(narrow.labelIDs).isSubset(of: Set(broad.labelIDs)))
+        return accounts && categories && labels
     }
 }
 

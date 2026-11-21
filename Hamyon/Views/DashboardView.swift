@@ -194,10 +194,10 @@ struct WidgetCard: View {
                 Text("К концу месяца останется ≈ \(Money.format(forecast.end, book.baseCurrency))")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(forecast.end < 0 ? Palette.expense : Palette.chart)
-                if forecast.daysLeft > 0, forecast.allowancePerDay > 0 {
-                    Text("Можно тратить ≈ \(Money.format(forecast.allowancePerDay, book.baseCurrency)) в день")
+                if forecast.daysLeft > 0, forecast.savings > 0 {
+                    Text("Можно отложить на цели ≈ \(Money.format(forecast.savings, book.baseCurrency))")
                         .font(.caption)
-                        .foregroundStyle(forecast.overspending ? Palette.loan : .secondary)
+                        .foregroundStyle(.secondary)
                 }
             }
             BalanceChart(points: points).frame(height: 140)

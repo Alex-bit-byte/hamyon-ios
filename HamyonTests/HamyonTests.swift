@@ -252,14 +252,15 @@ struct CurrencyAndForecastTests {
         #expect(forecast?.planned == -300_00)
         #expect(forecast?.daysLeft == 15)
         // The pace is the spending of the last 30 days only (10 a day); money coming in is not counted on.
-        #expect(forecast?.perDay == 10_00)
         #expect(forecast?.usual == -150_00)
-        #expect(forecast?.free == 700_00)
         let expectedEnd: Minor = 550_00 // 1000 − 300 rent − 150 spending
         #expect(forecast?.end == expectedEnd)
-        // 700 free over 15 days: 46.66 a day is allowed, and 10 a day is within it.
-        #expect(forecast?.allowancePerDay == 46_66)
-        #expect(forecast?.overspending == false)
+        // No budgets and no debts: all the spending is outside budgets, so 550 is left and 20 % of it goes to goals.
+        #expect(forecast?.budgets == 0)
+        #expect(forecast?.plannedOutside == -300_00)
+        #expect(forecast?.uncovered == -150_00)
+        #expect(forecast?.remainder == 550_00)
+        #expect(forecast?.savings == 110_00)
         // A past period has no forecast.
         #expect(book.forecast(to: Period(mode: .month, anchor: date("2026-10-10")).range, now: now) == nil)
     }
@@ -1638,5 +1639,111 @@ struct PhotoTests {
         #expect(book.budgetCategories(budget).map(\.id) == [food])
         let narrow = Budget(name: "Рынок", amount: 100_00, categoryIDs: [market])
         #expect(book.budgetCategories(narrow).map(\.id) == [market])
+    }
+}
+
+
+@Suite struct SavingsForecastTests {
+    /// A book with one cash account of 1000 TJS and no history, so only the plans count.
+    private func plain() -> (Book, UUID, UUID) {
+        var (book, cash, _, food, _) = sample()
+        book.accounts.removeAll { $0.id != cash }
+        book.records.removeAll()
+        book.accounts[0].initialBalance = 1000_00
+        return (book, cash, food)
+    }
+    private let now = date("2026-11-10")
+    private var month: DateRange { Period(mode: .month, anchor: date("2026-11-10")).range }
+
+    @Test func theExampleFromTheOwner() {
+        var (book, cash, food) = plain()
+        book.accounts[0].initialBalance = 10_000_00
+        // A loan of 1000 a month, a debt of 500 to pay back, a budget of 4000, and a payment of 300 outside the budget.
+        book.loans = [Loan(name: "Кредит", principal: 12_000_00, annualRate: 0, termMonths: 12,
+                           start: date("2026-11-01"), firstPayment: date("2026-11-20"), accountID: cash)]
+        book.debts = [Debt(direction: .borrowed, person: "Али", accountID: cash, amount: 500_00, date: date("2026-11-01"), dueDate: date("2026-11-25"))]
+        book.budgets = [Budget(name: "Еда", amount: 4000_00, categoryIDs: [food])]
+        let phone = Category(name: "Связь", icon: "phone", color: 0)
+        book.categories.append(phone)
+        let other = phone.id
+        book.planned = [PlannedPayment(name: "Связь", amount: 300_00, accountID: cash, categoryID: other, startDate: date("2026-11-22"))]
+        let forecast = book.forecast(to: month, now: now)
+        #expect(forecast?.loans == -1000_00)
+        #expect(forecast?.debts == -500_00)
+        #expect(forecast?.budgets == -4000_00)
+        #expect(forecast?.plannedOutside == -300_00)
+        #expect(forecast?.remainder == 4200_00)
+        #expect(forecast?.savings == 840_00) // 20 % of what is left
+    }
+
+    @Test func aPaymentAlsoInsideABudgetCountsOnce() {
+        var (book, cash, food) = plain()
+        // Internet: a monthly payment of 100 and a budget of 100 on the same category.
+        book.planned = [PlannedPayment(name: "Интернет", amount: 100_00, accountID: cash, categoryID: food, startDate: date("2026-11-20"))]
+        book.budgets = [Budget(name: "Интернет", amount: 100_00, categoryIDs: [food])]
+        let forecast = book.forecast(to: month, now: now)
+        #expect(forecast?.budgets == -100_00) // the budget holds the payment: not shown twice
+        #expect(forecast?.plannedOutside == 0)
+        #expect(forecast?.remainder == 900_00) // 1000 − 100, not 1000 − 200
+    }
+
+    @Test func aBudgetBeyondItsPaymentKeepsTheRest() {
+        var (book, cash, food) = plain()
+        book.planned = [PlannedPayment(name: "Интернет", amount: 100_00, accountID: cash, categoryID: food, startDate: date("2026-11-20"))]
+        book.budgets = [Budget(name: "Еда", amount: 300_00, categoryIDs: [food])]
+        let forecast = book.forecast(to: month, now: now)
+        #expect(forecast?.budgets == -300_00) // 200 free + the 100 payment inside it
+        #expect(forecast?.plannedOutside == 0)
+        #expect(forecast?.remainder == 700_00)
+    }
+
+    @Test func spendingAlreadyDoneInABudgetIsNotReservedAgain() {
+        var (book, cash, food) = plain()
+        book.records.append(Record(type: .expense, amount: 120_00, accountID: cash, categoryID: food, date: date("2026-11-05")))
+        book.budgets = [Budget(name: "Еда", amount: 300_00, categoryIDs: [food])]
+        let forecast = book.forecast(to: month, now: now)
+        // 1000 start − 120 spent = 880; the budget has 180 left.
+        #expect(forecast?.budgets == -180_00)
+        #expect(forecast?.remainder == 700_00)
+    }
+
+    @Test func aBudgetInsideABroaderOneIsSkipped() {
+        var (book, cash, food) = plain()
+        _ = cash
+        book.budgets = [Budget(name: "Всё", amount: 500_00), Budget(name: "Еда", amount: 200_00, categoryIDs: [food])]
+        let forecast = book.forecast(to: month, now: now)
+        #expect(forecast?.budgets == -500_00) // only the broad one is reserved
+        #expect(forecast?.remainder == 500_00)
+    }
+
+    @Test func owingDebtsDueInThePeriodAreSubtractedButLentOnesAreNot() {
+        var (book, cash, _) = plain()
+        book.debts = [
+            Debt(direction: .borrowed, person: "Али", accountID: cash, amount: 150_00, date: date("2026-11-01"), dueDate: date("2026-11-25")),
+            Debt(direction: .borrowed, person: "Боб", accountID: cash, amount: 80_00, date: date("2026-11-01"), dueDate: date("2026-12-25")),
+            Debt(direction: .lent, person: "Вали", accountID: cash, amount: 200_00, date: date("2026-11-01"), dueDate: date("2026-11-20")),
+        ]
+        let forecast = book.forecast(to: month, now: now)
+        #expect(forecast?.debts == -150_00)
+        #expect(forecast?.remainder == 850_00)
+    }
+
+    @Test func nothingIsOfferedWhenTheRemainderIsNegative() {
+        var (book, cash, food) = plain()
+        book.planned = [PlannedPayment(name: "Аренда", amount: 1500_00, accountID: cash, categoryID: food, startDate: date("2026-11-20"))]
+        let forecast = book.forecast(to: month, now: now)
+        #expect(forecast?.remainder == -500_00)
+        #expect(forecast?.savings == 0)
+    }
+
+    @Test func goalDepositsAreNotEverydaySpending() {
+        var (book, cash, food) = plain()
+        _ = food
+        let goal = Goal(name: "Отпуск", target: 5000_00)
+        book.goals = [goal]
+        book.records.append(Record(type: .expense, amount: 300_00, accountID: cash, categoryID: nil, date: date("2026-11-05"), goalID: goal.id))
+        let forecast = book.forecast(to: month, now: now)
+        #expect(forecast?.usual == 0)
+        #expect(forecast?.uncovered == 0)
     }
 }
