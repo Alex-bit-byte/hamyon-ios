@@ -5,7 +5,7 @@ import Observation
 /// never whether the subscription is bought, so the rules live in one place.
 enum PlusFeature: String, Identifiable {
     case accounts, budgets, payments, goals, debts, loans
-    case subcategories, theme, charts, overview, amountSearch, photos, csv
+    case subcategories, theme, charts, overview, amountSearch, photos, csv, smartBudget
 
     var id: String { rawValue }
 
@@ -24,6 +24,7 @@ enum PlusFeature: String, Identifiable {
         case .amountSearch: "Поиск по сумме"
         case .photos: "Больше места для фото"
         case .csv: "Выгрузка в CSV"
+        case .smartBudget: "Бюджет по моим тратам"
         }
     }
 
@@ -42,6 +43,7 @@ enum PlusFeature: String, Identifiable {
         case .amountSearch: "magnifyingglass"
         case .photos: "photo.on.rectangle"
         case .csv: "tablecells"
+        case .smartBudget: "wand.and.stars"
         }
     }
 
@@ -71,6 +73,7 @@ enum PlusFeature: String, Identifiable {
         case .amountSearch: return "Поиск по тексту бесплатный, поиск по сумме — по подписке."
         case .photos: return "Без подписки на фото отведено \(Entitlements.freePhotoBytes / 1_048_576) МБ, с подпиской — \(PhotoStore.maxTotalBytes / 1_048_576) МБ."
         case .csv: return "Выгрузка записей в таблицу CSV доступна по подписке."
+        case .smartBudget: return "Приложение само предложит лимиты по вашим тратам за последние месяцы. Подсказка в форме бюджета бесплатна."
         default: return ""
         }
     }

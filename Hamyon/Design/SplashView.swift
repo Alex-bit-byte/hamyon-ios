@@ -15,8 +15,8 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            // The green background simply dissolves to reveal the main screen.
-            Color("LaunchScreenColor")
+            // The same colour as the app background, light or dark, so nothing flashes between launch and the app.
+            Color("LaunchBackdrop")
                 .opacity(backgroundFaded ? 0 : 1)
             BrandIcon(size: markSize, shadow: false)
                 .scaleEffect(markGone ? 1.35 : 1)

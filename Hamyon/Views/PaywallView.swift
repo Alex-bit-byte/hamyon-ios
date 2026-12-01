@@ -70,6 +70,7 @@ enum PlusBenefits {
         ("chart.pie.fill", "Графики и обзор года"),
         ("calendar.badge.clock", "Больше бюджетов, платежей, целей, долгов и кредитов"),
         ("magnifyingglass", "Поиск по сумме"),
+        ("wand.and.stars", "Бюджет по вашим тратам"),
         ("photo.on.rectangle", "300 МБ для фото"),
         ("tablecells", "Выгрузка в CSV"),
     ]

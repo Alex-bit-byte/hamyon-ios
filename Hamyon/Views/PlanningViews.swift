@@ -242,11 +242,31 @@ struct BudgetSummary: View {
 struct BudgetsView: View {
     @Environment(Store.self) private var store
     @State private var adding = false
+    @State private var advising = false
     @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
         List {
+            Section {
+                Button {
+                    if Entitlements.shared.isPlus { advising = true } else { paywall = .smartBudget }
+                } label: {
+                    HStack(spacing: 12) {
+                        IconBadge(icon: "wand.and.stars", tint: Palette.accent, size: 36)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Бюджет по моим тратам").font(.headline).foregroundStyle(.primary)
+                            Text("Лимиты по расходам за последние месяцы").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: Entitlements.shared.isPlus ? "chevron.right" : "lock.fill")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .cardRows()
             if book.budgets.isEmpty {
                 Section {
                     EmptyHint(title: "Бюджетов нет", message: "Бюджет — это лимит трат по категориям, счетам или меткам на неделю, месяц, год или свои даты.",
@@ -277,6 +297,7 @@ struct BudgetsView: View {
             }
         }
         .entryPanel(isPresented: $adding, height: 760) { BudgetForm(budget: nil).appAppearance() }
+        .entryPanel(isPresented: $advising, height: 760) { SmartBudgetView().appAppearance() }
         .paywall($paywall)
     }
 }
@@ -401,6 +422,18 @@ struct BudgetForm: View {
                         DatePicker("По", selection: Binding(get: { draft.end ?? .now }, set: { draft.end = $0 }), displayedComponents: .date)
                     }
                     Stepper("Предупредить с \(draft.alertPercent) %", value: $draft.alertPercent, in: 10...100, step: 5)
+                    if draft.period == .month,
+                       let typical = book.typicalSpending(categoryIDs: draft.categoryIDs, accountIDs: draft.accountIDs, labelIDs: draft.labelIDs) {
+                        HStack {
+                            Label("Обычно около \(Money.format(typical, book.baseCurrency)) в месяц", systemImage: "lightbulb")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            Spacer(minLength: 4)
+                            Button("Подставить") { amountText = Money.editable(BudgetAdvice.roundedUp(typical)) }
+                                .font(.subheadline.weight(.semibold))
+                                .buttonStyle(.plain)
+                                .foregroundStyle(Palette.accent)
+                        }
+                    }
                 }
                 .cardRows()
                 Section {

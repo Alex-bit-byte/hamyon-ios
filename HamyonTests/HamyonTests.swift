@@ -1747,3 +1747,161 @@ struct PhotoTests {
         #expect(forecast?.uncovered == 0)
     }
 }
+
+
+@Suite struct BudgetAdviceTests {
+    private let now = date("2026-11-20")
+
+    /// A book with one cash account and expenses from August on, so August, September and October are full.
+    private func plain() -> (Book, UUID, UUID, UUID) {
+        var (book, cash, _, food, _) = sample()
+        book.accounts.removeAll { $0.id != cash }
+        book.records.removeAll()
+        let cafe = Category(name: "Кафе", icon: "fork.knife", color: 1)
+        book.categories.append(cafe)
+        return (book, cash, food, cafe.id)
+    }
+
+    private func spend(_ book: inout Book, _ amount: Minor, _ cash: UUID, _ category: UUID, _ day: String) {
+        book.records.append(Record(type: .expense, amount: amount, accountID: cash, categoryID: category, date: date(day)))
+    }
+
+    @Test func theMiddleMonthIsUsedNotTheAverage() {
+        var (book, cash, food, _) = plain()
+        spend(&book, 1000_00, cash, food, "2026-08-01")
+        spend(&book, 1100_00, cash, food, "2026-09-10")
+        spend(&book, 3000_00, cash, food, "2026-10-10")
+        spend(&book, 500_00, cash, food, "2026-11-05") // the current month is not counted
+        let advice = book.budgetAdvice(now: now)
+        #expect(advice.months == 3)
+        #expect(advice.items.first?.typical == 1100_00)
+        #expect(advice.items.first?.amount(.usual, essential: false) == 1100_00)
+    }
+
+    @Test func modesCutOnlyWhatIsNotEssential() {
+        var (book, cash, food, _) = plain()
+        for day in ["2026-08-01", "2026-09-01", "2026-10-01"] { spend(&book, 1000_00, cash, food, day) }
+        let item = book.budgetAdvice(now: now).items[0]
+        #expect(item.amount(.thrifty, essential: false) == 900_00)
+        #expect(item.amount(.strict, essential: false) == 800_00)
+        #expect(item.amount(.strict, essential: true) == 1000_00)
+    }
+
+    @Test func aPlannedPaymentIsNeitherCutNorCountedTwice() {
+        var (book, cash, food, _) = plain()
+        for day in ["2026-08-01", "2026-09-01", "2026-10-01"] { spend(&book, 1000_00, cash, food, day) }
+        // 600 of those 1000 are a planned payment.
+        book.planned = [PlannedPayment(name: "Доставка", amount: 600_00, accountID: cash, categoryID: food, startDate: date("2026-12-01"))]
+        let item = book.budgetAdvice(now: now).items[0]
+        #expect(item.planned == 600_00)
+        #expect(item.amount(.usual, essential: false) == 1000_00) // not 1600
+        #expect(item.amount(.strict, essential: false) == 950_00) // 600 + 80 % of 400 = 920, rounded up
+    }
+
+    @Test func aFullyPlannedCategoryHasNothingToCut() {
+        var (book, cash, food, _) = plain()
+        for day in ["2026-08-01", "2026-09-01", "2026-10-01"] { spend(&book, 600_00, cash, food, day) }
+        book.planned = [PlannedPayment(name: "Доставка", amount: 600_00, accountID: cash, categoryID: food, startDate: date("2026-12-01"))]
+        let item = book.budgetAdvice(now: now).items[0]
+        #expect(!item.canBeCut)
+        #expect(item.amount(.strict, essential: false) == item.amount(.usual, essential: false))
+    }
+
+    @Test func goalsDebtsAndLoansAreLeftOut() {
+        var (book, cash, food, _) = plain()
+        for day in ["2026-08-01", "2026-09-01", "2026-10-01"] {
+            spend(&book, 100_00, cash, food, day)
+            book.records.append(Record(type: .expense, amount: 900_00, accountID: cash, categoryID: food, date: date(day), goalID: UUID()))
+            book.records.append(Record(type: .expense, amount: 900_00, accountID: cash, categoryID: food, date: date(day), debtID: UUID()))
+            book.records.append(Record(type: .expense, amount: 900_00, accountID: cash, categoryID: food, date: date(day), loanID: UUID()))
+        }
+        #expect(book.budgetAdvice(now: now).items.first?.typical == 100_00)
+        #expect(book.typicalSpending(categoryIDs: [food], now: now) == 100_00)
+    }
+
+    @Test func smallAndRareCategoriesShareOneBudget() {
+        var (book, cash, food, cafe) = plain()
+        for day in ["2026-08-01", "2026-09-01", "2026-10-01"] { spend(&book, 5000_00, cash, food, day) }
+        spend(&book, 90_00, cash, cafe, "2026-09-02") // once in three months
+        let advice = book.budgetAdvice(now: now)
+        #expect(advice.items.count == 2)
+        let rest = advice.items.last
+        #expect(rest?.id == BudgetAdvice.restID)
+        #expect(rest?.typical == 30_00)
+        #expect(rest?.categoryIDs.contains(cafe) == true)
+    }
+
+    @Test func withoutAFullMonthThereIsNoAdvice() {
+        var (book, cash, food, _) = plain()
+        spend(&book, 100_00, cash, food, "2026-11-02")
+        #expect(book.budgetAdvice(now: now).months == 0)
+        #expect(book.typicalSpending(categoryIDs: [food], now: now) == nil)
+    }
+
+    @Test func applyingUpdatesAnExistingBudgetAndAddsTheOthers() {
+        var (book, cash, food, cafe) = plain()
+        for day in ["2026-08-01", "2026-09-01", "2026-10-01"] {
+            spend(&book, 1000_00, cash, food, day)
+            spend(&book, 400_00, cash, cafe, day)
+        }
+        book.budgets = [Budget(name: "Еда", amount: 700_00, categoryIDs: [food])]
+        let advice = book.budgetAdvice(now: now)
+        let first = advice.items[0]
+        #expect(first.existingAmount == 700_00)
+        let store = Store(fileURL: nil, book: book)
+        store.applyBudgets(advice.items.map { (existingID: $0.existingID, name: $0.name, categoryIDs: $0.categoryIDs, amount: $0.amount(.usual, essential: false)) })
+        #expect(store.book.budgets.count == 2)
+        #expect(store.book.budgets[0].name == "Еда")
+        #expect(store.book.budgets[0].amount == 1000_00)
+        #expect(store.book.budgets[1].amount == 400_00)
+        // Asking again finds both, so nothing is doubled.
+        #expect(store.book.budgetAdvice(now: now).items.allSatisfy { $0.existingID != nil })
+    }
+
+    @Test func aCategoryInsideAWiderBudgetSaysSo() {
+        var (book, cash, food, cafe) = plain()
+        for day in ["2026-08-01", "2026-09-01", "2026-10-01"] {
+            spend(&book, 1000_00, cash, food, day)
+            spend(&book, 400_00, cash, cafe, day)
+        }
+        book.budgets = [Budget(name: "Еда", amount: 2000_00, categoryIDs: [food, cafe])]
+        let items = book.budgetAdvice(now: now).items
+        #expect(items.allSatisfy { $0.coveredBy == "Еда" && $0.existingID == nil })
+    }
+
+    @Test func oldBudgetsOfTheSameSpendingAreReplacedNotDoubled() {
+        var (book, cash, food, cafe) = plain()
+        for day in ["2026-08-01", "2026-09-01", "2026-10-01"] {
+            spend(&book, 1000_00, cash, food, day)
+            spend(&book, 400_00, cash, cafe, day)
+        }
+        let other = Category(name: "Такси", icon: "car", color: 2)
+        book.categories.append(other)
+        book.budgets = [
+            Budget(name: "Еда", amount: 2000_00, categoryIDs: [food, cafe]),       // covered completely
+            Budget(name: "Еда и такси", amount: 900_00, categoryIDs: [food, other.id]), // only in part
+            Budget(name: "Всё", amount: 5000_00),                                   // all spending: left alone
+            Budget(name: "Неделя", amount: 100_00, period: .week, categoryIDs: [food]), // another period
+        ]
+        let items = book.budgetAdvice(now: now).items
+        let overlapping = book.budgetsOverlapping(items)
+        #expect(overlapping.map(\.budget.name) == ["Еда", "Еда и такси"])
+        #expect(overlapping.map(\.whollyReplaced) == [true, false])
+
+        let store = Store(fileURL: nil, book: book)
+        store.applyBudgets(items.map { (existingID: $0.existingID, name: $0.name, categoryIDs: $0.categoryIDs, amount: $0.amount(.usual, essential: false)) },
+                           removing: Set(overlapping.filter(\.whollyReplaced).map(\.id)))
+        let names = store.book.budgets.map(\.name)
+        #expect(!names.contains("Еда"))
+        #expect(names.contains("Еда и такси") && names.contains("Всё") && names.contains("Неделя"))
+        // Asking again offers nothing new to add for what was just made.
+        #expect(store.book.budgetAdvice(now: now).items.allSatisfy { $0.existingID != nil })
+    }
+
+    @Test func theLimitIsRoundedUpToARoundNumber() {
+        #expect(BudgetAdvice.roundedUp(1_180_00) == 1_200_00)
+        #expect(BudgetAdvice.roundedUp(430_00) == 450_00)
+        #expect(BudgetAdvice.roundedUp(62_00) == 65_00)
+        #expect(BudgetAdvice.roundedUp(0) == 0)
+    }
+}

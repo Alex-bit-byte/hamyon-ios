@@ -392,6 +392,25 @@ extension Store {
         }
     }
 
+    /// Suggested budgets become ordinary monthly ones: an existing budget gets the new limit, others are added.
+    func applyBudgets(_ plans: [(existingID: UUID?, name: String, categoryIDs: [UUID], amount: Minor)],
+                      removing: Set<UUID> = []) {
+        // Removing budgets cannot be undone from the screen, so a safety copy comes first.
+        if !removing.isEmpty { makeSnapshot(daily: false) }
+        update { book in
+            book.budgets.removeAll { removing.contains($0.id) }
+            for plan in plans where plan.amount > 0 {
+                if let id = plan.existingID, let index = book.budgets.firstIndex(where: { $0.id == id }) {
+                    book.budgets[index].amount = plan.amount
+                    if book.budgets[index].name == BudgetAdvice.restName { book.budgets[index].categoryIDs = plan.categoryIDs }
+                } else {
+                    book.budgets.append(Budget(name: plan.name, amount: plan.amount, categoryIDs: plan.categoryIDs,
+                                               color: book.budgets.count))
+                }
+            }
+        }
+    }
+
     func delete(budget id: UUID) {
         update { $0.budgets.removeAll { $0.id == id } }
     }
