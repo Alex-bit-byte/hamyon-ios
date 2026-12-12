@@ -56,7 +56,7 @@ struct SmartBudgetView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(old.budget.name)
                                         Text("\(Money.format(old.budget.amount, book.baseCurrency))\(old.whollyReplaced ? "" : " · есть категории вне списка")")
-                                            .font(.caption).foregroundStyle(.secondary)
+                                            .font(.app(.caption)).foregroundStyle(.secondary)
                                     }
                                 }
                                 .tint(Palette.accent)
@@ -131,7 +131,7 @@ struct SmartBudgetView: View {
                 if switched.contains(item.id) { switched.remove(item.id) } else { switched.insert(item.id) }
             } label: {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
+                    .font(.app(.title3))
                     .foregroundStyle(on ? Palette.accent : Color.secondary)
             }
             .buttonStyle(.plain)
@@ -140,21 +140,24 @@ struct SmartBudgetView: View {
                       tint: category.map { AppColors.color($0.color) } ?? .secondary, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).lineLimit(1)
-                Text(subtitle(item)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(subtitle(item)).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 4)
-            if mode != .usual, item.canBeCut {
+            if mode != .usual {
+                // Every row has its lock. Where there is nothing to cut (all of it is planned) it stays shut and grey.
+                let locked = !item.canBeCut || essential(item)
                 Button {
                     if flipped.contains(item.id) { flipped.remove(item.id) } else { flipped.insert(item.id) }
                     // A tap on the lock asks for the limit to be worked out again.
                     typed[item.id] = nil
                 } label: {
-                    Image(systemName: essential(item) ? "lock.fill" : "lock.open")
-                        .foregroundStyle(essential(item) ? Palette.accent : Color.secondary)
+                    Image(systemName: locked ? "lock.fill" : "lock.open")
+                        .foregroundStyle(locked && item.canBeCut ? Palette.accent : Color.secondary.opacity(item.canBeCut ? 1 : 0.5))
                         .frame(width: 24)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(essential(item) ? "Обязательная, не уменьшать" : "Можно уменьшить")
+                .disabled(!item.canBeCut)
+                .accessibilityLabel(!item.canBeCut ? "Всё по плановым платежам" : essential(item) ? "Обязательная, не уменьшать" : "Можно уменьшить")
             }
             TextField("0", text: Binding(
                 get: { typed[item.id] ?? Money.editable(item.amount(mode, essential: essential(item))) },
@@ -166,7 +169,7 @@ struct SmartBudgetView: View {
                     }
                 }))
                 .multilineTextAlignment(.trailing)
-                .font(.body.weight(.semibold).monospacedDigit())
+                .font(.app(.body).weight(.semibold).monospacedDigit())
                 .textFieldStyle(.plain)
                 .frame(width: 78)
                 .padding(.vertical, 6)
@@ -198,7 +201,7 @@ struct SmartBudgetView: View {
                 line("Доход в среднем за месяц", advice.income, tint: .secondary)
                 line("Остаётся", advice.income - sum, tint: advice.income >= sum ? Palette.income : Palette.expense)
                 if sum > advice.income {
-                    Text("Бюджеты больше обычного дохода.").font(.footnote).foregroundStyle(Palette.expense)
+                    Text("Бюджеты больше обычного дохода.").font(.app(.footnote)).foregroundStyle(Palette.expense)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }

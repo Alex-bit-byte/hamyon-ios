@@ -19,6 +19,9 @@ struct SettingsView: View {
                 Button { editingWidgets = true } label: { label("Главная", "rectangle.3.group.fill", AppColors.color(2), detail: "Виджеты") }
                     .buttonStyle(.plain)
                 row("Тема", "paintpalette.fill", AppTheme.shared.shownColor.accent, detail: AppTheme.shared.shownColor.title) { ThemeForm().navigationTitle("Тема").inlineTitle() }
+                #if os(iOS)
+                row("Быстрый доступ", "hand.tap.fill", AppColors.color(2)) { QuickAccessSettings() }
+                #endif
             }
             .cardRows()
             Section {
@@ -193,11 +196,11 @@ struct NotificationsView: View {
                                         .frame(width: 22)
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(notice.title).fontWeight(.semibold).foregroundStyle(.primary)
-                                        Text(notice.body).font(.subheadline).foregroundStyle(.secondary)
+                                        Text(notice.body).font(.app(.subheadline)).foregroundStyle(.secondary)
                                     }
                                     Spacer(minLength: 8)
                                     Text(notice.date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "ru_RU"))))
-                                        .font(.caption).foregroundStyle(.secondary)
+                                        .font(.app(.caption)).foregroundStyle(.secondary)
                                 }
                                 .padding(.vertical, 2)
                                 .contentShape(Rectangle())
@@ -229,11 +232,16 @@ struct NotificationsView: View {
 /// The bell and the gear at the top of the home screen.
 struct HomeToolbar: ToolbarContent {
     @Environment(Store.self) private var store
+    /// White icons while the coloured panel of the home screen is under them.
+    var onColor = false
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: placement) {
+            Button { Privacy.shared.hidden.toggle() } label: { Image(systemName: Privacy.shared.hidden ? "eye.slash" : "eye").foregroundStyle(ink) }
+                .accessibilityLabel(Privacy.shared.hidden ? "Показать суммы" : "Скрыть суммы")
             NavigationLink { NotificationsView() } label: {
                 Image(systemName: "bell")
+                    .foregroundStyle(ink)
                     .overlay(alignment: .topTrailing) {
                         if hasSoon {
                             Circle().fill(.red).frame(width: 9, height: 9).offset(x: 3, y: -2)
@@ -241,10 +249,12 @@ struct HomeToolbar: ToolbarContent {
                     }
             }
             .accessibilityLabel("Уведомления")
-            NavigationLink { SettingsView() } label: { Image(systemName: "gearshape") }
+            NavigationLink { SettingsView() } label: { Image(systemName: "gearshape").foregroundStyle(ink) }
                 .accessibilityLabel("Настройки")
         }
     }
+
+    private var ink: Color { onColor ? .white : .primary }
 
     private var placement: ToolbarItemPlacement {
         #if os(iOS)

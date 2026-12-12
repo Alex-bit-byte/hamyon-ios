@@ -30,16 +30,16 @@ struct AccountDetailView: View {
                     HStack(spacing: 10) {
                         IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 40)
                         VStack(alignment: .leading) {
-                            Text(account.kind.title).font(.subheadline).foregroundStyle(.secondary)
+                            Text(account.kind.title).font(.app(.subheadline)).foregroundStyle(.secondary)
                             if account.excludedFromStats {
-                                Label("Не входит в статистику", systemImage: "eye.slash").font(.caption).foregroundStyle(.secondary)
+                                Label("Не входит в статистику", systemImage: "eye.slash").font(.app(.caption)).foregroundStyle(.secondary)
                             }
                         }
                     }
                     HeroAmount(caption: "Баланс", amount: book.balance(of: accountID), currency: account.currency)
                     if account.currency != book.baseCurrency {
                         Text("≈ \(Money.format(book.toBase(book.balance(of: accountID), account.currency), book.baseCurrency))")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.app(.subheadline)).foregroundStyle(.secondary)
                     }
                 }
                 .contentShape(Rectangle())

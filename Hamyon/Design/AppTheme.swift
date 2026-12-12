@@ -21,86 +21,48 @@ enum ThemeColor: String, CaseIterable, Identifiable {
 
     var accent: Color {
         switch self {
-        case .green: Color(light: 0x609B71, dark: 0x8DBB9B)
-        case .blue: Color(light: 0x447BC0, dark: 0x8DB1E0)
-        case .purple: Color(light: 0x7454B4, dark: 0xB09CDC)
-        case .pink: Color(light: 0xC75481, dark: 0xE49DBB)
-        case .orange: Color(light: 0xCC8334, dark: 0xE6B073)
-        case .teal: Color(light: 0x3C9999, dark: 0x7CCBC9)
-        case .red: Color(light: 0xC0443E, dark: 0xE8908A)
-        case .yellow: Color(light: 0x9C7C1C, dark: 0xE8C85A)
+        case .green: Color(light: 0x2E9E6B, dark: 0x5DD39E)
+        case .blue: Color(light: 0x3B7DD8, dark: 0x6EA8FF)
+        case .purple: Color(light: 0x7C5CD6, dark: 0xA78BFA)
+        case .pink: Color(light: 0xD4588A, dark: 0xF472B6)
+        case .orange: Color(light: 0xD9701F, dark: 0xFDA45C)
+        case .teal: Color(light: 0x0F9D96, dark: 0x2DD4BF)
+        case .red: Color(light: 0xD64A3A, dark: 0xF87171)
+        case .yellow: Color(light: 0x9C7C1C, dark: 0xFACC15)
         }
     }
 
-    /// For filled buttons with white text: the colour darkened enough to read on.
-    var strong: Color {
+    /// For filled buttons with white text: the colour saturated enough to read on.
+    var strongHex: UInt32 {
         switch self {
-        case .green: Color(light: 0x3F6B4B, dark: 0x3F6B4B)
-        case .blue: Color(light: 0x2F5C99, dark: 0x2F5C99)
-        case .purple: Color(light: 0x5A3F94, dark: 0x5A3F94)
-        case .pink: Color(light: 0xA33D66, dark: 0xA33D66)
-        case .orange: Color(light: 0xA8651F, dark: 0xA8651F)
-        case .teal: Color(light: 0x1F7A7A, dark: 0x1F7A7A)
-        case .red: Color(light: 0x9E3430, dark: 0x9E3430)
-        case .yellow: Color(light: 0x7A6010, dark: 0x7A6010)
+        case .green: 0x278255
+        case .blue: 0x2F6BC4
+        case .purple: 0x6A4BC4
+        case .pink: 0xB83F72
+        case .orange: 0xB85F14
+        case .teal: 0x0C857F
+        case .red: 0xB83B2C
+        case .yellow: 0x7F6410
         }
     }
 
-    var top: Color {
-        switch self {
-        case .green: Color(light: 0xE1F3E5, dark: 0x141916)
-        case .blue: Color(light: 0xE3EBF6, dark: 0x131820)
-        case .purple: Color(light: 0xE8E3F6, dark: 0x161420)
-        case .pink: Color(light: 0xF6E3EA, dark: 0x1E1418)
-        case .orange: Color(light: 0xF5ECE1, dark: 0x1C1713)
-        case .teal: Color(light: 0xDFF4F4, dark: 0x111A1B)
-        case .red: Color(light: 0xF6E3E3, dark: 0x1E1414)
-        case .yellow: Color(light: 0xF4F0DE, dark: 0x1C1A11)
-        }
+    var strong: Color { Color(light: strongHex, dark: strongHex) }
+
+    /// The big coloured panel behind the total: from deep to bright, across.
+    var hero: [Color] {
+        [strong.mix(with: .black, by: 0.35), strong, strong.mix(with: .white, by: 0.12)]
     }
 
-    var bottom: Color {
-        switch self {
-        case .green: Color(light: 0xD0E8D7, dark: 0x1B221E)
-        case .blue: Color(light: 0xD0DEEF, dark: 0x1A212B)
-        case .purple: Color(light: 0xDAD1F0, dark: 0x1D1A29)
-        case .pink: Color(light: 0xF0D1DD, dark: 0x281A20)
-        case .orange: Color(light: 0xEEE0CD, dark: 0x261F19)
-        case .teal: Color(light: 0xC9EDED, dark: 0x172526)
-        case .red: Color(light: 0xEFD2CF, dark: 0x281A19)
-        case .yellow: Color(light: 0xEDE5C8, dark: 0x262216)
-        }
-    }
+    // The screens are one neutral ground whatever the colour; the colour lives in accents and the hero.
+    var top: Color { Color(light: 0xF4F6F3, dark: 0x0C1117) }
+    var bottom: Color { top }
+    var card: Color { Color(light: 0xFFFFFF, dark: 0x171F29) }
 
-    var card: Color {
-        switch self {
-        case .green: Color(light: 0xF6F9F6, dark: 0x232B27)
-        case .blue: Color(light: 0xF6F8FB, dark: 0x222A36)
-        case .purple: Color(light: 0xF8F6FB, dark: 0x2A2536)
-        case .pink: Color(light: 0xFBF6F8, dark: 0x36232B)
-        case .orange: Color(light: 0xFAF8F5, dark: 0x332B22)
-        case .teal: Color(light: 0xF5FAFA, dark: 0x1F2D2E)
-        case .red: Color(light: 0xFBF6F6, dark: 0x362524)
-        case .yellow: Color(light: 0xFAF9F4, dark: 0x332E1F)
-        }
-    }
+    /// The cards and their outline on the black theme.
+    var blackCard: Color { Color(light: 0x14171C, dark: 0x14171C) }
+    var blackStroke: Color { Color(light: 0x232D3A, dark: 0x232D3A) }
 
-    /// The cards and their outline on the black theme: nearly black with a trace of the accent.
-    var blackCard: Color { Color(white: 0.09).mix(with: accent, by: 0.04) }
-    var blackStroke: Color { Color(white: 0.2).mix(with: accent, by: 0.06) }
-
-    var stroke: Color {
-        switch self {
-        case .green: Color(light: 0xCADACF, dark: 0x34413A)
-        case .blue: Color(light: 0xC7D4E7, dark: 0x34404F)
-        case .purple: Color(light: 0xD3C9E7, dark: 0x3F3852)
-        case .pink: Color(light: 0xE7C7D3, dark: 0x4F343E)
-        case .orange: Color(light: 0xE5D6C3, dark: 0x4D4132)
-        case .teal: Color(light: 0xC2E0E0, dark: 0x304546)
-        case .red: Color(light: 0xE7C8C6, dark: 0x4F3736)
-        case .yellow: Color(light: 0xE3DBBE, dark: 0x4D4630)
-        }
-    }
+    var stroke: Color { Color(light: 0xEBEEF2, dark: 0x232D3A) }
 }
 
 enum AppearanceMode: String, CaseIterable, Identifiable {
@@ -167,13 +129,13 @@ struct SettingsTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Image(systemName: icon)
-                .font(.title3.weight(.bold))
+                .font(.app(.title3).weight(.bold))
                 .foregroundStyle(tint)
                 .frame(width: 40, height: 40)
                 .background(tint.opacity(0.16), in: Circle())
-            Text(title).font(.title3.weight(.semibold))
+            Text(title).font(.app(.title3).weight(.semibold))
             Text(subtitle)
-                .font(.footnote)
+                .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
         }
@@ -205,13 +167,13 @@ struct ThemeForm: View {
                                     .frame(width: 44, height: 44)
                                     .overlay {
                                         if !Entitlements.shared.allows(color: option) {
-                                            Image(systemName: "lock.fill").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                                            Image(systemName: "lock.fill").font(.app(.subheadline).weight(.bold)).foregroundStyle(.white)
                                         } else if theme.shownColor == option {
-                                            Image(systemName: "checkmark").font(.headline.weight(.bold)).foregroundStyle(.white)
+                                            Image(systemName: "checkmark").font(.app(.headline).weight(.bold)).foregroundStyle(.white)
                                         }
                                     }
                                     .overlay { Circle().strokeBorder(.primary.opacity(theme.shownColor == option ? 0.6 : 0.15), lineWidth: 2) }
-                                Text(option.title).font(.footnote)
+                                Text(option.title).font(.app(.footnote))
                             }
                             .frame(maxWidth: .infinity)
                             .contentShape(Rectangle())
@@ -263,7 +225,7 @@ struct CircleIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.app(size: 17, weight: .semibold))
                 .foregroundStyle(.primary)
                 .frame(width: 44, height: 44)
                 .glassEffect(.regular.interactive(), in: Circle())

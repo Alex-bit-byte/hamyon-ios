@@ -1,6 +1,8 @@
 import SwiftUI
 
 @main struct HamyonApp: App {
+    init() { AppFont.register() }
+
     @State private var store = HamyonApp.makeStore()
     @State private var router = Router()
     @State private var lock = AppLock.shared
@@ -82,6 +84,8 @@ import SwiftUI
             .environment(router)
             .preferredColorScheme(AppTheme.shared.shownAppearance.scheme)
             .environment(\.locale, Locale(identifier: "ru_RU"))
+            // Text without a font of its own takes the app's face too.
+            .environment(\.font, .app(.body))
             .tint(Palette.accent)
         }
         #if os(macOS)
@@ -255,8 +259,8 @@ struct LockScreen: View {
             // While the app is only veiled (just left, or just back) the cover is plain: no lock, no button.
             if lock.locked {
                 VStack(spacing: 18) {
-                    Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(Palette.accent)
-                    Text("Hamyon закрыт").font(.title2.weight(.semibold))
+                    Image(systemName: "lock.fill").font(.app(size: 44)).foregroundStyle(Palette.accent)
+                    Text("Hamyon закрыт").font(.app(.title2).weight(.semibold))
                     Button("Открыть") { Task { await lock.unlock() } }
                         .buttonStyle(.borderedProminent)
                         .tint(Palette.accent)

@@ -12,24 +12,26 @@ struct OnboardingView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 10) {
-                    BrandIcon(size: 84)
-                    Text("Hamyon").font(.largeTitle.weight(.bold))
+                VStack(spacing: 12) {
+                    BrandIcon(size: 84).splashDestination()
+                    Text("Hamyon").font(.app(size: 36, weight: .bold))
                     Text("Все счета, траты и планы в одном месте. Данные хранятся только на этом устройстве.")
-                        .font(.title3)
+                        .font(.app(size: 13))
                         .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
+                .frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Основная валюта").headingFont()
                     Text("В ней считаются общий баланс, статистика и бюджеты. Её можно сменить позже в «Настройки → Валюты», там же добавляются другие валюты.")
-                        .font(.subheadline)
+                        .font(.app(.subheadline))
                         .foregroundStyle(.secondary)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
                         ForEach(CurrencyCatalog.all) { entry in
                             Button { base = entry.code } label: {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("\(entry.code) · \(entry.symbol)").font(.headline)
-                                    Text(entry.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    Text("\(entry.code) · \(entry.symbol)").font(.app(.headline))
+                                    Text(entry.name).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(12)
@@ -54,11 +56,7 @@ struct OnboardingView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
                 Button { store.setUp(base: base) } label: {
-                    Text("Начать")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Palette.accentStrong, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    PrimaryLabel(title: "Начать")
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)

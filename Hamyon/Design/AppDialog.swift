@@ -68,7 +68,7 @@ private struct MacDialogSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(content.title).font(.title2.weight(.bold))
+            Text(content.title).font(.app(.title2).weight(.bold))
             if let message = content.message {
                 Text(message)
                     .foregroundStyle(.secondary)
@@ -107,7 +107,7 @@ private struct MacDialogSheet: View {
                 if let icon { Image(systemName: icon) }
                 Text(title)
             }
-            .font(.body.weight(.semibold))
+            .font(.app(.body).weight(.semibold))
             .foregroundStyle(text)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 13)
@@ -143,7 +143,7 @@ private struct PhoneDialogSheet: View {
                                 if let icon = choice.icon { Image(systemName: icon) }
                                 Text(choice.title)
                             }
-                            .font(.body.weight(.semibold))
+                            .font(.app(.body).weight(.semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                         }

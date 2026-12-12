@@ -24,8 +24,12 @@ final class AppSettings {
     /// The expense categories on the Statistics tab as squares instead of a list.
     var spendingAsGrid: Bool { didSet { UserDefaults.standard.set(spendingAsGrid, forKey: "HamyonSpendingGrid") } }
 
+    /// What sits on the three buttons shown by holding the "+" (raw names of `QuickAction`).
+    var quickActions: [QuickAction] { didSet { UserDefaults.standard.set(QuickAction.format(quickActions), forKey: "HamyonQuickActions") } }
+
     private init() {
         let defaults = UserDefaults.standard
+        quickActions = QuickAction.parse(defaults.string(forKey: "HamyonQuickActions") ?? "")
         spendingAsGrid = defaults.bool(forKey: "HamyonSpendingGrid")
         planningAsList = defaults.bool(forKey: "HamyonPlanningList")
         planningOrder = defaults.stringArray(forKey: "HamyonPlanningOrder") ?? []

@@ -1674,6 +1674,9 @@ struct PhotoTests {
         #expect(forecast?.plannedOutside == -300_00)
         #expect(forecast?.remainder == 4200_00)
         #expect(forecast?.savings == 840_00) // 20 % of what is left
+        #expect(forecast?.savings(days: .max) == 840_00)
+        #expect(forecast.map { $0.savings(days: 1) == 840_00 / Minor($0.daysLeft) } == true)
+        #expect(forecast.map { $0.savings(days: 7) == 840_00 * 7 / Minor($0.daysLeft) } == true)
     }
 
     @Test func aPaymentAlsoInsideABudgetCountsOnce() {

@@ -60,8 +60,7 @@ struct StatisticsView: View {
         .onChange(of: router.statisticsPage, initial: true) { _, requested in
             if let requested { page = requested; router.statisticsPage = nil }
         }
-        .navigationTitle("Статистика")
-        .inlineTitle()
+        .screenTitle("Статистика")
         .toolbar {
             ToolbarItemGroup(placement: .automatic) {
                 if page == .spending {
@@ -173,12 +172,12 @@ struct StatisticsView: View {
                                 IconBadge(icon: share.category?.icon ?? "questionmark",
                                           tint: share.category.map { AppColors.color($0.color) } ?? .gray, size: 44)
                                 Text(share.category?.name ?? "Без категории")
-                                    .font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
+                                    .font(.app(.footnote).weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
                                     .frame(height: 34, alignment: .top)
                                 Text(Money.format(share.amount, book.baseCurrency))
-                                    .font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                                    .font(.app(.subheadline).weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                                 Text("\(Int((share.share * 100).rounded())) %")
-                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                    .font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
@@ -205,8 +204,8 @@ struct StatisticsView: View {
                                     ProgressBar(value: share.share, warnAt: 2, tint: share.category.map { AppColors.color($0.color) } ?? .gray)
                                 }
                                 Text("\(Int((share.share * 100).rounded())) %")
-                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary).frame(width: 40, alignment: .trailing)
-                                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                                    .font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary).frame(width: 40, alignment: .trailing)
+                                Image(systemName: "chevron.right").font(.app(.caption).weight(.bold)).foregroundStyle(.tertiary)
                             }
                             .padding(.vertical, 8)
                             .contentShape(Rectangle())
@@ -232,7 +231,7 @@ struct StatisticsView: View {
             reportTable(title: "Расходы", rows: expenseRows, type: .expense)
             if period.mode != .all {
                 Text("Проценты сравнивают с таким же периодом раньше: (сейчас − тогда) ÷ тогда.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.app(.footnote)).foregroundStyle(.secondary)
             }
         }
     }
@@ -277,7 +276,7 @@ struct StatisticsView: View {
                     if period.mode != .all { ChangeBadge(current: row.current, previous: row.previous, growthIsGood: type == .income) }
                     Text(Money.format(row.current, book.baseCurrency)).monospacedDigit().frame(minWidth: 90, alignment: .trailing)
                 }
-                .font(.subheadline)
+                .font(.app(.subheadline))
             }
         }
         .card()
@@ -356,7 +355,7 @@ private struct IncomeExpenseChart: View {
                 .accessibilityLabel("График доходов и расходов")
                 if scrolls {
                     Text("Листайте график вправо и влево")
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .font(.app(.caption)).foregroundStyle(.tertiary)
                 }
                 HStack {
                     Text("Итого").foregroundStyle(.secondary)
@@ -365,7 +364,7 @@ private struct IncomeExpenseChart: View {
                     Text("·").foregroundStyle(.tertiary)
                     MoneyText(amount: expense, currency: store.book.baseCurrency, type: .expense)
                 }
-                .font(.subheadline)
+                .font(.app(.subheadline))
             } else {
                 EmptyHint(title: "Пока пусто", message: "График появится, когда за период будут записи.", icon: "chart.bar")
             }
@@ -402,7 +401,7 @@ private struct IncomeExpenseChart: View {
     private func legend(_ title: String, _ color: Color) -> some View {
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.app(.caption)).foregroundStyle(.secondary)
         }
     }
 }
@@ -453,7 +452,7 @@ struct ForecastCard: View {
                 ChangeBadge(current: forecast.end, previous: forecast.now)
             }
             Text("Баланс, плановые платежи, кредиты и долги до конца периода и обычные траты в темпе последних 30 дней (без плановых платежей, долгов, кредитов и вкладов в цели). Дней до конца: \(forecast.daysLeft).")
-                .font(.footnote)
+                .font(.app(.footnote))
                 .foregroundStyle(.secondary)
         }
         .card()
@@ -465,6 +464,8 @@ struct ForecastCard: View {
 struct SavingsCard: View {
     let forecast: BalanceForecast
     let currency: String
+    /// "Can be put aside" for a day, a week or all that is left of the period.
+    @State private var days = Int.max
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -489,23 +490,30 @@ struct SavingsCard: View {
                     .foregroundStyle(forecast.remainder < 0 ? Palette.expense : .primary)
             }
             if forecast.savings > 0 {
+                Picker("Срок", selection: $days) {
+                    Text("В день").tag(1)
+                    Text("В неделю").tag(7)
+                    Text("За месяц").tag(Int.max)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Можно отложить").font(.headline)
+                    Text("Можно отложить").font(.app(.headline))
                     Spacer()
-                    Text(Money.format(forecast.savings, currency))
-                        .font(.title2.weight(.bold)).monospacedDigit().foregroundStyle(Palette.income)
+                    Text(Money.format(forecast.savings(days: days), currency))
+                        .font(.app(.title2).weight(.bold)).monospacedDigit().foregroundStyle(Palette.income)
                 }
                 Text("Это \(Int((BalanceForecast.savingsShare * 100).rounded())) % остатка: остальное остаётся запасом на непредвиденное.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.app(.footnote)).foregroundStyle(.secondary)
             } else {
                 Text("Откладывать пока нечего: платежи, долги и бюджеты уже больше остатка на счетах.")
-                    .font(.footnote).foregroundStyle(Palette.expense)
+                    .font(.app(.footnote)).foregroundStyle(Palette.expense)
             }
             Text("В бюджеты входят плановые платежи, которые лежат внутри них, поэтому они не показаны отдельно и не считаются дважды. Доходы вне плановых платежей и деньги, которые должны вам, не учитываются.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.app(.footnote)).foregroundStyle(.secondary)
         }
         .card()
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private func line(_ title: String, _ amount: Minor, tint: Color, signed: Bool = false) -> some View {

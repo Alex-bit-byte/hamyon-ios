@@ -3,27 +3,27 @@ import SwiftUI
 /// New or existing record: type, amount on the keypad, accounts, category, date and the details.
 struct RecordForm: View {
     let request: RecordEditorRequest
-    @Environment(Store.self) private var store
-    private let close = SheetCloser()
+    @Environment(Store.self) var store
+    let close = SheetCloser()
 
-    @State private var draft: Record
-    @State private var amountText: String
-    @State private var toAmountText: String
+    @State var draft: Record
+    @State var amountText: String
+    @State var toAmountText: String
     @State private var keypadShown: Bool
     @State private var showingDetails: Bool
     @State private var confirmingDelete = false
-    @State private var problem: String?
+    @State var problem: String?
     /// The currency the money was paid in, when it is not the account's. Nil means the account's currency.
-    @State private var paidCurrency: String?
+    @State var paidCurrency: String?
     /// What actually left the account for a payment in another currency, when the bank's rate differs from the app's.
-    @State private var debitedText: String
+    @State var debitedText: String
     /// Photo files saved while this form was open: a cancelled form removes them again.
-    @State private var addedPhotos: [String] = []
+    @State var addedPhotos: [String] = []
     /// The photos the record had when the form opened.
     @State private var originalPhotos: [String]
-    @State private var viewingPhoto: PhotoViewing?
-    @State private var takingPhoto = false
-    @State private var paywall: PlusFeature?
+    @State var viewingPhoto: PhotoViewing?
+    @State var takingPhoto = false
+    @State var paywall: PlusFeature?
 
     init(request: RecordEditorRequest) {
         self.request = request
@@ -38,9 +38,9 @@ struct RecordForm: View {
         _showingDetails = State(initialValue: request.existing.map { !$0.note.isEmpty || !$0.payee.isEmpty || !$0.labelIDs.isEmpty } ?? false)
     }
 
-    private var book: Book { store.book }
-    private var isNew: Bool { request.existing == nil }
-    private var accounts: [Account] {
+    var book: Book { store.book }
+    var isNew: Bool { request.existing == nil }
+    var accounts: [Account] {
         var list = book.sortedAccounts()
         // An archived account still shows when the record already uses it.
         for id in [draft.accountID, draft.toAccountID].compactMap({ $0 }) where !list.contains(where: { $0.id == id }) {
@@ -48,15 +48,56 @@ struct RecordForm: View {
         }
         return list
     }
-    private var fromCurrency: String { book.currency(of: draft.accountID) }
-    private var toCurrency: String { book.currency(of: draft.toAccountID) }
-    private var crossCurrency: Bool { draft.type == .transfer && draft.toAccountID != nil && fromCurrency != toCurrency }
+    var fromCurrency: String { book.currency(of: draft.accountID) }
+    var toCurrency: String { book.currency(of: draft.toAccountID) }
+    var crossCurrency: Bool { draft.type == .transfer && draft.toAccountID != nil && fromCurrency != toCurrency }
     /// The currency the amount is typed in.
-    private var typedCurrency: String { draft.type == .transfer ? fromCurrency : (paidCurrency ?? fromCurrency) }
-    private var paidInOtherCurrency: Bool { typedCurrency != fromCurrency }
+    var typedCurrency: String { draft.type == .transfer ? fromCurrency : (paidCurrency ?? fromCurrency) }
+    var paidInOtherCurrency: Bool { typedCurrency != fromCurrency }
+
+    /// A new record is entered step by step; editing keeps the one form. UI tests ask for the form.
+    private var stepByStep: Bool {
+        #if os(iOS)
+        isNew && !ProcessInfo.processInfo.arguments.contains("-HamyonClassicForm")
+        #else
+        false
+        #endif
+    }
 
     var body: some View {
         FormChrome {
+            Group {
+                if stepByStep { RecordSteps(form: self) } else { classicForm }
+            }
+            .photoCovers(viewing: $viewingPhoto, camera: $takingPhoto) { data in
+                guard draft.photoNames.count < Record.maxPhotos else { return }
+                guard !PhotoStore.isFull else {
+                    if !Entitlements.shared.isPlus { paywall = .photos }
+                    return
+                }
+                guard let name = PhotoStore.save(data) else { return }
+                draft.photos = draft.photoNames + [name]
+                addedPhotos.append(name)
+            }
+            .paywall($paywall)
+            .onAppear(perform: prepare)
+            .onChange(of: draft.type) { _, type in
+                // A category of the other kind does not fit any more.
+                if let category = book.category(draft.categoryID), category.kind != (type == .income ? .income : .expense) {
+                    draft.categoryID = nil
+                }
+                if type == .transfer, draft.toAccountID == draft.accountID { draft.toAccountID = nil }
+            }
+            .onChange(of: draft.accountID) { _, id in
+                if draft.toAccountID == id { draft.toAccountID = nil }
+            }
+            .alert("Проверьте запись", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("Понятно", role: .cancel) {}
+            } message: { Text(problem ?? "") }
+        }
+    }
+
+    private var classicForm: some View {
             Form {
                 Section {
                     Picker("Тип", selection: $draft.type) {
@@ -87,7 +128,7 @@ struct RecordForm: View {
                                     .amountOnly($debitedText)
                                     .labelsHidden()
                                     .multilineTextAlignment(.trailing)
-                                    .font(.title3.weight(.semibold).monospacedDigit())
+                                    .font(.app(.title3).weight(.semibold).monospacedDigit())
                                     #if os(iOS)
                                     .keyboardType(.decimalPad)
                                     #endif
@@ -99,10 +140,10 @@ struct RecordForm: View {
                     if crossCurrency {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Пришло на \(book.account(draft.toAccountID)?.name ?? "счёт")")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.app(.subheadline)).foregroundStyle(.secondary)
                             TextField(suggestedToAmount, text: $toAmountText)
                                 .amountOnly($toAmountText)
-                                .font(.title2.weight(.bold).monospacedDigit())
+                                .font(.app(.title2).weight(.bold).monospacedDigit())
                                 #if os(iOS)
                                 .keyboardType(.decimalPad)
                                 #endif
@@ -195,35 +236,9 @@ struct RecordForm: View {
                         .keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
-            .photoCovers(viewing: $viewingPhoto, camera: $takingPhoto) { data in
-                guard draft.photoNames.count < Record.maxPhotos else { return }
-                guard !PhotoStore.isFull else {
-                    if !Entitlements.shared.isPlus { paywall = .photos }
-                    return
-                }
-                guard let name = PhotoStore.save(data) else { return }
-                draft.photos = draft.photoNames + [name]
-                addedPhotos.append(name)
-            }
-            .paywall($paywall)
-            .onAppear(perform: prepare)
-            .onChange(of: draft.type) { _, type in
-                // A category of the other kind does not fit any more.
-                if let category = book.category(draft.categoryID), category.kind != (type == .income ? .income : .expense) {
-                    draft.categoryID = nil
-                }
-                if type == .transfer, draft.toAccountID == draft.accountID { draft.toAccountID = nil }
-            }
-            .onChange(of: draft.accountID) { _, id in
-                if draft.toAccountID == id { draft.toAccountID = nil }
-            }
-            .alert("Проверьте запись", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("Понятно", role: .cancel) {}
-            } message: { Text(problem ?? "") }
             .appDialog(isPresented: $confirmingDelete, title: "Удалить запись?",
                        message: "Баланс счёта пересчитается.",
                        choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(record: draft.id); close() }])
-        }
     }
 
     /// Which currency the money was paid in; in another currency than the account's, the converted amount shows below.
@@ -245,9 +260,9 @@ struct RecordForm: View {
                 HStack(spacing: 6) {
                     Image(systemName: "dollarsign.arrow.circlepath")
                     Text("Валюта: \(typedCurrency)").lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold))
+                    Image(systemName: "chevron.up.chevron.down").font(.app(.caption2).weight(.bold))
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(.app(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.accent)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
@@ -260,7 +275,7 @@ struct RecordForm: View {
             Spacer(minLength: 8)
             if paidInOtherCurrency {
                 Text("по курсу приложения, можно исправить ниже")
-                    .font(.caption)
+                    .font(.app(.caption))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -269,17 +284,17 @@ struct RecordForm: View {
     }
 
     /// The converted amount at the app's rate, shown until the real one is typed.
-    private var suggestedDebit: String {
+    var suggestedDebit: String {
         guard let typed = Money.parse(amountText), typed > 0 else { return "0" }
         return Money.editable(book.convert(typed, from: typedCurrency, to: fromCurrency))
     }
 
-    private var labelSummary: String {
+    var labelSummary: String {
         let names = draft.labelIDs.compactMap { book.label($0)?.name }
         return names.isEmpty ? "Нет" : names.joined(separator: ", ")
     }
 
-    private var suggestedToAmount: String {
+    var suggestedToAmount: String {
         guard let amount = Money.parse(amountText) else { return "Сумма" }
         let inBase = Money.decimal(amount) * book.rate(fromCurrency)
         let converted = inBase / book.rate(toCurrency)
@@ -291,7 +306,7 @@ struct RecordForm: View {
         if let template = request.template { apply(template) }
     }
 
-    private func apply(_ template: RecordTemplate) {
+    func apply(_ template: RecordTemplate) {
         draft.type = template.type
         paidCurrency = nil
         debitedText = ""
@@ -306,7 +321,7 @@ struct RecordForm: View {
     }
 
     @discardableResult
-    private func save(closeAfter: Bool = true) -> Bool {
+    func save(closeAfter: Bool = true) -> Bool {
         guard let amount = Money.parse(amountText), amount > 0 else {
             problem = "Введите сумму больше нуля."
             keypadShown = true
@@ -361,12 +376,12 @@ struct RecordForm: View {
         return true
     }
 
-    private var photoNames: Binding<[String]> {
+    var photoNames: Binding<[String]> {
         Binding(get: { draft.photoNames }, set: { draft.photos = $0.isEmpty ? nil : $0 })
     }
 
     /// Cancelling: photos saved in this form that the record never had are removed.
-    private func discardNewPhotos() {
+    func discardNewPhotos() {
         PhotoStore.delete(addedPhotos.filter { !originalPhotos.contains($0) })
         addedPhotos = []
     }
@@ -439,7 +454,7 @@ struct CategoryPicker: View {
                     .overlay(alignment: .bottomTrailing) {
                         if locked {
                             Image(systemName: "lock.fill")
-                                .font(.caption2.weight(.bold))
+                                .font(.app(.caption2).weight(.bold))
                                 .foregroundStyle(.white)
                                 .padding(5)
                                 .background(Palette.accent, in: Circle())
@@ -447,7 +462,7 @@ struct CategoryPicker: View {
                         }
                     }
                 Text(title ?? category.name)
-                    .font(.footnote.weight(.medium))
+                    .font(.app(.footnote).weight(.medium))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .frame(height: 36, alignment: .top)

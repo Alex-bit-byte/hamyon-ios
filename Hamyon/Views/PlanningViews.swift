@@ -52,8 +52,7 @@ struct PlanningView: View {
             .frame(maxWidth: .infinity)
         }
         .background { AppBackground() }
-        .navigationTitle("Планы")
-        .inlineTitle()
+        .screenTitle("Планы")
         .toolbar {
             ToolbarItemGroup(placement: toolbarPlacement) {
                 Button { settings.planningAsList.toggle() } label: {
@@ -118,11 +117,11 @@ struct PlanningView: View {
             HStack(spacing: 14) {
                 IconBadge(icon: item.icon, tint: item.tint, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title).font(.headline)
-                    Text(item.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                    Text(item.title).font(.app(.headline))
+                    Text(item.subtitle).font(.app(.footnote)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.app(.footnote).weight(.bold)).foregroundStyle(.tertiary)
             }
             .padding(.vertical, 2)
             .card()
@@ -211,26 +210,26 @@ struct BudgetSummary: View {
                         }
                     }
                     if categories.count > 4 {
-                        Text("+\(categories.count - 4)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("+\(categories.count - 4)").font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
                     }
                 }
                 Text(budget.name).font(.rowTitle).lineLimit(1)
                 Spacer()
-                Text(budget.period.title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(budget.period.title).font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
             }
             ProgressBar(value: status.progress, warnAt: Double(budget.alertPercent) / 100)
             HStack {
                 Text("\(Money.format(status.spent, currency)) из \(Money.format(status.limit, currency))")
-                    .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                    .font(.app(.footnote)).foregroundStyle(.secondary).monospacedDigit()
                 Spacer()
                 if status.planned > 0, status.freeAfterPlanned >= 0 {
                     Text("Свободно \(Money.format(status.freeAfterPlanned, currency)) после плановых")
-                        .font(.footnote.weight(.semibold)).monospacedDigit()
+                        .font(.app(.footnote).weight(.semibold)).monospacedDigit()
                 } else if status.remaining >= 0 {
-                    Text("Осталось \(Money.format(status.remaining, currency))").font(.footnote.weight(.semibold)).monospacedDigit()
+                    Text("Осталось \(Money.format(status.remaining, currency))").font(.app(.footnote).weight(.semibold)).monospacedDigit()
                 } else {
                     Text("Перерасход \(Money.format(-status.remaining, currency))")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Palette.expense).monospacedDigit()
+                        .font(.app(.footnote).weight(.semibold)).foregroundStyle(Palette.expense).monospacedDigit()
                 }
             }
         }
@@ -244,6 +243,7 @@ struct BudgetsView: View {
     @State private var adding = false
     @State private var advising = false
     @State private var paywall: PlusFeature?
+    @State private var deleting: Budget?
 
     var body: some View {
         let book = store.book
@@ -255,12 +255,12 @@ struct BudgetsView: View {
                     HStack(spacing: 12) {
                         IconBadge(icon: "wand.and.stars", tint: Palette.accent, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Бюджет по моим тратам").font(.headline).foregroundStyle(.primary)
-                            Text("Лимиты по расходам за последние месяцы").font(.caption).foregroundStyle(.secondary)
+                            Text("Бюджет по моим тратам").font(.app(.headline)).foregroundStyle(.primary)
+                            Text("Лимиты по расходам за последние месяцы").font(.app(.caption)).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
                         Image(systemName: Entitlements.shared.isPlus ? "chevron.right" : "lock.fill")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                            .font(.app(.footnote).weight(.semibold)).foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())
                 }
@@ -279,6 +279,7 @@ struct BudgetsView: View {
                     NavigationLink(value: budget.id) {
                         BudgetSummary(budget: budget, status: book.status(of: budget), currency: book.baseCurrency, categories: book.budgetCategories(budget))
                     }
+                    .deleteSwipe { deleting = budget }
                 }
                 .cardRows()
             }
@@ -291,6 +292,8 @@ struct BudgetsView: View {
         .pullToAdd { Entitlements.shared.attempt(.budgets, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle("Бюджеты")
         .inlineTitle()
+        .appDialog(item: $deleting, title: { "Удалить бюджет «\($0.name)»?" }, message: { _ in "Записи останутся." },
+                   choices: { budget in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(budget: budget.id) }] })
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { Entitlements.shared.attempt(.budgets, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый бюджет", systemImage: "plus") }
@@ -322,14 +325,14 @@ struct BudgetDetailView: View {
                             HStack {
                                 CircleIconButton(icon: "chevron.left", label: "Предыдущий период") { shift(budget, -1) }
                                 Spacer()
-                                Text(rangeTitle(status.range)).font(.headline)
+                                Text(rangeTitle(status.range)).font(.app(.headline))
                                 Spacer()
                                 let atNow = status.range.contains(.now)
                                 CircleIconButton(icon: "chevron.right", label: "Следующий период") { shift(budget, 1) }
                                     .disabled(atNow).opacity(atNow ? 0.3 : 1)
                             }
                         } else {
-                            Text(rangeTitle(status.range)).font(.headline)
+                            Text(rangeTitle(status.range)).font(.app(.headline))
                         }
                         // The plain answer first: what can still be spent once the planned payments are paid.
                         HeroAmount(caption: status.freeAfterPlanned >= 0 ? "Свободно после плановых платежей" : "Не хватит на плановые платежи",
@@ -426,10 +429,10 @@ struct BudgetForm: View {
                        let typical = book.typicalSpending(categoryIDs: draft.categoryIDs, accountIDs: draft.accountIDs, labelIDs: draft.labelIDs) {
                         HStack {
                             Label("Обычно около \(Money.format(typical, book.baseCurrency)) в месяц", systemImage: "lightbulb")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.app(.subheadline)).foregroundStyle(.secondary)
                             Spacer(minLength: 4)
                             Button("Подставить") { amountText = Money.editable(BudgetAdvice.roundedUp(typical)) }
-                                .font(.subheadline.weight(.semibold))
+                                .font(.app(.subheadline).weight(.semibold))
                                 .buttonStyle(.plain)
                                 .foregroundStyle(Palette.accent)
                         }
@@ -537,7 +540,7 @@ func checkRow(_ title: String, icon: String, tint: Color, on: Bool, indented: Bo
     Button(action: action) {
         HStack(spacing: 12) {
             IconBadge(icon: icon, tint: tint, size: indented ? 24 : 28)
-            Text(title).foregroundStyle(.primary).font(indented ? .subheadline : .body)
+            Text(title).foregroundStyle(.primary).font(indented ? .app(.subheadline) : .app(.body))
             Spacer()
             Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Palette.accent : Color.secondary)
         }
@@ -612,7 +615,7 @@ struct DueLoanRow: View {
                 IconBadge(icon: "percent", tint: AppColors.color(loan.color), size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Кредит: \(loan.name)").font(.rowTitle).lineLimit(1)
-                    Text("\(installment.date.dayTitle) · по графику").font(.footnote).foregroundStyle(Palette.expense)
+                    Text("\(installment.date.dayTitle) · по графику").font(.app(.footnote)).foregroundStyle(Palette.expense)
                 }
                 Spacer()
                 Text(Money.format(-installment.payment, book.currency(of: loan.accountID))).fontWeight(.semibold).foregroundStyle(Palette.expense).monospacedDigit()
@@ -649,8 +652,8 @@ struct PaymentConfirmView: View {
             VStack(alignment: .leading, spacing: 16) {
                 if let done {
                     VStack(spacing: 10) {
-                        Image(systemName: "checkmark.circle.fill").font(.system(size: 44)).foregroundStyle(Palette.income)
-                        Text(done).font(.headline)
+                        Image(systemName: "checkmark.circle.fill").font(.app(size: 44)).foregroundStyle(Palette.income)
+                        Text(done).font(.app(.headline))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 30)
@@ -661,7 +664,7 @@ struct PaymentConfirmView: View {
                         Text(payment.autoConfirm
                              ? "Платёж запишется сам в день оплаты. Можно записать сейчас или пропустить этот раз."
                              : "Запишите платёж, когда он оплачен, или пропустите этот раз.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.app(.footnote)).foregroundStyle(.secondary)
                         Button { store.confirm(planned: payment.id); finish("Записано") } label: {
                             Label("Записать", systemImage: "checkmark").frame(maxWidth: .infinity)
                         }
@@ -698,6 +701,7 @@ struct PlannedPaymentsView: View {
     @Environment(Store.self) private var store
     @State private var editing: PlannedEditorRequest?
     @State private var paywall: PlusFeature?
+    @State private var deleting: PlannedPayment?
 
     var body: some View {
         let book = store.book
@@ -748,11 +752,10 @@ struct PlannedPaymentsView: View {
                         .swipeActions(edge: .leading) {
                             Button { store.confirm(planned: payment.id) } label: { Label("Записать", systemImage: "checkmark") }
                                 .tint(Palette.income)
-                        }
-                        .swipeActions(edge: .trailing) {
                             Button { store.skip(planned: payment.id) } label: { Label("Пропустить", systemImage: "forward.end") }
                                 .tint(Palette.loan)
                         }
+                        .deleteSwipe { deleting = payment }
                         .contextMenu {
                             Button { store.confirm(planned: payment.id) } label: { Label("Записать сейчас", systemImage: "checkmark") }
                             Button { store.skip(planned: payment.id) } label: { Label("Пропустить этот раз", systemImage: "forward.end") }
@@ -772,6 +775,7 @@ struct PlannedPaymentsView: View {
                             }
                         }
                         .buttonStyle(.plain)
+                        .deleteSwipe { deleting = payment }
                     }
                 }
                 .cardRows()
@@ -786,6 +790,8 @@ struct PlannedPaymentsView: View {
                 Button { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } } label: { Label("Новый платёж", systemImage: "plus") }
             }
         }
+        .appDialog(item: $deleting, title: { "Удалить «\($0.name)»?" }, message: { _ in "Уже сделанные записи останутся." },
+                   choices: { payment in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(planned: payment.id) }] })
         .entryPanel(item: $editing, height: 780) { PlannedForm(payment: $0.payment).appAppearance() }
         .paywall($paywall)
     }

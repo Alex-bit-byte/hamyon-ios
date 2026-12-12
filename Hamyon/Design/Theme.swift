@@ -32,10 +32,12 @@ extension Color {
 /// Muted sage, sand, clay and slate tones. Each color has a darker variant for light mode text.
 enum Palette {
     static var accent: Color { AppTheme.shared.shownColor.accent }
-    static let income = Color(light: 0x4C8561, dark: 0x8FC5A0)
-    static let loan = Color(light: 0xA9833F, dark: 0xD6B170)
-    static let expense = Color(light: 0xBA6657, dark: 0xE0897A)
-    static let saving = Color(light: 0x5F8794, dark: 0x9CC0CC)
+    static let income = Color(light: 0x23996A, dark: 0x23996A)
+    static let loan = Color(light: 0xC48A1E, dark: 0xC48A1E)
+    static let expense = Color(light: 0xDC5845, dark: 0xDC5845)
+    static let saving = Color(light: 0x3F7F92, dark: 0x7FC4D6)
+    /// Muted captions and inactive tabs.
+    static let mute = Color(light: 0x737E8F, dark: 0x8C97A8)
     /// The savings entry button: a clearer blue than the muted savings tint.
     static let savingsButton = Color(light: 0x2F6FB0, dark: 0x7DB4E8)
     static let balance = Color(light: 0x5B7488, dark: 0x9DB3C2)
@@ -43,27 +45,10 @@ enum Palette {
     static let chart = Color(light: 0x2F6FB0, dark: 0x6FA8E8)
 }
 
-/// Soft gradient with two faint color glows, shared by every screen.
+/// The one ground every screen stands on.
 struct AppBackground: View {
     var body: some View {
-        // On the black theme the glows are fainter, so the background stays black.
-        let glow = AppTheme.shared.shownAppearance == .black ? 0.15 : 1.0
-        ZStack {
-            LinearGradient(colors: [.screenTop, .screenBottom], startPoint: .top, endPoint: .bottom)
-            RadialGradient(
-                colors: [Palette.accent.opacity(0.22 * glow), .clear],
-                center: .topLeading,
-                startRadius: 0,
-                endRadius: 460
-            )
-            RadialGradient(
-                colors: [Palette.balance.opacity(0.14 * glow), .clear],
-                center: .bottomTrailing,
-                startRadius: 0,
-                endRadius: 520
-            )
-        }
-        .ignoresSafeArea()
+        Color.screenTop.ignoresSafeArea()
     }
 }
 
@@ -71,11 +56,8 @@ extension View {
     func card(padding: CGFloat = 16) -> some View {
         self
             .padding(padding)
-            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.cardStroke)
-            }
-            .shadow(color: .black.opacity(0.04), radius: 10, y: 3)
+            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: .black.opacity(0.05), radius: 12, y: 4)
     }
 
     /// Lists sit on the shared background; wrap each Section's rows with `cardRows()`.
@@ -148,7 +130,7 @@ struct AppSection<Header: View, Footer: View, Content: View>: View {
         #if os(macOS)
         VStack(alignment: .leading, spacing: 8) {
             header
-                .font(.subheadline.weight(.semibold))
+                .font(.app(.subheadline).weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 6)
             VStack(spacing: 0) {
@@ -167,7 +149,7 @@ struct AppSection<Header: View, Footer: View, Content: View>: View {
             .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.cardStroke) }
             footer
-                .font(.footnote)
+                .font(.app(.footnote))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 6)
         }
@@ -225,9 +207,9 @@ extension View {
     /// The one size for tile titles and list headings, so they match everywhere.
     func headingFont() -> some View {
         #if os(macOS)
-        font(.system(size: 19, weight: .semibold))
+        font(.app(size: 19, weight: .semibold))
         #else
-        font(.body.weight(.semibold))
+        font(.app(.body).weight(.semibold))
         #endif
     }
 }
@@ -236,7 +218,7 @@ extension View {
     /// Month rows of the lists on the Mac: title 17, second line 14.
     func rowTitle() -> some View {
         #if os(macOS)
-        font(.system(size: 17))
+        font(.app(size: 17))
         #else
         self
         #endif
@@ -245,17 +227,17 @@ extension View {
     /// The name of a line (an income, a living cost, an extra expense): two points larger than before.
     func nameFont() -> some View {
         #if os(macOS)
-        font(.system(size: 24))
+        font(.app(size: 24))
         #else
-        font(.system(size: 19))
+        font(.app(size: 19))
         #endif
     }
 
     func rowSubtitle() -> some View {
         #if os(macOS)
-        font(.system(size: 14))
+        font(.app(size: 14))
         #else
-        font(.callout)
+        font(.app(.callout))
         #endif
     }
 }
@@ -270,7 +252,7 @@ struct StatTile: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.callout.weight(.bold))
+                    .font(.app(.callout).weight(.bold))
                     .foregroundStyle(tint)
                     .frame(width: 28, height: 28)
                     .background(tint.opacity(0.16), in: Circle())
@@ -281,7 +263,7 @@ struct StatTile: View {
                     .minimumScaleFactor(0.8) // "Накопления" must not wrap and make its tile taller
             }
             Text(value, format: .number.precision(.fractionLength(0)))
-                .font(.title.weight(.bold).monospacedDigit())
+                .font(.app(.title).weight(.bold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
@@ -307,7 +289,7 @@ struct BalancePill: View {
     var body: some View {
         let tint = amount < 0 ? Palette.expense : Palette.income
         Text(amount, format: .number.precision(.fractionLength(AppSettings.shared.showDecimals ? 0...2 : 0...0)))
-            .font(.body.weight(.bold).monospacedDigit())
+            .font(.app(.body).weight(.bold).monospacedDigit())
             .foregroundStyle(tint)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -326,7 +308,7 @@ struct AmountLine: View {
             Spacer()
             AmountText(amount: amount, tint: tint)
         }
-        .font(.body)
+        .font(.app(.body))
         .accessibilityElement(children: .combine)
     }
 }

@@ -1,5 +1,66 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import Charts
+
+/// How far the home list is scrolled, for the coloured panel and the bar over it.
+@Observable final class HomeScroll {
+    var offset: CGFloat = 0
+    var heroHeight: CGFloat = 110
+    var topInset: CGFloat = 100
+
+    /// 1 at the top; the panel has faded out after 90 points.
+    var visibility: CGFloat { min(1, max(0, 1 - offset / 90)) }
+}
+
+private struct HeroFade: ViewModifier {
+    let scroll: HomeScroll
+
+    func body(content: Content) -> some View { content.opacity(scroll.visibility) }
+}
+
+private struct HeroPanel: View {
+    let scroll: HomeScroll
+
+    var body: some View {
+        HeroBackdrop()
+            .frame(height: scroll.topInset + scroll.heroHeight)
+            .offset(y: -max(0, scroll.offset))
+            .opacity(scroll.visibility)
+            .ignoresSafeArea(edges: .top)
+    }
+}
+
+/// The date and the buttons: white over the panel, the usual bar once it has faded.
+private struct HomeBar: ViewModifier {
+    let scroll: HomeScroll
+    let today: String
+
+    func body(content: Content) -> some View {
+        let onPanel = scroll.visibility > 0.5
+        content
+            .toolbar {
+                #if os(iOS)
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(today)
+                        .font(.app(size: 16, weight: .semibold))
+                        .foregroundStyle(onPanel ? Color.white : Color.primary)
+                        .fixedSize()
+                }
+                .sharedBackgroundVisibility(.hidden)
+                #endif
+                HomeToolbar(onColor: onPanel)
+            }
+            #if os(iOS)
+            // Clear over the coloured panel; once it has faded the bar is solid, so the list slides under it.
+            .toolbarBackground(Color.screenTop, for: .navigationBar)
+            .toolbarBackgroundVisibility(onPanel ? .hidden : .visible, for: .navigationBar)
+            // White status bar and buttons while the coloured panel is under them.
+            .toolbarColorScheme(onPanel ? .dark : nil, for: .navigationBar)
+            .scrollEdgeEffectHidden(onPanel, for: .top)
+            .scrollEdgeEffectStyle(.hard, for: .top)
+            #endif
+    }
+}
 
 /// Home: the total, the accounts as tiles, then the chosen widgets.
 struct DashboardView: View {
@@ -11,13 +72,36 @@ struct DashboardView: View {
 
     private var book: Book { store.book }
 
+    /// Where the list is scrolled to. `body` only passes it on and never reads it: otherwise every frame of a
+    /// scroll would work out the balance, the month's line and the forecast again.
+    @State private var scroll = HomeScroll()
+
+    private var today: String {
+        let text = Date.now.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).locale(Locale(identifier: "ru_RU")))
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HeroAmount(caption: "Общий баланс", amount: book.totalBalance(), currency: book.baseCurrency, privacyToggle: true)
-                    .padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Общий баланс").font(.app(size: 13)).foregroundStyle(.white.opacity(0.82))
+                    SplitAmount(amount: book.totalBalance(), currency: book.baseCurrency)
+                }
+                .padding(.horizontal, 6)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(HeroFade(scroll: scroll))
+                .accessibilityElement(children: .combine)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scroll.heroHeight = $0 }
+                if book.widgets.contains(.balanceTrend) {
+                    MonthTrend(book: book) { router.openStatistics(.balance) }
+                }
+                ForecastStrip(book: book)
                 accountsGrid
-                ForEach(book.widgets) { widget in
+                // The month's line is already at the top, a second card for it is not needed.
+                ForEach(book.widgets.filter { $0 != .balanceTrend }) { widget in
                     WidgetCard(widget: widget)
                 }
                 Button { editingWidgets = true } label: {
@@ -30,16 +114,19 @@ struct DashboardView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Palette.accent)
             }
-            .padding(16)
+            .padding(.horizontal, 16)
             .padding(.bottom, 70)
             .frame(maxWidth: 1100)
             .frame(maxWidth: .infinity)
         }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in scroll.offset = value }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, value in if value > 0 { scroll.topInset = value } }
         .pullToAddRecord()
+        .background(alignment: .top) { HeroPanel(scroll: scroll) }
         .background { AppBackground() }
-        .navigationTitle("Главная")
+        .navigationTitle("")
         .inlineTitle()
-        .toolbar { HomeToolbar() }
+        .modifier(HomeBar(scroll: scroll, today: today))
         .addRecordButton()
         .navigationDestination(for: UUID.self) { AccountDetailView(accountID: $0) }
         .navigationDestination(for: NotificationsRoute.self) { _ in NotificationsView() }
@@ -63,29 +150,35 @@ struct DashboardView: View {
 
     /// Width of the area the tiles live in: on a wide screen (iPad, an open iPhone Duo) the tiles get more room,
     /// so an account name is not cut short beside plenty of free space.
+    @State private var draggedAccount: UUID?
     @State private var gridWidth: CGFloat = 0
     private var tileMinimum: CGFloat { gridWidth > 600 ? max(tileWidth, 190) : tileWidth }
 
     private var accountsGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinimum), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinimum), spacing: 10)], spacing: 10) {
             ForEach(book.sortedAccounts()) { account in
                 NavigationLink(value: account.id) {
                     AccountTile(account: account, balance: book.balance(of: account.id))
                 }
                 .buttonStyle(.plain)
+                // Hold and drag to reorder, as the Planning tiles.
+                .onDrag {
+                    draggedAccount = account.id
+                    return NSItemProvider(object: account.id.uuidString as NSString)
+                }
+                .onDrop(of: [.text], delegate: AccountDropDelegate(target: account.id, order: book.sortedAccounts().map(\.id), dragged: $draggedAccount) { order in
+                    withAnimation { store.moveAccounts(order) }
+                })
             }
             Button { Entitlements.shared.attempt(.accounts, in: book, paywall: { paywall = $0 }) { addingAccount = true } } label: {
-                VStack(spacing: 8) {
-                    Image(systemName: "plus").font(.title2.weight(.semibold))
-                    Text("Счёт").font(.subheadline.weight(.semibold))
+                VStack(spacing: 2) {
+                    Image(systemName: "plus").font(.app(.title3).weight(.semibold))
+                    Text("Счёт").font(.app(.subheadline).weight(.semibold))
                 }
                 .foregroundStyle(Palette.accent)
-                .frame(maxWidth: .infinity, minHeight: 96)
-                .background(Palette.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(Palette.accent.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
-                }
+                .frame(maxWidth: .infinity, minHeight: 66)
+                .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.accent, lineWidth: 1.5) }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Добавить счёт")
@@ -94,38 +187,55 @@ struct DashboardView: View {
     }
 }
 
+/// Moves the dragged account to the place of the one it is held over.
+private struct AccountDropDelegate: DropDelegate {
+    let target: UUID
+    let order: [UUID]
+    @Binding var dragged: UUID?
+    let save: ([UUID]) -> Void
+
+    func dropEntered(info: DropInfo) {
+        guard let dragged, dragged != target,
+              let from = order.firstIndex(of: dragged), let to = order.firstIndex(of: target) else { return }
+        var next = order
+        next.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
+        save(next)
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        dragged = nil
+        return true
+    }
+}
+
 struct AccountTile: View {
     let account: Account
     let balance: Minor
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 30)
-                Text(account.name).font(.adaptive(.subheadline.weight(.semibold), mac: .system(size: 16, weight: .semibold))).foregroundStyle(.secondary).lineLimit(1)
+                IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 26)
+                Text(account.name).font(.adaptive(.app(size: 13), mac: .app(size: 15))).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 0)
                 if account.excludedFromStats {
-                    Image(systemName: "eye.slash").font(.caption).foregroundStyle(.tertiary)
+                    Image(systemName: "eye.slash").font(.app(.caption)).foregroundStyle(.secondary)
                         .accessibilityLabel("Не в статистике")
                 }
             }
             Text(Money.format(balance, account.currency))
-                .font(.adaptive(.title3.weight(.bold), mac: .system(size: 24, weight: .bold)).monospacedDigit())
+                .font(.adaptive(.app(size: 16, weight: .bold), mac: .app(size: 20, weight: .bold)).monospacedDigit())
                 .foregroundStyle(balance < 0 ? Palette.expense : .primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        .padding(.leading, 6) // room for the colour bar
-        .card(padding: 16)
-        // The account's colour as a short bar inside the card, clear of its rounded edge.
-        .overlay(alignment: .leading) {
-            Capsule()
-                .fill(AppColors.color(account.color))
-                .frame(width: 4)
-                .padding(.vertical, 18)
-                .padding(.leading, 9)
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
         .accessibilityElement(children: .combine)
     }
 }
@@ -157,7 +267,7 @@ struct WidgetCard: View {
                     }
                         .buttonStyle(.plain)
                         .foregroundStyle(Palette.accent)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.app(.subheadline).weight(.semibold))
                 }
             }
             content
@@ -192,17 +302,17 @@ struct WidgetCard: View {
         let now = book.totalBalance()
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(Money.format(now, book.baseCurrency)).font(.title2.weight(.bold).monospacedDigit())
+                Text(Money.format(now, book.baseCurrency)).font(.app(.title2).weight(.bold).monospacedDigit())
                 ChangeBadge(current: now, previous: previous)
             }
-            Text("С начала месяца").font(.caption).foregroundStyle(.secondary)
+            Text("С начала месяца").font(.app(.caption)).foregroundStyle(.secondary)
             if let forecast = book.forecast(to: month.range) {
                 Text("К концу месяца останется ≈ \(Money.format(forecast.end, book.baseCurrency))")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.app(.subheadline).weight(.semibold))
                     .foregroundStyle(forecast.end < 0 ? Palette.expense : Palette.chart)
                 if forecast.daysLeft > 0, forecast.savings > 0 {
                     Text("Можно отложить на цели ≈ \(Money.format(forecast.savings, book.baseCurrency))")
-                        .font(.caption)
+                        .font(.app(.caption))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -299,7 +409,7 @@ struct ChangeBadge: View {
             let up = change >= 0
             let good = up == growthIsGood
             Label("\(abs(change).formatted(.number.precision(.fractionLength(0...1)))) %", systemImage: up ? "arrow.up" : "arrow.down")
-                .font(.caption.weight(.bold))
+                .font(.app(.caption).weight(.bold))
                 .foregroundStyle(good ? Palette.income : Palette.expense)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
@@ -385,8 +495,8 @@ struct SpendingDonut: View {
         }
         .chartBackground { _ in
             VStack(spacing: 2) {
-                Text("Всего").font(.caption).foregroundStyle(.secondary)
-                Text(Money.format(total, currency)).font(.subheadline.weight(.bold).monospacedDigit())
+                Text("Всего").font(.app(.caption)).foregroundStyle(.secondary)
+                Text(Money.format(total, currency)).font(.app(.subheadline).weight(.bold).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 30)
             }
         }
@@ -400,10 +510,10 @@ struct SpendingDonut: View {
                     IconBadge(icon: share.category?.icon ?? "questionmark", tint: share.category.map { AppColors.color($0.color) } ?? .gray, size: 26)
                     Text(share.category?.name ?? "Без категории").lineLimit(1)
                     Spacer(minLength: 6)
-                    Text("\(Int((share.share * 100).rounded())) %").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text("\(Int((share.share * 100).rounded())) %").font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
                     Text(Money.format(share.amount, currency)).fontWeight(.semibold).monospacedDigit().lineLimit(1)
                 }
-                .font(.subheadline)
+                .font(.app(.subheadline))
             }
             if rest > 0 {
                 HStack {
@@ -411,7 +521,7 @@ struct SpendingDonut: View {
                     Spacer()
                     Text(Money.format(rest, currency)).fontWeight(.semibold).monospacedDigit()
                 }
-                .font(.subheadline)
+                .font(.app(.subheadline))
             }
         }
     }
@@ -512,7 +622,7 @@ private struct PullToAdd: ViewModifier {
             .overlay(alignment: .top) {
                 // An arrow while pulling; the plus once letting go will open the form.
                 Image(systemName: armed ? "plus" : "arrow.down")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.app(size: 20, weight: .semibold))
                     .foregroundStyle(.primary)
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 46, height: 46)

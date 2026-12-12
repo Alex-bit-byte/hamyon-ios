@@ -121,7 +121,7 @@ struct RecordsView: View {
                         let net = book.net(day.records)
                         if net != 0 { Text(Money.format(net, book.baseCurrency, sign: true)).monospacedDigit() }
                     }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.app(.subheadline).weight(.semibold))
                 }
                 .cardRows()
             }
@@ -129,9 +129,9 @@ struct RecordsView: View {
         .appListStyle()
         #if os(iOS)
         .searchable(text: $search, prompt: searchPrompt)
+        .scrollDismissesKeyboard(.immediately)
         #endif
-        .navigationTitle("Записи")
-        .inlineTitle()
+        .screenTitle("Записи")
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Button {
@@ -165,16 +165,16 @@ struct RecordsView: View {
         let expense = records.filter { $0.type == .expense }.reduce(Minor(0)) { $0 + book.toBase($1.amount, book.currency(of: $1.accountID)) }
         return HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Доходы").font(.caption).foregroundStyle(.secondary)
+                Text("Доходы").font(.app(.caption)).foregroundStyle(.secondary)
                 MoneyText(amount: income, currency: book.baseCurrency, type: .income)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Расходы").font(.caption).foregroundStyle(.secondary)
+                Text("Расходы").font(.app(.caption)).foregroundStyle(.secondary)
                 MoneyText(amount: expense, currency: book.baseCurrency, type: .expense)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("Итого").font(.caption).foregroundStyle(.secondary)
+                Text("Итого").font(.app(.caption)).foregroundStyle(.secondary)
                 MoneyText(amount: income - expense, currency: book.baseCurrency)
             }
         }
@@ -280,7 +280,7 @@ struct MonthCalendar: View {
         let totals = dailyTotals()
         VStack(spacing: 6) {
             LazyVGrid(columns: columns, spacing: 5) {
-                ForEach(weekdays, id: \.self) { Text($0).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+                ForEach(weekdays, id: \.self) { Text($0).font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary) }
                 // Blanks get negative ids, so they never clash with the days in the same grid.
                 ForEach(-firstWeekday..<0, id: \.self) { _ in Color.clear.frame(height: 66) }
                 ForEach(0..<dayCount, id: \.self) { offset in
@@ -290,7 +290,7 @@ struct MonthCalendar: View {
             }
             if selected != nil {
                 Button("Показать весь месяц") { selected = nil }
-                    .font(.footnote.weight(.semibold))
+                    .font(.app(.footnote).weight(.semibold))
                     .buttonStyle(.plain)
                     .foregroundStyle(Palette.accent)
             }
@@ -316,12 +316,12 @@ struct MonthCalendar: View {
         return Button { selected = isSelected ? nil : day } label: {
             VStack(spacing: 2) {
                 Text("\(number)")
-                    .font(.callout.weight(isToday ? .bold : .medium))
+                    .font(.app(.callout).weight(isToday ? .bold : .medium))
                     .foregroundStyle(isToday ? Palette.accent : .primary)
                 Text(totals.income > 0 ? "+" + Money.compact(totals.income) : " ")
-                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.income)
+                    .font(.app(size: 11, weight: .semibold)).foregroundStyle(Palette.income)
                 Text(totals.expense > 0 ? "−" + Money.compact(totals.expense) : " ")
-                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.expense)
+                    .font(.app(size: 11, weight: .semibold)).foregroundStyle(Palette.expense)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.55)

@@ -14,7 +14,7 @@ final class HamyonUITests: XCTestCase {
     /// A clean app past the first screen: base currency TJS, one cash account.
     private func launchFresh() {
         app = XCUIApplication()
-        app.launchArguments = ["-HamyonInMemory", "-HamyonPro"]
+        app.launchArguments = ["-HamyonInMemory", "-HamyonPro", "-HamyonClassicForm"]
         app.launch()
         let start = app.buttons["Начать"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
@@ -25,7 +25,7 @@ final class HamyonUITests: XCTestCase {
     /// The app with three months of sample data.
     private func launchDemo() {
         app = XCUIApplication()
-        app.launchArguments = ["-HamyonInMemory", "-HamyonDemo", "-HamyonPro"]
+        app.launchArguments = ["-HamyonInMemory", "-HamyonDemo", "-HamyonPro", "-HamyonClassicForm"]
         app.launch()
         XCTAssertTrue(app.buttons["Новая запись"].waitForExistence(timeout: 5))
     }
@@ -345,7 +345,7 @@ final class HamyonUITests: XCTestCase {
         launchDemo()
         app.buttons["Настройки"].firstMatch.tap()
         let rows: [(row: String, screen: String)] = [
-            ("Общие", "Копейки в суммах"), ("Тема", "Режим"), ("Счета", "Наличные"), ("Валюты", "Основная"),
+            ("Общие", "Копейки в суммах"), ("Тема", "Режим"), ("Быстрый доступ", "Зажмите"), ("Счета", "Наличные"), ("Валюты", "Основная"),
             ("Категории", "Расходы"), ("Метки", "Метки группируют"), ("Шаблоны", "nav:Шаблоны"),
             ("Уведомления", "Плановые платежи"), ("Безопасность", "Требовать вход при запуске"), ("Данные", "Резервная копия"),
         ]
@@ -360,6 +360,8 @@ final class HamyonUITests: XCTestCase {
             app.navigationBars.buttons.firstMatch.tap()
         }
         // The home widgets open as a panel.
+        let widgets = button(containing: "Виджеты")
+        for _ in 0..<3 where !widgets.isHittable { app.swipeDown() }
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Виджеты")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["На главной"].waitForExistence(timeout: 3), "виджеты главной")
     }
@@ -450,5 +452,23 @@ final class HamyonUITests: XCTestCase {
         tab("Планы")
         button(containing: "Кредиты").tap()
         XCTAssertTrue(button(containing: "Автокредит").waitForExistence(timeout: 3))
+    }
+
+    /// A new record step by step: the amount, the category, the account.
+    @MainActor func testStepByStepExpense() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-HamyonInMemory", "-HamyonDemo", "-HamyonPro"]
+        app.launch()
+        app.buttons["Новая запись"].tap()
+        XCTAssertTrue(app.buttons["4"].waitForExistence(timeout: 5))
+        app.buttons["4"].tap()
+        app.buttons["5"].tap()
+        app.buttons["Далее"].tap()
+        XCTAssertTrue(app.buttons["Продукты"].waitForExistence(timeout: 3))
+        app.buttons["Продукты"].tap()
+        app.buttons["Далее"].tap()
+        XCTAssertTrue(app.buttons["Сохранить"].waitForExistence(timeout: 3))
+        app.buttons["Сохранить"].tap()
+        XCTAssertTrue(app.buttons["Новая запись"].waitForExistence(timeout: 5))
     }
 }

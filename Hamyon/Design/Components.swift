@@ -3,18 +3,18 @@ import SwiftUI
 /// The colours accounts, categories, labels and goals can take: the same muted tones as the rest of the app.
 enum AppColors {
     static let all: [Color] = [
-        Color(light: 0x4C8561, dark: 0x8FC5A0), // sage
-        Color(light: 0xB0703C, dark: 0xE2A774), // clay
-        Color(light: 0x5F7FA6, dark: 0x9DB8DA), // slate blue
-        Color(light: 0x8A6BB0, dark: 0xBCA5DD), // lavender
-        Color(light: 0xA9833F, dark: 0xD6B170), // sand
-        Color(light: 0xBA6657, dark: 0xE0897A), // terracotta
-        Color(light: 0x4A9A9A, dark: 0x7CCBC9), // teal
-        Color(light: 0xC06A8C, dark: 0xE49DBB), // rose
-        Color(light: 0x6E8B3D, dark: 0xA9C67A), // olive
-        Color(light: 0x5B7488, dark: 0x9DB3C2), // steel
-        Color(light: 0x8C5A3C, dark: 0xC99878), // walnut
-        Color(light: 0x7A7A86, dark: 0xB4B4BE), // grey
+        Color(light: 0x3E9A6B, dark: 0x3E9A6B), // green
+        Color(light: 0xCD7B35, dark: 0xCD7B35), // orange
+        Color(light: 0x3B7DD8, dark: 0x3B7DD8), // blue
+        Color(light: 0x8A66C9, dark: 0x8A66C9), // purple
+        Color(light: 0xC48A1E, dark: 0xC48A1E), // sand
+        Color(light: 0xD9604E, dark: 0xD9604E), // red
+        Color(light: 0x2FA3A0, dark: 0x2FA3A0), // teal
+        Color(light: 0xCE5C86, dark: 0xCE5C86), // rose
+        Color(light: 0x6E9B2F, dark: 0x6E9B2F), // olive
+        Color(light: 0x5F7F9C, dark: 0x5F7F9C), // steel
+        Color(light: 0x9A6544, dark: 0x9A6544), // walnut
+        Color(light: 0x8A8A99, dark: 0x8A8A99), // grey
     ]
 
     static func color(_ index: Int) -> Color { all[((index % all.count) + all.count) % all.count] }
@@ -47,7 +47,7 @@ struct IconBadge: View {
 
     var body: some View {
         Image(systemName: icon)
-            .font(.system(size: size * 0.44, weight: .semibold))
+            .font(.app(size: size * 0.44, weight: .semibold))
             .foregroundStyle(filled ? .white : tint)
             .frame(width: size, height: size)
             .background(filled ? tint : tint.opacity(0.16), in: Circle())
@@ -60,7 +60,7 @@ struct MoneyText: View {
     let amount: Minor
     let currency: String
     var type: RecordType?
-    var font: Font = .body.weight(.semibold)
+    var font: Font = .app(.body).weight(.semibold)
 
     var body: some View {
         Text(text)
@@ -107,7 +107,7 @@ struct RecordRow: View {
                     HStack(spacing: 4) {
                         ForEach(labels) { label in
                             Text(label.name)
-                                .font(.caption2.weight(.semibold))
+                                .font(.app(.caption2).weight(.semibold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .foregroundStyle(AppColors.color(label.color))
@@ -118,7 +118,7 @@ struct RecordRow: View {
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 3) {
-                MoneyText(amount: shownAmount, currency: shownCurrency, type: shownType, font: .adaptive(.body.weight(.semibold), mac: .system(size: 17, weight: .semibold)))
+                MoneyText(amount: shownAmount, currency: shownCurrency, type: shownType, font: .adaptive(.app(.body).weight(.semibold), mac: .app(size: 17, weight: .semibold)))
                 if let balanceAfter {
                     Text("остаток \(Money.format(balanceAfter, shownCurrency))")
                         .font(.rowCaption).monospacedDigit()
@@ -129,7 +129,7 @@ struct RecordRow: View {
                     Text(record.date.formatted(.dateTime.hour().minute())).font(.rowCaption).foregroundStyle(.tertiary)
                 }
                 if !record.photoNames.isEmpty {
-                    Image(systemName: "paperclip").font(.caption2).foregroundStyle(.tertiary)
+                    Image(systemName: "paperclip").font(.app(.caption2)).foregroundStyle(.tertiary)
                         .accessibilityLabel("Есть фото")
                 }
             }
@@ -207,8 +207,8 @@ struct PeriodBar: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(period.title).font(.headline)
-                    Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                    Text(period.title).font(.app(.headline))
+                    Image(systemName: "chevron.down").font(.app(.caption).weight(.bold)).foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
@@ -326,10 +326,10 @@ struct HeroAmount: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(caption).font(.adaptive(.subheadline.weight(.semibold), mac: .system(size: 15, weight: .semibold))).foregroundStyle(.secondary)
+            Text(caption).font(.adaptive(.app(.subheadline).weight(.semibold), mac: .app(size: 15, weight: .semibold))).foregroundStyle(.secondary)
             HStack(spacing: 10) {
                 Text(Money.format(amount, currency))
-                    .font(.system(size: 34, weight: .bold).monospacedDigit())
+                    .font(.app(size: 34, weight: .bold).monospacedDigit())
                     .foregroundStyle(amount < 0 ? Palette.expense : .primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -348,7 +348,7 @@ struct PrivacyEye: View {
         @Bindable var privacy = Privacy.shared
         Button { privacy.hidden.toggle() } label: {
             Image(systemName: privacy.hidden ? "eye.slash" : "eye")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.app(size: 14, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .frame(width: 28, height: 28)
                 .background(Color.cardBackground, in: Circle())
@@ -375,7 +375,7 @@ struct ColorChoice: View {
                         .frame(width: 34, height: 34)
                         .overlay {
                             if selection == index {
-                                Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white)
+                                Image(systemName: "checkmark").font(.app(.caption).weight(.bold)).foregroundStyle(.white)
                             }
                         }
                 }
@@ -417,9 +417,9 @@ struct EmptyHint: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: icon).font(.system(size: 34, weight: .semibold)).foregroundStyle(Palette.accent)
-            Text(title).font(.headline)
-            Text(message).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Image(systemName: icon).font(.app(size: 34, weight: .semibold)).foregroundStyle(Palette.accent)
+            Text(title).font(.app(.headline))
+            Text(message).font(.app(.subheadline)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
                     .buttonStyle(.borderedProminent)
@@ -469,7 +469,7 @@ struct AmountInput: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .font(.system(size: 34, weight: .bold).monospacedDigit())
+            .font(.app(size: 34, weight: .bold).monospacedDigit())
             // VoiceOver reads "Сумма, 450", not a bare number that sounds like a keypad key.
             .accessibilityLabel(title)
             .accessibilityValue(text.isEmpty ? "ноль" : text)
@@ -488,12 +488,12 @@ struct AmountInput: View {
                 .labelsHidden()
                 .multilineTextAlignment(.leading)
                 .accessibilityLabel(title)
-                .font(.system(size: 30, weight: .bold).monospacedDigit())
+                .font(.app(size: 30, weight: .bold).monospacedDigit())
                 .foregroundStyle(tint)
                 .textFieldStyle(.plain)
             #endif
             Text(CurrencyCatalog.symbol(currency))
-                .font(.title2.weight(.semibold))
+                .font(.app(.title2).weight(.semibold))
                 .foregroundStyle(tint.opacity(0.8))
         }
         .padding(.horizontal, 16)
@@ -573,11 +573,11 @@ extension Font {
     }
 
     /// Row titles: body on the iPhone, 17 on the Mac.
-    static let rowTitle = adaptive(.body.weight(.medium), mac: .system(size: 17, weight: .medium))
+    static let rowTitle = adaptive(.app(.body), mac: .app(size: 17, weight: .medium))
     /// Second lines of rows.
-    static let rowDetail = adaptive(.footnote, mac: .system(size: 14))
+    static let rowDetail = adaptive(.app(.footnote), mac: .app(size: 14))
     /// Small captions in rows and tiles.
-    static let rowCaption = adaptive(.caption, mac: .system(size: 12))
+    static let rowCaption = adaptive(.app(.caption), mac: .app(size: 12))
 }
 
 /// The container of every add and edit form. On the iPhone a navigation stack for the bar and pushed pickers;
@@ -606,7 +606,7 @@ extension View {
         #if os(macOS)
         safeAreaInset(edge: .top, spacing: 0) {
             ZStack {
-                Text(title).font(.headline).lineLimit(1).padding(.horizontal, 130)
+                Text(title).font(.app(.headline)).lineLimit(1).padding(.horizontal, 130)
                 HStack {
                     cancel()
                         .keyboardShortcut(.cancelAction)
@@ -642,7 +642,7 @@ struct PickerLink<Destination: View, Label: View>: View {
         Button { showing = true } label: {
             HStack {
                 label()
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.app(.caption).weight(.bold)).foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
         }

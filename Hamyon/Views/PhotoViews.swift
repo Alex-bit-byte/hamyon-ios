@@ -41,7 +41,7 @@ struct PhotoAttachments: View {
                                     .accessibilityLabel("Фото \(index + 1)")
                                 Button { names.removeAll { $0 == name } } label: {
                                     Image(systemName: "xmark.circle.fill")
-                                        .font(.title3)
+                                        .font(.app(.title3))
                                         .symbolRenderingMode(.palette)
                                         .foregroundStyle(.white, .black.opacity(0.55))
                                 }
@@ -61,7 +61,7 @@ struct PhotoAttachments: View {
                 .foregroundStyle(Palette.accent)
             } else if room > 0 && PhotoStore.isFull {
                 Text("Фото занимают \(Self.megabytes(PhotoStore.totalBytes())) МБ — это предел. Удалите старые фото в «Настройки → Данные», чтобы добавить новые.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.app(.footnote)).foregroundStyle(.secondary)
             } else if room > 0 {
                 PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) {
                     Label("Фото из галереи", systemImage: "photo.on.rectangle")
@@ -72,7 +72,7 @@ struct PhotoAttachments: View {
                 }
                 #endif
             } else {
-                Text("Фото: \(names.count) из \(Record.maxPhotos). Больше к записи не прикрепить.").font(.footnote).foregroundStyle(.secondary)
+                Text("Фото: \(names.count) из \(Record.maxPhotos). Больше к записи не прикрепить.").font(.app(.footnote)).foregroundStyle(.secondary)
             }
         }
         .onChange(of: picked) { _, items in
@@ -160,7 +160,7 @@ struct PhotoViewer: View {
             .scrollPosition(id: $current)
             Button { dismiss() } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.title)
+                    .font(.app(.title))
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.white, .white.opacity(0.25))
                     .padding(16)
@@ -193,8 +193,8 @@ private struct PhotoPage: View {
                     .onTapGesture(count: 2) { withAnimation { scale = 1; baseScale = 1 } }
             } else {
                 VStack(spacing: 8) {
-                    Image(systemName: "photo.badge.exclamationmark").font(.largeTitle)
-                    Text("Фото недоступно").font(.subheadline)
+                    Image(systemName: "photo.badge.exclamationmark").font(.app(.largeTitle))
+                    Text("Фото недоступно").font(.app(.subheadline))
                 }
                 .foregroundStyle(.white.opacity(0.7))
             }

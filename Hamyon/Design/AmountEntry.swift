@@ -25,7 +25,7 @@ struct AmountField<F: Hashable>: View {
                     .foregroundStyle(text.isEmpty ? tint.opacity(0.5) : tint)
                 Spacer(minLength: 0)
             }
-            .font(.title2.weight(.bold))
+            .font(.app(.title2).weight(.bold))
             .frame(minHeight: 36)
             .contentShape(Rectangle())
         }
@@ -36,7 +36,7 @@ struct AmountField<F: Hashable>: View {
             .focused(focus, equals: id)
             .submitLabel(.next)
             .onSubmit(onSubmit)
-            .font(.title3.weight(.bold))
+            .font(.app(.title3).weight(.bold))
             .foregroundStyle(tint)
             .modifier(AmountCellStyle(tint: tint, highlighted: focus.wrappedValue == id))
         #endif
@@ -80,7 +80,7 @@ struct AmountKeypad: View {
                     key("0")
                     Button { if !text.isEmpty { text.removeLast() } } label: {
                         Image(systemName: "delete.left")
-                            .font(.title3.weight(.medium))
+                            .font(.app(.title3).weight(.medium))
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
@@ -90,7 +90,7 @@ struct AmountKeypad: View {
             }
             Button(action: onNext) {
                 Text(nextTitle)
-                    .font(.headline)
+                    .font(.app(.headline))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .glassEffect(.regular.tint(Palette.accentStrong).interactive(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -106,7 +106,7 @@ struct AmountKeypad: View {
     private func key(_ symbol: String) -> some View {
         Button { press(symbol) } label: {
             Text(symbol)
-                .font(.title2.weight(.medium))
+                .font(.app(.title2).weight(.medium))
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))

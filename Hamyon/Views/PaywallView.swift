@@ -6,30 +6,23 @@ struct PaywallView: View {
     let feature: PlusFeature
     @Environment(\.dismiss) private var dismiss
 
-    private var benefits: [(String, String)] { PlusBenefits.all }
-
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
                         Image(systemName: feature.icon)
-                            .font(.title.weight(.bold))
+                            .font(.app(.title).weight(.bold))
                             .foregroundStyle(Palette.accent)
                             .frame(width: 56, height: 56)
                             .background(Palette.accent.opacity(0.16), in: Circle())
-                        Text("Hamyon Плюс").font(.title.weight(.bold))
-                        Text(feature.title).font(.headline)
+                        Text("Hamyon Плюс").font(.app(.title).weight(.bold))
+                        Text(feature.title).font(.app(.headline))
                         Text(feature.message).foregroundStyle(.secondary)
                     }
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(benefits, id: \.1) { icon, text in
-                            Label(text, systemImage: icon).labelStyle(BenefitLabelStyle())
-                        }
-                    }
-                    .card()
+                    PlusBento()
                     Text("Уведомления, валюты, страховочные копии и резервная копия данных остаются бесплатными. Если подписка закончится, ничего не удалится: просто нельзя будет добавлять новое сверх лимита.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.app(.footnote)).foregroundStyle(.secondary)
                     #if DEBUG
                     Button {
                         Entitlements.shared.isPlus = true
@@ -41,7 +34,7 @@ struct PaywallView: View {
                     .controlSize(.large)
                     .tint(Palette.accentStrong)
                     #else
-                    Text("Подписка появится в ближайшем обновлении.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Подписка появится в ближайшем обновлении.").font(.app(.footnote)).foregroundStyle(.secondary)
                     #endif
                     Button("Не сейчас") { dismiss() }
                         .frame(maxWidth: .infinity)
@@ -57,31 +50,6 @@ struct PaywallView: View {
             #if os(macOS)
             .frame(minWidth: 460, minHeight: 620)
             #endif
-        }
-    }
-}
-
-/// What the subscription opens; shared by the subscription screen and the welcome pages.
-enum PlusBenefits {
-    static let all: [(String, String)] = [
-        ("wallet.bifold.fill", "Любое число счетов"),
-        ("square.grid.2x2.fill", "Выбор подкатегорий в записях"),
-        ("paintpalette.fill", "Все цвета и чёрный режим"),
-        ("chart.pie.fill", "Графики и обзор года"),
-        ("calendar.badge.clock", "Больше бюджетов, платежей, целей, долгов и кредитов"),
-        ("magnifyingglass", "Поиск по сумме"),
-        ("wand.and.stars", "Бюджет по вашим тратам"),
-        ("photo.on.rectangle", "300 МБ для фото"),
-        ("tablecells", "Выгрузка в CSV"),
-    ]
-}
-
-struct BenefitLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 12) {
-            configuration.icon.foregroundStyle(Palette.accent).frame(width: 26)
-            configuration.title
-            Spacer(minLength: 0)
         }
     }
 }
@@ -116,9 +84,9 @@ private struct PlusLock: ViewModifier {
                 .overlay {
                     Button { paywall = feature } label: {
                         VStack(spacing: 8) {
-                            Image(systemName: "lock.fill").font(.title2.weight(.bold))
-                            Text(feature.title).font(.headline)
-                            Text("Доступно по подписке").font(.footnote).foregroundStyle(.secondary)
+                            Image(systemName: "lock.fill").font(.app(.title2).weight(.bold))
+                            Text(feature.title).font(.app(.headline))
+                            Text("Доступно по подписке").font(.app(.footnote)).foregroundStyle(.secondary)
                         }
                         .padding(.horizontal, 22)
                         .padding(.vertical, 16)

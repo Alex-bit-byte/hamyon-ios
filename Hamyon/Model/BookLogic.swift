@@ -390,6 +390,9 @@ struct BalanceForecast: Equatable {
     var remainder: Minor { now + loans + debts + budgets + plannedOutside + uncovered }
     /// How much of the remainder to put aside for goals.
     var savings: Minor { remainder > 0 ? Minor((Double(remainder) * Self.savingsShare).rounded(.down)) : 0 }
+
+    /// The part of the savings that falls on so many of the days left; the whole of it for that many or more.
+    func savings(days: Int) -> Minor { days >= daysLeft ? savings : savings * Minor(days) / Minor(max(1, daysLeft)) }
 }
 
 extension Book {

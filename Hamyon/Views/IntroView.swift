@@ -49,18 +49,6 @@ struct IntroView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                Button("Пропустить") { onFinish() }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .opacity(last ? 0 : 1)
-                    .disabled(last)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 8)
-            .frame(height: 44)
-
             ZStack {
                 ForEach(pages) { item in
                     if item.id == page {
@@ -91,22 +79,26 @@ struct IntroView: View {
             #if DEBUG
             if last {
                 Button("Включить Плюс (проверка)") { Entitlements.shared.isPlus = true; onFinish() }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.app(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.accent)
                     .padding(.bottom, 10)
             }
             #endif
             Button { last ? onFinish() : move(to: page + 1) } label: {
-                Text(last ? "Продолжить бесплатно" : "Дальше")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Palette.accentStrong, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                PrimaryLabel(title: last ? "Продолжить бесплатно" : "Дальше")
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.defaultAction)
             .padding(.horizontal, 24)
-            .padding(.bottom, 12)
+            Button("Пропустить") { onFinish() }
+                .font(.app(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+                .frame(height: 40)
+                // The offer page has no "Skip": its tiles get the height.
+                .frame(height: last ? 12 : 40)
+                .opacity(last ? 0 : 1)
+                .disabled(last)
         }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
@@ -127,29 +119,15 @@ struct IntroView: View {
 
     private func offerView(_ item: Page) -> some View {
         ScrollView {
-            VStack(spacing: 18) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 34, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 76, height: 76)
-                    .background(
-                        LinearGradient(colors: [item.tint.opacity(0.95), item.tint.opacity(0.62)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .shadow(color: item.tint.opacity(0.35), radius: 14, y: 6)
-                    .accessibilityHidden(true)
-                VStack(spacing: 6) {
-                    Text(item.title).font(.largeTitle.weight(.bold))
-                    Text(item.text).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            VStack(spacing: 12) {
+                HStack(spacing: 14) {
+                    BrandIcon(size: 48)
+                    Text(item.title).font(.app(size: 30, weight: .bold))
                 }
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(PlusBenefits.all, id: \.1) { icon, text in
-                        Label(text, systemImage: icon).labelStyle(BenefitLabelStyle())
-                    }
-                }
-                .card()
+                Text(item.text).font(.app(size: 14)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                PlusBento()
                 Text("Без Плюса приложение остаётся рабочим: уведомления, валюты и копии данных бесплатны навсегда. Подписку можно оформить позже в настройках.")
-                    .font(.footnote)
+                    .font(.app(.footnote))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
@@ -163,7 +141,7 @@ struct IntroView: View {
             Spacer(minLength: 0)
             if let symbol = item.symbol {
                 Image(systemName: symbol)
-                    .font(.system(size: 54, weight: .semibold))
+                    .font(.app(size: 54, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 120, height: 120)
                     .background(
@@ -173,13 +151,13 @@ struct IntroView: View {
                     .shadow(color: item.tint.opacity(0.35), radius: 18, y: 8)
                     .accessibilityHidden(true)
             } else {
-                BrandIcon(size: 132)
+                BrandIcon(size: 150).splashDestination()
             }
             VStack(spacing: 12) {
                 Text(item.title)
-                    .font(.largeTitle.weight(.bold))
+                    .font(.app(.largeTitle).weight(.bold))
                 Text(item.text)
-                    .font(.title3)
+                    .font(.app(.title3))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

@@ -18,7 +18,13 @@ struct RootView: View {
         @Bindable var router = router
         TabView(selection: Binding(get: { router.tab }, set: { new in
             // The "+" is a button that lives in the tab bar: it opens the form and leaves the tab as it was.
-            if new == .add { router.newRecord(accountID: router.addAccountID) } else { router.select(new) }
+            if new == .add {
+                #if os(iOS)
+                // Letting go after holding the "+" is not a tap on it.
+                if QuickMenu.shared.justUsed { return }
+                #endif
+                router.newRecord(accountID: router.addAccountID)
+            } else { router.select(new) }
         })) {
             Tab("Главная", systemImage: "house", value: AppTab.home) {
                 NavigationStack(path: $router.homePath) { DashboardView() }.id(router.resets[.home, default: 0])
@@ -47,11 +53,12 @@ struct RootView: View {
         .tint(Palette.accent)
         // Larger than the system default, like Finans.
         #if os(macOS)
-        .font(.title3)
+        .font(.app(.title3))
         .controlSize(.large)
         #else
         .dynamicTypeSize(.large ... .xxLarge)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .quickAccess()
         #endif
         .entryPanel(item: $router.editor) { request in
             RecordForm(request: request)
@@ -107,6 +114,15 @@ struct AccountForAdd: ViewModifier {
 }
 
 extension View {
+    /// Swipe to the left to delete, in the lists of the plans. The list asks before it deletes.
+    func deleteSwipe(_ ask: @escaping () -> Void) -> some View {
+        swipeActions(edge: .trailing) {
+            // Not a destructive role: the row must stay until the question is answered.
+            Button(action: ask) { Label("Удалить", systemImage: "trash") }
+                .tint(Palette.expense)
+        }
+    }
+
     /// The "+" for a new record: floating on the iPhone, in the toolbar on the Mac and iPad.
     func addRecordButton(accountID: UUID? = nil) -> some View {
         #if os(iOS)
@@ -117,6 +133,25 @@ extension View {
         toolbar {
             ToolbarItem(placement: .primaryAction) { NewRecordButton(accountID: accountID) }
         }
+        #endif
+    }
+
+    /// The title of a tab's first screen: large, on the left, on the same row as its buttons (as on Android).
+    func screenTitle(_ title: String) -> some View {
+        #if os(iOS)
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            // Scrolled content ends at the lower edge of the header instead of showing through the title.
+            .scrollEdgeEffectStyle(.hard, for: .top)
+            .toolbar {
+                ToolbarItem(placement: .principal) { Color.clear.frame(width: 0, height: 0).accessibilityHidden(true) }
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(title).font(.app(size: 26, weight: .heavy)).fixedSize().accessibilityAddTraits(.isHeader)
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+        #else
+        navigationTitle(title)
         #endif
     }
 

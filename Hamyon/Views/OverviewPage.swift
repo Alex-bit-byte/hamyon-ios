@@ -61,7 +61,7 @@ struct YearOverview: View {
 
     private var footnote: some View {
         Text("Свободные деньги: доходы минус долги, кредиты и бюджет. Пока в месяце нет дохода, они не считаются. Кредиты включают платежи по графику вперёд.")
-            .font(.footnote).foregroundStyle(.secondary)
+            .font(.app(.footnote)).foregroundStyle(.secondary)
     }
 
     /// The cards run from January; bring the current month into view.
@@ -97,7 +97,7 @@ struct YearOverview: View {
         HStack {
             CircleIconButton(icon: "chevron.left", label: "Предыдущий год") { year -= 1; more = 0 }
             Spacer()
-            Text(String(year)).font(.headline).monospacedDigit()
+            Text(String(year)).font(.app(.headline)).monospacedDigit()
             Spacer()
             CircleIconButton(icon: "chevron.right", label: "Следующий год") { year += 1; more = 0 }
         }
@@ -117,7 +117,7 @@ private struct MonthCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(monthTitle(month.start)).font(.title3.weight(.semibold))
+            Text(monthTitle(month.start)).font(.app(.title3).weight(.semibold))
             Divider()
             AmountLine(title: "Доходы", amount: amount(month.income), tint: Palette.income)
             AmountLine(title: "Долги", amount: amount(month.debts), tint: Palette.loan)
@@ -140,14 +140,14 @@ private struct TotalsCard: View {
     var body: some View {
         let free = months.reduce(Minor(0)) { $0 + ($1.free ?? 0) }
         VStack(alignment: .leading, spacing: 10) {
-            Text("Итого").font(.title3.weight(.semibold))
+            Text("Итого").font(.app(.title3).weight(.semibold))
             Divider()
             AmountLine(title: "Доходы", amount: amount(months.reduce(0) { $0 + $1.income }), tint: Palette.income)
             AmountLine(title: "Долги", amount: amount(months.reduce(0) { $0 + $1.debts }), tint: Palette.loan)
             AmountLine(title: "Кредиты", amount: amount(months.reduce(0) { $0 + $1.loans }), tint: Palette.loan)
             AmountLine(title: "Бюджет", amount: amount(months.reduce(0) { $0 + $1.budget }), tint: Palette.expense)
             HStack {
-                Text("Свободные деньги").font(.body.weight(.bold))
+                Text("Свободные деньги").font(.app(.body).weight(.bold))
                 Spacer()
                 BalancePill(amount: amount(free))
             }
@@ -209,7 +209,7 @@ private struct OverviewTable {
             }
         }
         #if os(macOS)
-        .font(.system(size: 17))
+        .font(.app(size: 17))
         #endif
         .padding(.horizontal, 14)
         .padding(.vertical, rowPadding)
@@ -217,7 +217,7 @@ private struct OverviewTable {
 
     private func head(_ title: String, leading: Bool = false) -> AnyView {
         AnyView(Text(title)
-            .font(.subheadline.weight(.bold))
+            .font(.app(.subheadline).weight(.bold))
             .foregroundStyle(.secondary)
             .lineLimit(2)
             .multilineTextAlignment(leading ? .leading : .trailing)

@@ -16,28 +16,28 @@ struct GoalSummary: View {
                 Circle().trim(from: 0, to: done ? 1 : Book.progress(of: goal))
                     .stroke(AppColors.color(goal.color), style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Image(systemName: goal.icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(AppColors.color(goal.color))
+                Image(systemName: goal.icon).font(.app(size: 16, weight: .semibold)).foregroundStyle(AppColors.color(goal.color))
             }
             .frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 3) {
                 Text(goal.name).font(.rowTitle).lineLimit(1)
                 if done {
                     Text("Достигнута · \(Money.format(goal.target, currency))")
-                        .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                        .font(.app(.footnote)).foregroundStyle(.secondary).monospacedDigit()
                 } else {
                     Text("\(Money.format(goal.saved, currency)) из \(Money.format(goal.target, currency))")
-                        .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                        .font(.app(.footnote)).foregroundStyle(.secondary).monospacedDigit()
                     if let monthly = Book.monthlyNeeded(for: goal), goal.state == .active {
-                        Text("Откладывать \(Money.format(monthly, currency)) в месяц").font(.caption).foregroundStyle(Palette.savingsButton)
+                        Text("Откладывать \(Money.format(monthly, currency)) в месяц").font(.app(.caption)).foregroundStyle(Palette.savingsButton)
                     }
                 }
             }
             Spacer()
             if done {
-                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Palette.income)
+                Image(systemName: "checkmark.circle.fill").font(.app(.title2)).foregroundStyle(Palette.income)
                     .accessibilityLabel("Достигнута")
             } else {
-                Text("\(Int((Book.progress(of: goal) * 100).rounded())) %").font(.headline.monospacedDigit())
+                Text("\(Int((Book.progress(of: goal) * 100).rounded())) %").font(.app(.headline).monospacedDigit())
             }
         }
         .contentShape(Rectangle())
@@ -92,6 +92,7 @@ struct GoalsView: View {
                                     Button { withdrawOnly = false; depositing = goal } label: { Label("Внести", systemImage: "plus") }.tint(Palette.savingsButton)
                                 }
                             }
+                            .deleteSwipe { deleting = goal }
                             .contextMenu {
                                 if goal.state == .reached {
                                     Button { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { store.repeatGoal(goal.id) } } label: { Label("Повторить", systemImage: "arrow.clockwise") }
@@ -135,7 +136,7 @@ struct GoalsView: View {
             Group {
                 if let icon { Label(title, systemImage: icon) } else { Text(title) }
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.app(.subheadline).weight(.semibold))
             .foregroundStyle(tint)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
@@ -333,6 +334,7 @@ struct DebtsView: View {
     @Environment(Store.self) private var store
     @State private var adding = false
     @State private var paywall: PlusFeature?
+    @State private var deleting: Debt?
 
     var body: some View {
         let book = store.book
@@ -350,6 +352,7 @@ struct DebtsView: View {
                     Section {
                         ForEach(active) { debt in
                             NavigationLink { DebtDetailView(debtID: debt.id) } label: { DebtRow(debt: debt, book: book) }
+                                .deleteSwipe { deleting = debt }
                         }
                     } header: {
                         HStack {
@@ -367,6 +370,7 @@ struct DebtsView: View {
                 Section("Закрытые") {
                     ForEach(closed) { debt in
                         NavigationLink { DebtDetailView(debtID: debt.id) } label: { DebtRow(debt: debt, book: book) }
+                            .deleteSwipe { deleting = debt }
                     }
                 }
                 .cardRows()
@@ -376,6 +380,8 @@ struct DebtsView: View {
         .pullToAdd { Entitlements.shared.attempt(.debts, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle("Долги")
         .inlineTitle()
+        .appDialog(item: $deleting, title: { "Удалить долг «\($0.person)»?" }, message: { _ in "Уже сделанные записи останутся." },
+                   choices: { debt in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(debt: debt.id) }] })
         .toolbar {
             ToolbarItem(placement: .primaryAction) { Button { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый долг", systemImage: "plus") } }
         }
@@ -404,13 +410,13 @@ struct DebtRow: View {
                     case .forgiven: Text("Прощён")
                     }
                 }
-                .font(.footnote)
+                .font(.app(.footnote))
                 .foregroundStyle(overdue ? Palette.expense : .secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 3) {
                 Text(Money.format(book.remaining(debt), currency)).fontWeight(.semibold).monospacedDigit()
-                Text("из \(Money.format(debt.amount, currency))").font(.caption).foregroundStyle(.secondary)
+                Text("из \(Money.format(debt.amount, currency))").font(.app(.caption)).foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -439,7 +445,7 @@ struct DebtDetailView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(debt.direction == .lent ? "\(debt.person) должен вам" : "Вы должны: \(debt.person)")
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                            .font(.app(.subheadline).weight(.semibold)).foregroundStyle(.secondary)
                         HeroAmount(caption: "Осталось", amount: book.remaining(debt), currency: currency)
                         ProgressBar(value: debt.amount > 0 ? Double(book.repaid(debt)) / Double(debt.amount) : 0, warnAt: 2, tint: Palette.income)
                         AmountLine(title: "Сумма долга", amount: Money.double(debt.amount))

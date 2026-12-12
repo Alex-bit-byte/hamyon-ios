@@ -77,7 +77,7 @@ struct AccountsManager: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(account.name).foregroundStyle(.primary)
                     Text(account.kind.title + (account.excludedFromStats ? " · вне статистики" : ""))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 MoneyText(amount: book.balance(of: account.id), currency: account.currency)
@@ -116,7 +116,7 @@ struct CategoriesManager: View {
                     categoryRow(category, isChild: false)
                     ForEach(book.children(of: category.id)) { child in categoryRow(child, isChild: true) }
                     Button { editing = CategoryEditorRequest(category: nil, parent: category, kind: kind) } label: {
-                        Label("Подкатегория", systemImage: "plus").font(.subheadline)
+                        Label("Подкатегория", systemImage: "plus").font(.app(.subheadline))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Palette.accent)
@@ -140,7 +140,7 @@ struct CategoriesManager: View {
             HStack(spacing: 12) {
                 IconBadge(icon: category.icon, tint: AppColors.color(category.color), size: isChild ? 30 : 38)
                 Text(category.name)
-                    .font(isChild ? .body : .body.weight(.semibold))
+                    .font(isChild ? .app(.body) : .app(.body).weight(.semibold))
                     .foregroundStyle(category.hidden ? .secondary : .primary)
                 Spacer()
                 if category.hidden { Image(systemName: "eye.slash").foregroundStyle(.tertiary) }
@@ -341,7 +341,7 @@ struct TemplatesManager: View {
                             IconBadge(icon: category?.icon ?? template.type.icon, tint: category.map { AppColors.color($0.color) } ?? template.type.tint)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(template.name)
-                                Text(category?.name ?? template.type.title).font(.footnote).foregroundStyle(.secondary)
+                                Text(category?.name ?? template.type.title).font(.app(.footnote)).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if template.amount > 0 {
@@ -352,7 +352,7 @@ struct TemplatesManager: View {
                                 Button { editing = TemplateEditorRequest(template: template) } label: { Label("Изменить", systemImage: "pencil") }
                                 Button(role: .destructive) { store.delete(template: template.id) } label: { Label("Удалить", systemImage: "trash") }
                             } label: {
-                                Image(systemName: "ellipsis.circle").font(.title3)
+                                Image(systemName: "ellipsis.circle").font(.app(.title3))
                             }
                             .menuStyle(.button)
                             .buttonStyle(.plain)
@@ -462,13 +462,34 @@ struct TemplateForm: View {
 struct CurrenciesManager: View {
     @Environment(Store.self) private var store
     @State private var editing: CurrencyEditorRequest?
+    @State private var loading = false
+    @State private var status: String?
+
+    private func update() {
+        guard store.book.currencies.contains(where: { $0.code != store.book.baseCurrency }) else {
+            status = "Нечего обновлять: добавьте валюту."
+            return
+        }
+        loading = true
+        status = "Загружаем курсы…"
+        Task {
+            defer { loading = false }
+            guard let rates = await ExchangeRates.fetch() else {
+                status = "Не удалось загрузить курсы. Проверьте интернет или введите курс вручную."
+                return
+            }
+            let result = store.apply(rates)
+            status = "Обновлено валют: \(result.updated) (курсы на \(rates.date))"
+            if !result.missing.isEmpty { status! += "\nИсточник не знает: \(result.missing.joined(separator: ", ")). Курс остаётся прежним." }
+        }
+    }
 
     var body: some View {
         let book = store.book
         List {
             Section {
                 HStack {
-                    Text("\(book.baseCurrency) · \(CurrencyCatalog.name(book.baseCurrency))").font(.body.weight(.semibold))
+                    Text("\(book.baseCurrency) · \(CurrencyCatalog.name(book.baseCurrency))").font(.app(.body).weight(.semibold))
                     Spacer()
                     Text("Основная").foregroundStyle(.secondary)
                 }
@@ -483,7 +504,7 @@ struct CurrenciesManager: View {
                         HStack {
                             Text("\(currency.code) · \(CurrencyCatalog.name(currency.code))").foregroundStyle(.primary)
                             Spacer()
-                            Text("1 = \(currency.rate.formatted(.number.precision(.fractionLength(0...4)).locale(Locale(identifier: "ru_RU")))) \(CurrencyCatalog.symbol(book.baseCurrency))")
+                            Text("1 = \(currency.rate.formatted(.number.precision(.significantDigits(1...6)).locale(Locale(identifier: "ru_RU")))) \(CurrencyCatalog.symbol(book.baseCurrency))")
                                 .foregroundStyle(.secondary).monospacedDigit()
                         }
                         .contentShape(Rectangle())
@@ -500,7 +521,15 @@ struct CurrenciesManager: View {
             } header: {
                 Text("Другие валюты")
             } footer: {
-                Text("Курс вводится вручную: сколько основной валюты стоит одна единица.")
+                Text("Курс — сколько основной валюты стоит одна единица.")
+            }
+            .cardRows()
+            Section {
+                Button(action: update) { Label("Обновить курсы из интернета", systemImage: "arrow.clockwise") }
+                    .disabled(loading)
+                if let status { Text(status).font(.app(.footnote)).foregroundStyle(.secondary) }
+            } footer: {
+                Text(ratesNote)
             }
             .cardRows()
         }
@@ -516,6 +545,8 @@ struct CurrencyEditorRequest: Identifiable {
     let code: String
 }
 
+private let ratesNote = "Курсы рыночные (открытый источник currency-api, обновляется раз в день), не курс вашего банка. Загрузка только по этой кнопке; в запросе нет данных о вас и ваших деньгах. Курс всегда можно поправить вручную."
+
 struct CurrencyForm: View {
     let code: String
     @Environment(Store.self) private var store
@@ -524,6 +555,26 @@ struct CurrencyForm: View {
     @State private var problem: String?
     @FocusState private var rateFocused: Bool
     @State private var confirmingBase = false
+    @State private var loading = false
+    @State private var status: String?
+
+    private func take() {
+        loading = true
+        status = "Загружаем курсы…"
+        Task {
+            defer { loading = false }
+            guard let rates = await ExchangeRates.fetch() else {
+                status = "Не удалось загрузить курсы. Проверьте интернет или введите курс вручную."
+                return
+            }
+            guard let rate = rates.rate(code, in: store.book.baseCurrency) else {
+                status = "В источнике нет валюты \(code). Введите курс вручную."
+                return
+            }
+            rateText = rate.formatted(.number.grouping(.never).precision(.significantDigits(1...ExchangeRates.digits)).locale(Locale(identifier: "ru_RU")))
+            status = "Курс на \(rates.date). Нажмите «Сохранить»."
+        }
+    }
 
     private var typedRate: Decimal? {
         let normalized = rateText.replacingOccurrences(of: ",", with: ".").filter { !$0.isWhitespace }
@@ -540,7 +591,7 @@ struct CurrencyForm: View {
                     HStack {
                         Text("1 \(code) =")
                         TextField("", text: $rateText, prompt: Text("Курс"))
-                            .amountOnly($rateText, decimals: 6)
+                            .amountOnly($rateText, decimals: 12)
                             .labelsHidden()
                             .focused($rateFocused)
                             .task {
@@ -553,9 +604,17 @@ struct CurrencyForm: View {
                             #endif
                         Text(CurrencyCatalog.symbol(book.baseCurrency))
                     }
-                    .font(.title3.weight(.semibold))
+                    .font(.app(.title3).weight(.semibold))
                 } footer: {
                     if let problem { Text(problem).foregroundStyle(Palette.expense) }
+                }
+                .cardRows()
+                Section {
+                    Button(action: take) { Label("Взять курс из интернета", systemImage: "arrow.down.circle") }
+                        .disabled(loading)
+                    if let status { Text(status).font(.app(.footnote)).foregroundStyle(.secondary) }
+                } footer: {
+                    Text(ratesNote)
                 }
                 .cardRows()
                 Section {
@@ -606,7 +665,7 @@ struct CurrencyForm: View {
                        }])
             .onAppear {
                 if let rate = book.currencies.first(where: { $0.code == code })?.rate {
-                    rateText = rate.formatted(.number.grouping(.never).precision(.fractionLength(0...6)).locale(Locale(identifier: "ru_RU")))
+                    rateText = rate.formatted(.number.grouping(.never).precision(.significantDigits(1...ExchangeRates.digits)).locale(Locale(identifier: "ru_RU")))
                 }
             }
         }

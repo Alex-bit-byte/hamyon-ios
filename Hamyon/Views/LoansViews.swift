@@ -27,6 +27,7 @@ struct LoansView: View {
     @Environment(Store.self) private var store
     @State private var adding = false
     @State private var paywall: PlusFeature?
+    @State private var deleting: Loan?
 
     var body: some View {
         let book = store.book
@@ -56,6 +57,7 @@ struct LoansView: View {
                                 .tint(Palette.accentStrong)
                             }
                         }
+                        .deleteSwipe { deleting = loan }
                     }
                 } header: {
                     HStack {
@@ -71,6 +73,7 @@ struct LoansView: View {
                 Section("Выплаченные") {
                     ForEach(closed) { loan in
                         NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, book: book) }
+                            .deleteSwipe { deleting = loan }
                     }
                 }
                 .cardRows()
@@ -80,6 +83,8 @@ struct LoansView: View {
         .pullToAdd { Entitlements.shared.attempt(.loans, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle("Кредиты")
         .inlineTitle()
+        .appDialog(item: $deleting, title: { "Удалить кредит «\($0.name)»?" }, message: { _ in "Уже сделанные записи останутся." },
+                   choices: { loan in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(loan: loan.id) }] })
         .toolbar {
             ToolbarItem(placement: .primaryAction) { Button { Entitlements.shared.attempt(.loans, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый кредит", systemImage: "plus") } }
         }
@@ -101,10 +106,10 @@ struct LoanRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(loan.name).font(.rowTitle).lineLimit(1)
                     Text([loan.lender, "\(rateText(loan.annualRate)) % годовых"].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.app(.footnote)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
-                Text("\(Int((summary.progress * 100).rounded())) %").font(.headline.monospacedDigit())
+                Text("\(Int((summary.progress * 100).rounded())) %").font(.app(.headline).monospacedDigit())
             }
             ProgressBar(value: summary.progress, warnAt: 2, tint: AppColors.color(loan.color))
             HStack {
@@ -116,7 +121,7 @@ struct LoanRow: View {
                 Spacer()
                 Text("Осталось \(Money.format(summary.remaining, currency))").fontWeight(.semibold)
             }
-            .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            .font(.app(.footnote)).foregroundStyle(.secondary).monospacedDigit()
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -143,7 +148,7 @@ struct LoanDetailView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
                         Text([loan.lender, "\(rateText(loan.annualRate)) % годовых, \(termTitle(loan.termMonths))"].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                            .font(.app(.subheadline).weight(.semibold)).foregroundStyle(.secondary)
                         HeroAmount(caption: "Осталось выплатить", amount: summary.remaining, currency: currency)
                         ProgressBar(value: summary.progress, warnAt: 2, tint: AppColors.color(loan.color))
                         AmountLine(title: "Сумма кредита", amount: Money.double(loan.principal))
@@ -207,14 +212,14 @@ struct LoanDetailView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.date.shortDate).fontWeight(isNext ? .semibold : .regular)
                 Text("долг \(Money.format(row.principal, currency))")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
                 Text("проценты \(Money.format(row.interest, currency))")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Money.format(row.payment, currency)).fontWeight(.semibold).monospacedDigit()
-                Text("остаток \(Money.format(row.balanceAfter, currency))").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text("остаток \(Money.format(row.balanceAfter, currency))").font(.app(.caption)).foregroundStyle(.secondary).monospacedDigit()
             }
         }
         .opacity(row.isPaid ? 0.6 : 1)
@@ -456,9 +461,9 @@ struct LoanForm: View {
                     }
                     if custom != nil {
                         HStack {
-                            Text("По расчёту: \(Money.format(calculated, currency))").font(.footnote).foregroundStyle(.secondary)
+                            Text("По расчёту: \(Money.format(calculated, currency))").font(.app(.footnote)).foregroundStyle(.secondary)
                             Spacer()
-                            Button("Вернуть расчётный") { paymentEdited = false; refreshPayment() }.font(.footnote)
+                            Button("Вернуть расчётный") { paymentEdited = false; refreshPayment() }.font(.app(.footnote))
                         }
                     }
                 } else {
