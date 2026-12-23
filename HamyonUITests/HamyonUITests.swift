@@ -476,6 +476,35 @@ final class HamyonUITests: XCTestCase {
         XCTAssertTrue(button(containing: "Автокредит").waitForExistence(timeout: 3))
     }
 
+    /// «Частые траты» on Home: one tap records, «Отменить» takes it back, an amount that varies is a second tap,
+    /// and an expense of one's own gets a tile.
+    func testP2_frequentExpenses() {
+        launchDemo()
+        let coffee = button(containing: "Кофе, 18")
+        scroll(to: coffee)
+        coffee.tap()
+        let undo = app.buttons["Отменить"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
+
+        button(containing: "Магазин у дома, разная").tap()
+        XCTAssertTrue(text(containing: "Сколько потратили?").waitForExistence(timeout: 3))
+        button(containing: "55").tap()
+        XCTAssertTrue(text(containing: "Магазин у дома, 55").waitForExistence(timeout: 3))
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 8), "the line goes away by itself")
+
+        button(containing: "Магазин у дома, разная").tap()
+        app.buttons["Другая сумма"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 4), "the record form with its keypad")
+        app.buttons["Отмена"].firstMatch.tap()
+
+        let add = app.buttons["Добавить свою трату"].firstMatch
+        scroll(to: add)
+        add.tap()
+        XCTAssertTrue(app.navigationBars["Частая трата"].waitForExistence(timeout: 3))
+    }
+
     /// A loan taken two months ago, with automatic payments: what was paid before is not recorded again.
     func testP2_anOlderLoanDoesNotRecordItsPastPayments() {
         launchFresh()

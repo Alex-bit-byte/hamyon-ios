@@ -352,6 +352,8 @@ nonisolated struct Debt: Codable, Hashable, Identifiable {
 
 nonisolated enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
     case balanceTrend, lastRecords, spending, cashFlow, planned, budgets, goals
+    /// Never saved in the book, see `home(_:frequentAt:)`.
+    case frequent
 
     var id: String { rawValue }
 
@@ -364,6 +366,7 @@ nonisolated enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
         case .planned: "Ближайшие платежи"
         case .budgets: "Бюджеты"
         case .goals: "Цели"
+        case .frequent: "Частые траты"
         }
     }
 
@@ -376,6 +379,7 @@ nonisolated enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
         case .planned: "calendar.badge.clock"
         case .budgets: "gauge.with.dots.needle.33percent"
         case .goals: "flag"
+        case .frequent: "bolt"
         }
     }
 }

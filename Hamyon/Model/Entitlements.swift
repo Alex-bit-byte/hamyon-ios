@@ -67,8 +67,8 @@ enum PlusFeature: String, Identifiable {
         }
         switch self {
         case .subcategories: return "Подкатегории можно создавать в настройках, а выбирать их в записях — по подписке. Уже выбранные остаются."
-        case .theme: return "Без подписки доступны зелёный цвет и режимы «Система», «Светлый», «Тёмный»."
-        case .charts: return "Диаграмма расходов и график в отчёте открываются по подписке."
+        case .theme: return "Без подписки доступны бирюзовый цвет и режимы «Система», «Светлый», «Тёмный»."
+        case .charts: return "Диаграмма по категориям за текущий месяц бесплатная. Другие периоды и график в отчёте открываются по подписке."
         case .overview: return "Обзор года открывается по подписке."
         case .amountSearch: return "Поиск по тексту бесплатный, поиск по сумме — по подписке."
         case .photos: return "Без подписки на фото отведено \(Entitlements.freePhotoBytes / 1_048_576) МБ, с подпиской — \(PhotoStore.maxTotalBytes / 1_048_576) МБ."
@@ -141,6 +141,11 @@ final class Entitlements {
 
     /// How much the photos may take now.
     var photoLimitBytes: Int { isPlus ? PhotoStore.maxTotalBytes : Self.freePhotoBytes }
+
+    /// The chart by category: this month is free, other periods come with the subscription.
+    func allowsCategoryChart(_ period: Period, now: Date = .now) -> Bool {
+        isPlus || (period.mode == .month && period.range.contains(now))
+    }
 
     static let freeColor = ThemeColor.teal
 

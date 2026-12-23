@@ -30,8 +30,30 @@ final class AppSettings {
     /// Names the user gave their own shopping lists, newest first: suggestions for a new one.
     var shoppingNames: [String] { didSet { UserDefaults.standard.set(shoppingNames, forKey: "HamyonShoppingNames") } }
 
+    /// Where «Частые траты» stands among the blocks of Home; -1 when it is taken off.
+    var frequentPlace: Int { didSet { UserDefaults.standard.set(frequentPlace, forKey: "HamyonFrequentPlace") } }
+
+    /// Simple or full; those who had the app before the modes stay with the full one.
+    var mode: AppMode { didSet { if !Self.inMemory { UserDefaults.standard.set(mode.rawValue, forKey: Self.modeKey) } } }
+    /// Sections of «Планы» switched on in the simple mode (raw names of `PlanningSection`).
+    var simpleSections: [String] { didSet { if !Self.inMemory { UserDefaults.standard.set(simpleSections, forKey: "HamyonSimpleSections") } } }
+
+    private static let modeKey = "HamyonMode"
+    /// UI tests neither read nor change the mode chosen on the device: full unless they ask for the simple one.
+    private static let inMemory = ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
+    /// What the first launch offers: the mode chosen before (after a reset), else the simple one.
+    static var suggestedMode: AppMode { UserDefaults.standard.string(forKey: modeKey).flatMap(AppMode.init) ?? .simple }
+
     private init() {
         let defaults = UserDefaults.standard
+        if Self.inMemory {
+            mode = ProcessInfo.processInfo.arguments.contains("-HamyonSimple") ? .simple : .full
+            simpleSections = []
+        } else {
+            mode = defaults.string(forKey: Self.modeKey).flatMap(AppMode.init) ?? .full
+            simpleSections = defaults.stringArray(forKey: "HamyonSimpleSections") ?? []
+        }
+        frequentPlace = defaults.object(forKey: "HamyonFrequentPlace") as? Int ?? 0
         shoppingNames = defaults.stringArray(forKey: "HamyonShoppingNames") ?? []
         quickActions = QuickAction.parse(defaults.string(forKey: "HamyonQuickActions") ?? "")
         spendingAsGrid = defaults.bool(forKey: "HamyonSpendingGrid")

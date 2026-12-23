@@ -66,7 +66,7 @@ struct RecordsView: View {
 
     /// The text is a number and the subscription is off: say that searching by amount needs it.
     private var showsAmountHint: Bool {
-        !Entitlements.shared.isPlus && Money.parse(search.trimmingCharacters(in: .whitespaces)).map { $0 > 0 } == true
+        !Entitlements.shared.isPlus && !AppSettings.shared.hidesLocked && Money.parse(search.trimmingCharacters(in: .whitespaces)).map { $0 > 0 } == true
     }
 
     var body: some View {

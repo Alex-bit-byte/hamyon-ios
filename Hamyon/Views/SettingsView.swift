@@ -13,14 +13,18 @@ struct SettingsView: View {
 
     var body: some View {
         let book = store.book
+        let app = AppSettings.shared
         List {
             Section {
+                row("Режим", "switch.2", AppColors.color(0), detail: app.mode.title) { ModeSettings() }
                 row("Общие", "slider.horizontal.3", AppColors.color(1)) { GeneralSettings() }
-                Button { editingWidgets = true } label: { label("Главная", "rectangle.3.group.fill", AppColors.color(2), detail: "Виджеты") }
-                    .buttonStyle(.plain)
+                if !app.isSimple {
+                    Button { editingWidgets = true } label: { label("Главная", "rectangle.3.group.fill", AppColors.color(2), detail: "Виджеты") }
+                        .buttonStyle(.plain)
+                }
                 row("Тема", "paintpalette.fill", AppTheme.shared.shownColor.accent, detail: AppTheme.shared.shownColor.title) { ThemeForm().navigationTitle("Тема").inlineTitle() }
                 #if os(iOS)
-                row("Быстрый доступ", "hand.tap.fill", AppColors.color(2)) { QuickAccessSettings() }
+                if !app.isSimple { row("Быстрый доступ", "hand.tap.fill", AppColors.color(2)) { QuickAccessSettings() } }
                 #endif
             }
             .cardRows()
@@ -28,8 +32,10 @@ struct SettingsView: View {
                 row("Счета", "wallet.bifold.fill", AppColors.color(0), detail: "\(book.accounts.count)") { AccountsManager() }
                 row("Валюты", "dollarsign.arrow.circlepath", AppColors.color(4), detail: book.baseCurrency) { CurrenciesManager() }
                 row("Категории", "square.grid.2x2.fill", AppColors.color(1), detail: "\(book.categories.filter { $0.parentID == nil }.count)") { CategoriesManager() }
-                row("Метки", "tag.fill", AppColors.color(3), detail: book.labels.isEmpty ? nil : "\(book.labels.count)") { LabelsManager() }
-                row("Шаблоны", "doc.on.doc.fill", AppColors.color(6), detail: book.templates.isEmpty ? nil : "\(book.templates.count)") { TemplatesManager() }
+                if !app.isSimple {
+                    row("Метки", "tag.fill", AppColors.color(3), detail: book.labels.isEmpty ? nil : "\(book.labels.count)") { LabelsManager() }
+                    row("Шаблоны", "doc.on.doc.fill", AppColors.color(6), detail: book.templates.isEmpty ? nil : "\(book.templates.count)") { TemplatesManager() }
+                }
             }
             .cardRows()
             Section {
@@ -254,10 +260,13 @@ struct HomeToolbar: ToolbarContent {
     @ViewBuilder private var buttons: some View {
         Button { Privacy.shared.hidden.toggle() } label: { icon(Privacy.shared.hidden ? "eye.slash" : "eye") }
             .accessibilityLabel(Privacy.shared.hidden ? "Показать суммы" : "Скрыть суммы")
-        NavigationLink { NotificationsView() } label: {
-            icon("bell", dot: hasSoon)
+        // Reminders come from the plans: without them the bell shows only when something has arrived.
+        if AppSettings.shared.showsPlanning || hasSoon {
+            NavigationLink { NotificationsView() } label: {
+                icon("bell", dot: hasSoon)
+            }
+            .accessibilityLabel("Уведомления")
         }
-        .accessibilityLabel("Уведомления")
         NavigationLink { SettingsView() } label: { icon("gearshape") }
             .accessibilityLabel("Настройки")
     }

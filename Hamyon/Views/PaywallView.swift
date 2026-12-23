@@ -61,18 +61,20 @@ extension View {
     }
 
     /// Without the subscription the content is blurred under a lock; a tap opens the subscription screen.
-    func plusLocked(_ feature: PlusFeature, height: CGFloat = 320) -> some View {
-        modifier(PlusLock(feature: feature, height: height))
+    /// `open`: this very content is free (the chart of the current month).
+    func plusLocked(_ feature: PlusFeature, height: CGFloat = 320, open: Bool = false) -> some View {
+        modifier(PlusLock(feature: feature, height: height, open: open))
     }
 }
 
 private struct PlusLock: ViewModifier {
     let feature: PlusFeature
     let height: CGFloat
+    let open: Bool
     @State private var paywall: PlusFeature?
 
     func body(content: Content) -> some View {
-        if Entitlements.shared.isPlus {
+        if open || Entitlements.shared.isPlus {
             content
         } else {
             content

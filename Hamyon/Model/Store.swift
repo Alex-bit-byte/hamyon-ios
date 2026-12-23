@@ -695,6 +695,7 @@ extension Store {
     }
 
     func setWidgets(_ widgets: [DashboardWidget]) {
-        update { $0.widgets = widgets }
+        AppSettings.shared.frequentPlace = widgets.firstIndex(of: .frequent) ?? -1
+        update { $0.widgets = widgets.filter { $0 != .frequent } }
     }
 }

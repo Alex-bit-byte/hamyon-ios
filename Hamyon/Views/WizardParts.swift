@@ -370,7 +370,8 @@ struct CategoryTiles: View {
                     }
                     ForEach(0..<(3 - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
                 }
-                ForEach(row.compactMap { $0 }.filter { chosenParents.contains($0.id) }) { parent in
+                // The simple mode knows top categories only, except where a subcategory is chosen already.
+                ForEach(row.compactMap { $0 }.filter { chosenParents.contains($0.id) && (!AppSettings.shared.isSimple || !selected.contains($0.id)) }) { parent in
                     subcategories(of: parent, book: book)
                 }
             }

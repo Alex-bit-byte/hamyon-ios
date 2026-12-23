@@ -163,24 +163,7 @@ struct DashboardView: View {
                 .modifier(HeroFade(scroll: scroll))
                 .accessibilityElement(children: .combine)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scroll.heroHeight = $0 }
-                if book.widgets.contains(.balanceTrend) {
-                    MonthTrend(book: book) { router.openStatistics(.balance) }
-                }
-                ForecastStrip(book: book)
-                accountsGrid
-                // The month's line is already at the top, a second card for it is not needed.
-                ForEach(book.widgets.filter { $0 != .balanceTrend }) { widget in
-                    WidgetCard(widget: widget)
-                }
-                Button { editingWidgets = true } label: {
-                    Label("Настроить главную", systemImage: "slider.horizontal.3")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.cardStroke) }
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Palette.accent)
+                if AppSettings.shared.isSimple { simpleBlocks } else { fullBlocks }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 70)
@@ -205,10 +188,40 @@ struct DashboardView: View {
         .entryPanel(isPresented: $addingAccount, height: 640) {
             AccountScreen(account: nil).appAppearance()
         }
+        .modifier(FrequentPanelsHost())
         .paywall($paywall)
         .entryPanel(isPresented: $editingWidgets, height: 600) {
             WidgetSettings().appAppearance()
         }
+    }
+
+    /// The simple mode: the accounts, the frequent expenses, the month and the last records.
+    @ViewBuilder private var simpleBlocks: some View {
+        accountsGrid
+        WidgetCard(widget: .frequent)
+        MonthSpendingCard()
+        WidgetCard(widget: .lastRecords)
+    }
+
+    @ViewBuilder private var fullBlocks: some View {
+        if book.widgets.contains(.balanceTrend) {
+            MonthTrend(book: book) { router.openStatistics(.balance) }
+        }
+        ForecastStrip(book: book)
+        accountsGrid
+        // The month's line is already at the top, a second card for it is not needed.
+        ForEach(DashboardWidget.home(book.widgets, frequentAt: AppSettings.shared.frequentPlace).filter { $0 != .balanceTrend }) { widget in
+            WidgetCard(widget: widget)
+        }
+        Button { editingWidgets = true } label: {
+            Label("Настроить главную", systemImage: "slider.horizontal.3")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.cardStroke) }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Palette.accent)
     }
 
     /// Two tiles side by side on the iPhone, wider tiles on the Mac.
@@ -353,6 +366,7 @@ struct WidgetCard: View {
         case .lastRecords: .records
         case .balanceTrend, .spending, .cashFlow: .statistics
         case .planned, .budgets, .goals: .planning
+        case .frequent: nil
         }
     }
 
@@ -365,6 +379,7 @@ struct WidgetCard: View {
         case .planned: plannedList
         case .budgets: budgetList
         case .goals: goalList
+        case .frequent: FrequentTiles()
         }
     }
 
@@ -646,7 +661,7 @@ struct WidgetSettings: View {
             } confirm: {
                 Button("Готово") { store.setWidgets(widgets); close() }
             }
-            .onAppear { widgets = store.book.widgets }
+            .onAppear { widgets = DashboardWidget.home(store.book.widgets, frequentAt: AppSettings.shared.frequentPlace) }
         }
     }
 }

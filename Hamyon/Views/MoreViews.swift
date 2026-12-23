@@ -2,9 +2,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct AboutView: View {
+    /// The letter of this build line; the version number itself has to stay digits for the App Store.
+    private static let stage = "b"
+
     private var version: String {
         let info = Bundle.main.infoDictionary
-        return "\(info?["CFBundleShortVersionString"] as? String ?? "1.0") (\(info?["CFBundleVersion"] as? String ?? "1"))"
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Self.stage))"
     }
 
     var body: some View {
@@ -378,6 +381,8 @@ struct TemplateEditorRequest: Identifiable {
 
 struct TemplateForm: View {
     let template: RecordTemplate?
+    /// Opened from «Частые траты» on Home: only an expense fits there.
+    var expenseOnly = false
     @Environment(Store.self) private var store
     private let close = SheetCloser()
     @State private var draft = RecordTemplate(name: "")
@@ -390,8 +395,10 @@ struct TemplateForm: View {
         FormChrome {
             Form {
                 Section {
-                    TextField("Название шаблона", text: $draft.name)
-                    SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
+                    TextField(expenseOnly ? "Название" : "Название шаблона", text: $draft.name)
+                    if !expenseOnly {
+                        SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
+                    }
                     AmountInput(title: "Сумма (можно оставить пустой)", text: $amountText, tint: draft.type.tint,
                                 currency: book.currency(of: draft.accountID), keypadShown: $keypadShown)
                     Picker("Счёт", selection: Binding(get: { draft.accountID }, set: { draft.accountID = $0 })) {
@@ -423,7 +430,7 @@ struct TemplateForm: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(template == nil ? "Новый шаблон" : "Шаблон") {
+            .formChrome(expenseOnly ? "Частая трата" : template == nil ? "Новый шаблон" : "Шаблон") {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Сохранить") {
@@ -440,7 +447,7 @@ struct TemplateForm: View {
                     .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
-            .alert("Проверьте шаблон", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            .alert(expenseOnly ? "Проверьте трату" : "Проверьте шаблон", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("Понятно", role: .cancel) {}
             } message: { Text(problem ?? "") }
             .onAppear {
@@ -738,19 +745,21 @@ struct DataManager: View {
                 }
                 .cardRows()
             }
-            Section {
-                Button {
-                    if Entitlements.shared.isPlus {
-                        csv = CSVDocument(text: CSVExport.records(book))
-                        exportingCSV = true
-                    } else {
-                        paywall = .csv
-                    }
-                } label: { Label("Выгрузить записи в CSV…", systemImage: Entitlements.shared.isPlus ? "tablecells" : "lock.fill") }
-            } footer: {
-                Text("Таблица для Numbers или Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки.")
+            if !AppSettings.shared.hidesLocked {
+                Section {
+                    Button {
+                        if Entitlements.shared.isPlus {
+                            csv = CSVDocument(text: CSVExport.records(book))
+                            exportingCSV = true
+                        } else {
+                            paywall = .csv
+                        }
+                    } label: { Label("Выгрузить записи в CSV…", systemImage: Entitlements.shared.isPlus ? "tablecells" : "lock.fill") }
+                } footer: {
+                    Text("Таблица для Numbers или Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки.")
+                }
+                .cardRows()
             }
-            .cardRows()
             if photoBytes > 0 {
                 Section {
                     AmountLineText(title: "Занимают", value: "\(photoBytes / 1_048_576) МБ из \(Entitlements.shared.photoLimitBytes / 1_048_576)")

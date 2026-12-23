@@ -50,6 +50,8 @@ struct RootView: View {
             Tab("Планы", systemImage: "calendar", value: AppTab.planning) {
                 NavigationStack(path: $router.planningPath) { PlanningView() }.id(router.resets[.planning, default: 0])
             }
+            // The simple mode has no plans until a section is switched on; a notification or a record can still open one.
+            .hidden(!AppSettings.shared.showsPlanning && router.tab != .planning)
             Tab("Настройки", systemImage: "gearshape", value: AppTab.settings) {
                 NavigationStack { SettingsView() }.id(router.resets[.settings, default: 0])
             }

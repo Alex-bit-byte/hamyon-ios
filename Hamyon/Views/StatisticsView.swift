@@ -20,7 +20,7 @@ enum StatisticsPage: String, CaseIterable, Identifiable {
 struct StatisticsView: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
-    @State private var page = StatisticsPage.spending
+    @State private var chosenPage = StatisticsPage.spending
     @State private var period = Period(mode: AppSettings.shared.statisticsPeriod)
     /// Empty means the usual set: every account that counts in statistics.
     @State private var accountIDs: Set<UUID> = []
@@ -29,16 +29,18 @@ struct StatisticsView: View {
     private let settings = AppSettings.shared
 
     private var book: Book { store.book }
+    /// The simple mode has one page: what the money went on.
+    private var page: StatisticsPage { settings.isSimple ? .spending : chosenPage }
     private var ids: Set<UUID>? { accountIDs.isEmpty ? nil : accountIDs }
 
     private var pagePicker: some View {
-        SegmentedChoice("Раздел", selection: $page, options: StatisticsPage.allCases.map { ($0, $0.title) })
+        SegmentedChoice("Раздел", selection: $chosenPage, options: StatisticsPage.allCases.map { ($0, $0.title) })
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                pagePicker
+                if !settings.isSimple { pagePicker }
                 if page != .flow { PeriodBar(period: $period) }
                 switch page {
                 case .balance: balancePage
@@ -54,7 +56,7 @@ struct StatisticsView: View {
         .background { AppBackground() }
         // A tap on "Все" of a Home widget opens the matching page.
         .onChange(of: router.statisticsPage, initial: true) { _, requested in
-            if let requested { page = requested; router.statisticsPage = nil }
+            if let requested { chosenPage = requested; router.statisticsPage = nil }
         }
         .screenTitle("Статистика")
         .toolbar {
@@ -71,7 +73,7 @@ struct StatisticsView: View {
                         .accessibilityLabel("Повернуть экран")
                 }
                 #endif
-                accountMenu
+                if !settings.isSimple { accountMenu }
             }
         }
         #if os(iOS)
@@ -139,6 +141,7 @@ struct StatisticsView: View {
         let shares = book.structure(type, in: period.range, accounts: ids)
         let total = book.total(type, in: period.range, accounts: ids)
         let previous = book.total(type, in: period.previous.range, accounts: ids)
+        let chartOpen = Entitlements.shared.allowsCategoryChart(period)
         return VStack(alignment: .leading, spacing: 16) {
             SegmentedChoice("Что показать", selection: $showIncome, options: [(false, "Расходы"), (true, "Доходы")])
             VStack(alignment: .leading, spacing: 14) {
@@ -148,10 +151,10 @@ struct StatisticsView: View {
                 }
                 if shares.isEmpty {
                     EmptyHint(title: showIncome ? "Доходов нет" : "Трат нет", message: "За выбранный период записей нет.", icon: "chart.pie")
-                } else {
+                } else if chartOpen || !settings.isSimple {
                     SpendingDonut(shares: shares, currency: book.baseCurrency, limit: 0)
                         .frame(maxWidth: .infinity)
-                        .plusLocked(.charts, height: 360)
+                        .plusLocked(.charts, height: 360, open: chartOpen)
                 }
             }
             .card()

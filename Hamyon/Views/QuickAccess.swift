@@ -46,7 +46,7 @@ final class QuickMenu {
 
     func end(cancelled: Bool) {
         guard open else { return }
-        if !cancelled, let hovered { chosen = AppSettings.shared.quickActions[hovered] }
+        if !cancelled, let hovered { chosen = AppSettings.shared.shownQuickActions[hovered] }
         open = false
         hovered = nil
         closedAt = .now
@@ -143,7 +143,7 @@ private struct QuickAccessOverlay: View {
             ZStack {
                 if menu.open {
                     Color.black.opacity(0.62)
-                    ForEach(Array(AppSettings.shared.quickActions.enumerated()), id: \.element) { index, action in
+                    ForEach(Array(AppSettings.shared.shownQuickActions.enumerated()), id: \.element) { index, action in
                         QuickButton(action: action, highlighted: menu.hovered == index)
                             .position(menu.position(index))
                             .transition(reduceMotion ? .opacity : .offset(x: menu.anchor.x - menu.position(index).x,

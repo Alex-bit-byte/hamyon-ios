@@ -7,9 +7,84 @@ struct OnboardingView: View {
     @Environment(Router.self) private var router
     @State private var base = "TJS"
     @State private var restoring = false
+    /// The second page: what the app is needed for.
+    @State private var choosingMode = false
+    @State private var mode = AppSettings.suggestedMode
+
+    /// UI tests start straight in the mode they ask for, unless they check this page.
+    private static let asksMode: Bool = {
+        let arguments = ProcessInfo.processInfo.arguments
+        return !arguments.contains("-HamyonInMemory") || arguments.contains("-HamyonAskMode")
+    }()
     @State private var problem: String?
 
+    private var modePage: some View {
+        ScrollView {
+            VStack(spacing: 22) {
+                VStack(spacing: 8) {
+                    Text("Что вам нужно?").font(.app(size: 28, weight: .bold))
+                    Text("Режим можно сменить в любой момент в настройках.")
+                        .font(.app(.subheadline)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+                ModeCards(selection: $mode)
+            }
+            .padding(24)
+            .padding(.top, 24)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func start() {
+        if Self.asksMode { AppSettings.shared.mode = mode }
+        store.setUp(base: base)
+    }
+
     var body: some View {
+        Group {
+            if choosingMode { modePage } else { currencyPage }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 10) {
+                Button {
+                    if Self.asksMode, !choosingMode { withAnimation { choosingMode = true } } else { start() }
+                } label: {
+                    PrimaryLabel(title: Self.asksMode && !choosingMode ? "Далее" : "Начать")
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.defaultAction)
+                if choosingMode {
+                    Button("Назад") { withAnimation { choosingMode = false } }.frame(maxWidth: .infinity)
+                } else {
+                    Button("Загрузить резервную копию…") { restoring = true }.frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
+        }
+        .background { AppBackground() }
+        .fileImporter(isPresented: $restoring, allowedContentTypes: [.json]) { result in
+            do {
+                let url = try result.get()
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                try store.restore(from: Data(contentsOf: url))
+            } catch {
+                problem = "Не удалось загрузить копию: \(error.localizedDescription)"
+            }
+        }
+        // After a reset the next screen is always Home, whatever was open before.
+        .onAppear { router.resetToHome() }
+        .alert("Копия", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button("Понятно", role: .cancel) {}
+        } message: { Text(problem ?? "") }
+    }
+
+    private var currencyPage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(spacing: 12) {
@@ -53,38 +128,5 @@ struct OnboardingView: View {
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 10) {
-                Button { store.setUp(base: base) } label: {
-                    PrimaryLabel(title: "Начать")
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.defaultAction)
-                Button("Загрузить резервную копию…") { restoring = true }
-                    .frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 8)
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
-            .background(.bar)
-        }
-        .background { AppBackground() }
-        .fileImporter(isPresented: $restoring, allowedContentTypes: [.json]) { result in
-            do {
-                let url = try result.get()
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                try store.restore(from: Data(contentsOf: url))
-            } catch {
-                problem = "Не удалось загрузить копию: \(error.localizedDescription)"
-            }
-        }
-        // After a reset the next screen is always Home, whatever was open before.
-        .onAppear { router.resetToHome() }
-        .alert("Копия", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("Понятно", role: .cancel) {}
-        } message: { Text(problem ?? "") }
     }
 }

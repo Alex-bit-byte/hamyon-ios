@@ -7,6 +7,17 @@ struct PaymentRef: Hashable { let id: UUID }
 
 enum PlanningSection: String, Hashable, CaseIterable {
     case budgets, planned, goals, debts, loans, shopping
+
+    var title: String {
+        switch self {
+        case .budgets: "Бюджеты"
+        case .planned: "Платежи"
+        case .goals: "Цели"
+        case .debts: "Долги"
+        case .loans: "Кредиты"
+        case .shopping: "Список покупок"
+        }
+    }
 }
 
 /// The planning hub: tiles for budgets, planned payments, goals and debts, each with its headline number.
@@ -22,7 +33,7 @@ struct PlanningView: View {
         let saved = settings.planningOrder.compactMap(PlanningSection.init(rawValue:))
         var result: [PlanningSection] = []
         for section in saved + PlanningSection.allCases where !result.contains(section) { result.append(section) }
-        return result
+        return result.filter { settings.shows($0) }
     }
 
     var body: some View {
@@ -33,7 +44,7 @@ struct PlanningView: View {
                 }
                 .animation(.default, value: sections)
                 .animation(.default, value: settings.planningAsList)
-                if !book.budgets.isEmpty {
+                if !book.budgets.isEmpty, settings.shows(.budgets) {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Бюджеты сейчас").headingFont()
                         ForEach(book.budgets) { budget in
@@ -104,12 +115,12 @@ struct PlanningView: View {
 
     private func info(_ section: PlanningSection) -> (title: String, subtitle: String, icon: String, tint: Color) {
         switch section {
-        case .budgets: ("Бюджеты", budgetsLine, "gauge.with.dots.needle.33percent", Palette.accent)
-        case .planned: ("Платежи", plannedLine, "calendar.badge.clock", Palette.balance)
-        case .goals: ("Цели", goalsLine, "flag.fill", Palette.savingsButton)
-        case .debts: ("Долги", debtsLine, "person.2.fill", Palette.loan)
-        case .loans: ("Кредиты", loansLine, "percent", Palette.expense)
-        case .shopping: ("Список покупок", shoppingTileLine(book), "cart.fill", listTintColor)
+        case .budgets: (section.title, budgetsLine, "gauge.with.dots.needle.33percent", Palette.accent)
+        case .planned: (section.title, plannedLine, "calendar.badge.clock", Palette.balance)
+        case .goals: (section.title, goalsLine, "flag.fill", Palette.savingsButton)
+        case .debts: (section.title, debtsLine, "person.2.fill", Palette.loan)
+        case .loans: (section.title, loansLine, "percent", Palette.expense)
+        case .shopping: (section.title, shoppingTileLine(book), "cart.fill", listTintColor)
         }
     }
 
@@ -253,25 +264,27 @@ struct BudgetsView: View {
     var body: some View {
         let book = store.book
         List {
-            Section {
-                Button {
-                    if Entitlements.shared.isPlus { advising = true } else { paywall = .smartBudget }
-                } label: {
-                    HStack(spacing: 12) {
-                        IconBadge(icon: "wand.and.stars", tint: Palette.accent, size: 36)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Бюджет по моим тратам").font(.app(.headline)).foregroundStyle(.primary)
-                            Text("Лимиты по расходам за последние месяцы").font(.app(.caption)).foregroundStyle(.secondary)
+            if !AppSettings.shared.hidesLocked {
+                Section {
+                    Button {
+                        if Entitlements.shared.isPlus { advising = true } else { paywall = .smartBudget }
+                    } label: {
+                        HStack(spacing: 12) {
+                            IconBadge(icon: "wand.and.stars", tint: Palette.accent, size: 36)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Бюджет по моим тратам").font(.app(.headline)).foregroundStyle(.primary)
+                                Text("Лимиты по расходам за последние месяцы").font(.app(.caption)).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: Entitlements.shared.isPlus ? "chevron.right" : "lock.fill")
+                                .font(.app(.footnote).weight(.semibold)).foregroundStyle(.secondary)
                         }
-                        Spacer(minLength: 0)
-                        Image(systemName: Entitlements.shared.isPlus ? "chevron.right" : "lock.fill")
-                            .font(.app(.footnote).weight(.semibold)).foregroundStyle(.secondary)
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                .cardRows()
             }
-            .cardRows()
             if book.budgets.isEmpty {
                 Section {
                     EmptyHint(title: "Бюджетов нет", message: "Бюджет — это лимит трат по категориям, счетам или меткам на неделю, месяц, год или свои даты.",

@@ -189,7 +189,7 @@ struct RecordSteps: View {
                             }
                         } label: { chip(form.typedCurrency) }
                     }
-                    if !book.templates.isEmpty {
+                    if !book.templates.isEmpty, !AppSettings.shared.isSimple {
                         Menu {
                             ForEach(book.templates) { template in
                                 Button(template.name) { form.apply(template) }
@@ -199,6 +199,14 @@ struct RecordSteps: View {
                 }
                 Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            // A swipe over the amount turns the type like a page; the keys below stay out of it.
+            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
+                let way = drag.translation
+                guard abs(way.width) > 50, abs(way.width) > abs(way.height) * 1.5 else { return }
+                turnType(by: way.width < 0 ? 1 : -1)
+            })
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                 ForEach([["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], [",", "0", "⌫"]], id: \.self) { row in
                     GridRow {
@@ -209,6 +217,13 @@ struct RecordSteps: View {
         }
         .padding(.horizontal, 16)
         .sensoryFeedback(.selection, trigger: form.amountText)
+        .sensoryFeedback(.selection, trigger: type)
+    }
+
+    private func turnType(by step: Int) {
+        let all = RecordType.allCases
+        guard let now = all.firstIndex(of: type), all.indices.contains(now + step) else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { form.draft.type = all[now + step] }
     }
 
     private func chip(_ title: String) -> some View {
@@ -355,15 +370,17 @@ struct RecordSteps: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(spacing: 12) {
                 DatePicker(selection: form.$draft.date) { Label("Дата", systemImage: "calendar") }
-                Button { withAnimation { details.toggle() } } label: {
-                    HStack {
-                        Text("Подробности")
-                        Spacer()
-                        Image(systemName: details ? "chevron.up" : "chevron.down").foregroundStyle(.secondary)
+                if !AppSettings.shared.isSimple {
+                    Button { withAnimation { details.toggle() } } label: {
+                        HStack {
+                            Text("Подробности")
+                            Spacer()
+                            Image(systemName: details ? "chevron.up" : "chevron.down").foregroundStyle(.secondary)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
                 if details {
                     Divider()
                     TextField("Получатель или плательщик", text: form.$draft.payee)
