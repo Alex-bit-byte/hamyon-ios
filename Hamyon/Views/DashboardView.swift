@@ -23,12 +23,36 @@ private struct HeroPanel: View {
 
     var body: some View {
         HeroBackdrop()
-            .frame(height: scroll.topInset + scroll.heroHeight)
+            // Grows while the list is pulled down, so the total never slides out from under it.
+            .frame(height: scroll.topInset + scroll.heroHeight + max(0, -scroll.offset))
             .offset(y: -max(0, scroll.offset))
             .opacity(scroll.visibility)
             .ignoresSafeArea(edges: .top)
     }
 }
+
+#if os(iOS)
+/// Behind the date and the buttons: the very colour the panel has there at this moment (its own top slice over
+/// the screen colour), so the list slides under it and no edge shows while the panel fades.
+private struct HeroBar: View {
+    let scroll: HomeScroll
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.screenTop
+            HeroBackdrop()
+                .frame(height: scroll.topInset + scroll.heroHeight + max(0, -scroll.offset))
+                .offset(y: -max(0, scroll.offset))
+                .opacity(scroll.visibility)
+        }
+        .frame(height: scroll.topInset + 10, alignment: .top)
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                             startPoint: .top, endPoint: .bottom))
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
+    }
+}
+#endif
 
 /// The date and the buttons: white over the panel, the usual bar once it has faded.
 private struct HomeBar: ViewModifier {
@@ -43,7 +67,7 @@ private struct HomeBar: ViewModifier {
                 ToolbarItem(placement: .topBarLeading) {
                     Text(today)
                         .font(.app(size: 16, weight: .semibold))
-                        .foregroundStyle(onPanel ? Color.white : Color.primary)
+                        .foregroundStyle(Color.primary.mix(with: .white, by: scroll.visibility))
                         .fixedSize()
                 }
                 .sharedBackgroundVisibility(.hidden)
@@ -51,13 +75,11 @@ private struct HomeBar: ViewModifier {
                 HomeToolbar(onColor: onPanel)
             }
             #if os(iOS)
-            // Clear over the coloured panel; once it has faded the bar is solid, so the list slides under it.
-            .toolbarBackground(Color.screenTop, for: .navigationBar)
-            .toolbarBackgroundVisibility(onPanel ? .hidden : .visible, for: .navigationBar)
+            // The bar itself stays clear; HeroBar is the colour behind it.
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             // White status bar and buttons while the coloured panel is under them.
             .toolbarColorScheme(onPanel ? .dark : nil, for: .navigationBar)
-            .scrollEdgeEffectHidden(onPanel, for: .top)
-            .scrollEdgeEffectStyle(.hard, for: .top)
+            .scrollEdgeEffectHidden(true, for: .top)
             #endif
     }
 }
@@ -121,6 +143,9 @@ struct DashboardView: View {
         }
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in scroll.offset = value }
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, value in if value > 0 { scroll.topInset = value } }
+        #if os(iOS)
+        .overlay(alignment: .top) { HeroBar(scroll: scroll) }
+        #endif
         .pullToAddRecord()
         .background(alignment: .top) { HeroPanel(scroll: scroll) }
         .background { AppBackground() }
