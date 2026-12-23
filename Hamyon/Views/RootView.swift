@@ -137,14 +137,17 @@ extension View {
     }
 
     /// The title of a tab's first screen: large, on the left, on the same row as its buttons (as on Android).
-    func screenTitle(_ title: String) -> some View {
+    /// `ownCenter`: the screen puts something of its own in the middle of the header.
+    func screenTitle(_ title: String, ownCenter: Bool = false) -> some View {
         #if os(iOS)
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             // Scrolled content ends at the lower edge of the header instead of showing through the title.
             .scrollEdgeEffectStyle(.hard, for: .top)
             .toolbar {
-                ToolbarItem(placement: .principal) { Color.clear.frame(width: 0, height: 0).accessibilityHidden(true) }
+                if !ownCenter {
+                    ToolbarItem(placement: .principal) { Color.clear.frame(width: 0, height: 0).accessibilityHidden(true) }
+                }
                 ToolbarItem(placement: .topBarLeading) {
                     Text(title).font(.app(size: 26, weight: .heavy)).fixedSize().accessibilityAddTraits(.isHeader)
                 }

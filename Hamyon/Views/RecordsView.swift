@@ -1,5 +1,37 @@
 import SwiftUI
 
+#if os(iOS)
+/// How far the search field has scrolled away, 0...1. Apart from the screen, so scrolling redraws only the magnifier.
+@Observable private final class SearchScroll {
+    var gone: CGFloat = 0
+}
+
+/// Takes the place of the search field once it has scrolled under the header.
+private struct SearchGlass: View {
+    let scroll: SearchScroll
+    let searching: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let shown = searching ? 0 : scroll.gone
+        Button(action: action) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Palette.accent)
+                .frame(width: 42, height: 35)
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .opacity(shown)
+        .scaleEffect(0.6 + 0.4 * shown)
+        .disabled(shown < 0.5)
+        .accessibilityLabel("Поиск по записям")
+        .accessibilityHidden(shown < 0.5)
+    }
+}
+#endif
+
 /// All records of the period, by day, with search and a filter.
 struct RecordsView: View {
     @Environment(Store.self) private var store
@@ -7,6 +39,10 @@ struct RecordsView: View {
     @State private var period = Period(mode: AppSettings.shared.recordsPeriod)
     @State private var filter = RecordFilter()
     @State private var search = ""
+    #if os(iOS)
+    @State private var searching = false
+    @State private var searchScroll = SearchScroll()
+    #endif
     @State private var editingFilter = false
     @State private var deleting: Record?
     /// The month as a calendar of days instead of one long list.
@@ -128,10 +164,22 @@ struct RecordsView: View {
         }
         .appListStyle()
         #if os(iOS)
-        .searchable(text: $search, prompt: searchPrompt)
+        .searchable(text: $search, isPresented: $searching, prompt: searchPrompt)
         .scrollDismissesKeyboard(.immediately)
+        // The field is about 52 points tall: the magnifier grows as it goes under the header.
+        .onScrollGeometryChange(for: CGFloat.self) { min(1, max(0, ($0.contentOffset.y + $0.contentInsets.top) / 52)) } action: { _, gone in
+            searchScroll.gone = gone
+        }
         #endif
-        .screenTitle("Записи")
+        .screenTitle("Записи", ownCenter: true)
+        #if os(iOS)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                SearchGlass(scroll: searchScroll, searching: searching) { searching = true }
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
+        #endif
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Button {
