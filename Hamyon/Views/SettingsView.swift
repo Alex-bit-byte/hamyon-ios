@@ -236,33 +236,45 @@ struct HomeToolbar: ToolbarContent {
     var onColor = false
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: placement) {
-            Button { Privacy.shared.hidden.toggle() } label: { Image(systemName: Privacy.shared.hidden ? "eye.slash" : "eye").foregroundStyle(ink) }
-                .accessibilityLabel(Privacy.shared.hidden ? "Показать суммы" : "Скрыть суммы")
-            NavigationLink { NotificationsView() } label: {
-                Image(systemName: "bell")
-                    .foregroundStyle(ink)
-                    .overlay(alignment: .topTrailing) {
-                        if hasSoon {
-                            Circle().fill(.red).frame(width: 9, height: 9).offset(x: 3, y: -2)
-                        }
-                    }
-            }
-            .accessibilityLabel("Уведомления")
-            NavigationLink { SettingsView() } label: { Image(systemName: "gearshape").foregroundStyle(ink) }
-                .accessibilityLabel("Настройки")
+        #if os(iOS)
+        // Own capsule: the system one cannot be made smaller, and these are 20 % under its size.
+        ToolbarItem(placement: .topBarTrailing) {
+            HStack(spacing: 0) { buttons }
+                .buttonStyle(.plain)
+                .font(.system(size: 16, weight: .medium))
+                .padding(.horizontal, 4)
+                .glassEffect(.regular.interactive(), in: Capsule())
         }
+        .sharedBackgroundVisibility(.hidden)
+        #else
+        ToolbarItemGroup(placement: .automatic) { buttons }
+        #endif
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button { Privacy.shared.hidden.toggle() } label: { icon(Privacy.shared.hidden ? "eye.slash" : "eye") }
+            .accessibilityLabel(Privacy.shared.hidden ? "Показать суммы" : "Скрыть суммы")
+        NavigationLink { NotificationsView() } label: {
+            icon("bell", dot: hasSoon)
+        }
+        .accessibilityLabel("Уведомления")
+        NavigationLink { SettingsView() } label: { icon("gearshape") }
+            .accessibilityLabel("Настройки")
+    }
+
+    private func icon(_ name: String, dot: Bool = false) -> some View {
+        Image(systemName: name)
+            .foregroundStyle(ink)
+            .overlay(alignment: .topTrailing) {
+                if dot { Circle().fill(.red).frame(width: 7, height: 7).offset(x: 2, y: -2) }
+            }
+            #if os(iOS)
+            .frame(width: 42, height: 35)
+            .contentShape(Rectangle())
+            #endif
     }
 
     private var ink: Color { onColor ? .white : .primary }
-
-    private var placement: ToolbarItemPlacement {
-        #if os(iOS)
-        .topBarTrailing
-        #else
-        .automatic
-        #endif
-    }
 
     /// Something has arrived and has not been swiped away.
     private var hasSoon: Bool { !NoticeInbox.shared.arrived.isEmpty }

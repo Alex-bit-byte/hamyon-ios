@@ -7,6 +7,9 @@ import Charts
     var offset: CGFloat = 0
     var heroHeight: CGFloat = 110
     var topInset: CGFloat = 100
+    /// Where the total and the date are on screen with the list at rest: the two ends of the total's way.
+    var amountRest = CGRect.zero
+    var dateFrame = CGRect.zero
 
     /// 1 at the top; the panel has faded out after 90 points.
     var visibility: CGFloat { min(1, max(0, 1 - offset / 90)) }
@@ -32,6 +35,38 @@ private struct HeroPanel: View {
 }
 
 #if os(iOS)
+/// The total on its way up: it scrolls with the list, shrinking, and stays between the date and the buttons.
+private struct FlyingAmount: View {
+    let scroll: HomeScroll
+    let amount: Minor
+    let currency: String
+
+    var body: some View {
+        GeometryReader { area in
+            let rest = scroll.amountRest, date = scroll.dateFrame
+            if rest.width > 0, date.width > 0 {
+                let origin = area.frame(in: .global).origin
+                // The room left between the date and the buttons (134 wide, 16 from the edge).
+                let left = date.maxX + 8, right = origin.x + area.size.width - 16 - 134 - 8
+                let way = max(1, rest.midY - date.midY)
+                let part = min(1, max(0, scroll.offset / way))
+                let scale = 1 + (min(0.4, max(0, right - left) / rest.width) - 1) * part
+                let x = rest.midX + ((left + right) / 2 - rest.midX) * part
+                let y = max(date.midY, rest.midY - scroll.offset)
+                // White on the panel, the usual ink once the panel has faded.
+                let ink = Color.primary.mix(with: .white, by: scroll.visibility)
+                SplitAmount(amount: amount, currency: currency, color: ink, minor: ink.opacity(0.75))
+                    .frame(width: rest.width)
+                    .scaleEffect(scale)
+                    .position(x: x - origin.x, y: y - origin.y)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Behind the date and the buttons: the very colour the panel has there at this moment (its own top slice over
 /// the screen colour), so the list slides under it and no edge shows while the panel fades.
 private struct HeroBar: View {
@@ -69,6 +104,7 @@ private struct HomeBar: ViewModifier {
                         .font(.app(size: 16, weight: .semibold))
                         .foregroundStyle(Color.primary.mix(with: .white, by: scroll.visibility))
                         .fixedSize()
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { scroll.dateFrame = $0 }
                 }
                 .sharedBackgroundVisibility(.hidden)
                 #endif
@@ -109,6 +145,16 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Общий баланс").font(.app(size: 13)).foregroundStyle(.white.opacity(0.82))
                     SplitAmount(amount: book.totalBalance(), currency: book.baseCurrency)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                            // Taken at rest only; a new size (another sum, a turned screen) is taken at once.
+                            if abs(scroll.offset) < 0.5 || frame.size != scroll.amountRest.size {
+                                scroll.amountRest = frame.offsetBy(dx: 0, dy: scroll.offset)
+                            }
+                        }
+                        #if os(iOS)
+                        // Drawn by FlyingAmount over the bar; this one keeps the place and speaks to VoiceOver.
+                        .opacity(0.001)
+                        #endif
                 }
                 .padding(.horizontal, 6)
                 .padding(.top, 8)
@@ -145,6 +191,7 @@ struct DashboardView: View {
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, value in if value > 0 { scroll.topInset = value } }
         #if os(iOS)
         .overlay(alignment: .top) { HeroBar(scroll: scroll) }
+        .overlay { FlyingAmount(scroll: scroll, amount: book.totalBalance(), currency: book.baseCurrency) }
         #endif
         .pullToAddRecord()
         .background(alignment: .top) { HeroPanel(scroll: scroll) }
