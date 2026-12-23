@@ -178,7 +178,7 @@ struct DashboardView: View {
                 .foregroundStyle(Palette.accent)
                 .frame(maxWidth: .infinity, minHeight: 66)
                 .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.accent, lineWidth: 1.5) }
+                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])) }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Добавить счёт")
@@ -510,7 +510,7 @@ struct SpendingDonut: View {
                     IconBadge(icon: share.category?.icon ?? "questionmark", tint: share.category.map { AppColors.color($0.color) } ?? .gray, size: 26)
                     Text(share.category?.name ?? "Без категории").lineLimit(1)
                     Spacer(minLength: 6)
-                    Text("\(Int((share.share * 100).rounded())) %").font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
+                    Text(share.share > 0 && share.share < 0.01 ? "<1 %" : "\(Int((share.share * 100).rounded())) %").font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
                     Text(Money.format(share.amount, currency)).fontWeight(.semibold).monospacedDigit().lineLimit(1)
                 }
                 .font(.app(.subheadline))

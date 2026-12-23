@@ -51,6 +51,7 @@ extension PlannedPayment: Tracked { static let kind = "planned" }
 extension Goal: Tracked { static let kind = "goal" }
 extension Debt: Tracked { static let kind = "debt" }
 extension Loan: Tracked { static let kind = "loan" }
+extension ShoppingList: Tracked { static let kind = "shopping" }
 
 extension Book {
     /// Tombstones older than this are dropped.
@@ -78,6 +79,9 @@ extension Book {
         var allLoans = loans ?? []
         Book.pass(&allLoans, old.loans ?? [], stamp, &gone, &alive)
         if loans != nil { loans = allLoans }
+        var allShopping = shopping ?? []
+        Book.pass(&allShopping, old.shopping ?? [], stamp, &gone, &alive)
+        if shopping != nil { shopping = allShopping }
 
         // The change may have replaced the whole book, so the earlier trace comes from both sides.
         var trace: [Tombstone] = []

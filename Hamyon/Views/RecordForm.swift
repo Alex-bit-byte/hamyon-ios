@@ -4,6 +4,7 @@ import SwiftUI
 struct RecordForm: View {
     let request: RecordEditorRequest
     @Environment(Store.self) var store
+    @Environment(Router.self) var router
     let close = SheetCloser()
 
     @State var draft: Record
@@ -29,7 +30,8 @@ struct RecordForm: View {
         self.request = request
         let base = request.existing ?? Record(type: request.type, amount: 0, accountID: request.accountID ?? UUID(), date: .now)
         _draft = State(initialValue: base)
-        _amountText = State(initialValue: Money.editable(base.originalAmount ?? base.amount))
+        _amountText = State(initialValue: request.existing == nil && request.amount != nil
+                            ? Money.editable(request.amount ?? 0) : Money.editable(base.originalAmount ?? base.amount))
         _paidCurrency = State(initialValue: base.originalAmount == nil ? nil : base.originalCurrency)
         _debitedText = State(initialValue: base.originalAmount == nil ? "" : Money.editable(base.amount))
         _toAmountText = State(initialValue: base.toAmount.map(Money.editable) ?? "")
@@ -304,6 +306,8 @@ struct RecordForm: View {
     private func prepare() {
         if book.account(draft.accountID) == nil, let first = accounts.first { draft.accountID = first.id }
         if let template = request.template { apply(template) }
+        // The prices of a list are in the base currency: an account in another one gets the amount converted.
+        if request.shoppingID != nil, book.baseCurrency != fromCurrency { paidCurrency = book.baseCurrency }
     }
 
     func apply(_ template: RecordTemplate) {
@@ -367,6 +371,11 @@ struct RecordForm: View {
             }
         }
         store.save(record)
+        // What was bought is written as an expense: it leaves the list so it is not counted twice.
+        if let id = request.shoppingID {
+            store.update { $0 = $0.updatingShopping(id) { $0.recorded() } }
+            router.finishShopping()
+        }
         // Photos taken off the record go; the ones added are kept now.
         PhotoStore.delete(originalPhotos.filter { !record.photoNames.contains($0) })
         originalPhotos = record.photoNames

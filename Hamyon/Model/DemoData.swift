@@ -5,6 +5,16 @@ import Foundation
 enum DemoData {
     static var requested: Bool { ProcessInfo.processInfo.arguments.contains("-HamyonDemo") }
 
+    /// `-HamyonBig`: about ten years of the same records, to feel how the screens behave with a lot of data.
+    static func bigBook() -> Book {
+        var book = book()
+        let base = book.records
+        for years in 1...40 {
+            book.records += base.map { var r = $0; r.id = UUID(); r.date = r.date.addingTimeInterval(Double(-years) * 90 * 86400); return r }
+        }
+        return book
+    }
+
     static func book(now: Date = .now) -> Book {
         var book = DefaultData.book(base: "TJS")
         book.currencies.append(Currency(code: "USD", rate: Decimal(string: "10.95") ?? 11))

@@ -6,6 +6,10 @@
 	objectVersion = 90;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		000000000000000160000000 /* HamyonWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000123 /* HamyonWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		000000000000000310000000 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -21,12 +25,34 @@
 			remoteGlobalIDString = 000000000000000100000000;
 			remoteInfo = Hamyon;
 		};
+		000000000000000710000000 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000600000000;
+			remoteInfo = HamyonWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		000000000000000150000000 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				000000000000000160000000 /* HamyonWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* Hamyon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hamyon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000121 /* HamyonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HamyonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000122 /* HamyonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HamyonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000123 /* HamyonWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HamyonWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -43,6 +69,16 @@
 		000000000000000000000012 /* HamyonUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = HamyonUITests;
+			sourceTree = "<group>";
+		};
+		000000000000000000000013 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		000000000000000000000014 /* HamyonWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = HamyonWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -63,6 +99,11 @@
 			files = (
 			);
 		};
+		000000000000000630000000 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -72,6 +113,8 @@
 				000000000000000000000010 /* Hamyon */,
 				000000000000000000000011 /* HamyonTests */,
 				000000000000000000000012 /* HamyonUITests */,
+				000000000000000000000013 /* Shared */,
+				000000000000000000000014 /* HamyonWidgets */,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -82,6 +125,7 @@
 				000000000000000000000120 /* Hamyon.app */,
 				000000000000000000000121 /* HamyonTests.xctest */,
 				000000000000000000000122 /* HamyonUITests.xctest */,
+				000000000000000000000123 /* HamyonWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -96,11 +140,16 @@
 				000000000000000120000000 /* Sources */,
 				000000000000000130000000 /* Frameworks */,
 				000000000000000140000000 /* Resources */,
+				000000000000000150000000 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
+			dependencies = (
+				000000000000000700000000 /* PBXTargetDependency */,
+			);
 			fileSystemSynchronizedGroups = (
 				000000000000000000000010 /* Hamyon */,
+				000000000000000000000013 /* Shared */,
 			);
 			name = Hamyon;
 			productName = Hamyon;
@@ -147,6 +196,27 @@
 			productReference = 000000000000000000000122 /* HamyonUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		000000000000000600000000 /* HamyonWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000610000000 /* Build configuration list for PBXNativeTarget "HamyonWidgets" */;
+			buildPhases = (
+				000000000000000620000000 /* Sources */,
+				000000000000000630000000 /* Frameworks */,
+				000000000000000640000000 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000000014 /* HamyonWidgets */,
+				000000000000000000000013 /* Shared */,
+			);
+			name = HamyonWidgets;
+			productName = HamyonWidgets;
+			productReference = 000000000000000000000123 /* HamyonWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -168,6 +238,9 @@
 						CreatedOnToolsVersion = 27.1;
 						TestTargetID = 000000000000000100000000;
 					};
+					000000000000000600000000 = {
+						CreatedOnToolsVersion = 27.1;
+					};
 				};
 			};
 			buildConfigurationList = 000000000000000010000000 /* Build configuration list for PBXProject "Hamyon" */;
@@ -187,12 +260,18 @@
 				000000000000000100000000 /* Hamyon */,
 				000000000000000200000000 /* HamyonTests */,
 				000000000000000500000000 /* HamyonUITests */,
+				000000000000000600000000 /* HamyonWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		000000000000000140000000 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		000000000000000640000000 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -215,6 +294,11 @@
 			files = (
 			);
 		};
+		000000000000000620000000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -227,6 +311,11 @@
 			isa = PBXTargetDependency;
 			target = 000000000000000100000000 /* Hamyon */;
 			targetProxy = 000000000000000410000000 /* PBXContainerItemProxy */;
+		};
+		000000000000000700000000 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000600000000 /* HamyonWidgets */;
+			targetProxy = 000000000000000710000000 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -369,6 +458,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Hamyon.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 46J8G7G3XU;
@@ -410,6 +500,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Hamyon.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 46J8G7G3XU;
@@ -533,6 +624,62 @@
 			};
 			name = Release;
 		};
+		000000000000000611000000 /* Debug configuration for PBXNativeTarget "HamyonWidgets" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = HamyonWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 46J8G7G3XU;
+				ENABLE_APP_SANDBOX = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "HamyonWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Hamyon;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.azizov.hamyon.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		000000000000000612000000 /* Release configuration for PBXNativeTarget "HamyonWidgets" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = HamyonWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 46J8G7G3XU;
+				ENABLE_APP_SANDBOX = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "HamyonWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Hamyon;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.azizov.hamyon.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -565,6 +712,14 @@
 			buildConfigurations = (
 				000000000000000511000000 /* Debug configuration for PBXNativeTarget "HamyonUITests" */,
 				000000000000000512000000 /* Release configuration for PBXNativeTarget "HamyonUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		000000000000000610000000 /* Build configuration list for PBXNativeTarget "HamyonWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000611000000 /* Debug configuration for PBXNativeTarget "HamyonWidgets" */,
+				000000000000000612000000 /* Release configuration for PBXNativeTarget "HamyonWidgets" */,
 			);
 			defaultConfigurationName = Release;
 		};

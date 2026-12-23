@@ -123,7 +123,7 @@ struct GoalsView: View {
                 Button { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } } label: { Label("Новая цель", systemImage: "plus") }
             }
         }
-        .entryPanel(item: $editing, height: 760) { GoalForm(goal: $0.goal).appAppearance() }
+        .entryPanel(item: $editing, height: 760) { GoalScreen(goal: $0.goal).appAppearance() }
         .paywall($paywall)
         .entryPanel(item: $depositing, height: 520) { GoalDeposit(goal: $0, withdrawOnly: withdrawOnly).appAppearance() }
         .appDialog(item: $deleting, title: { "Удалить цель «\($0.name)»?" }, message: { _ in "Это нельзя отменить." },
@@ -385,7 +385,7 @@ struct DebtsView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { Button { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый долг", systemImage: "plus") } }
         }
-        .entryPanel(isPresented: $adding, height: 720) { DebtForm(debt: nil).appAppearance() }
+        .entryPanel(isPresented: $adding, height: 720) { DebtScreen(debt: nil).appAppearance() }
         .paywall($paywall)
     }
 }
@@ -491,7 +491,7 @@ struct DebtDetailView: View {
             .toolbar {
                 ToolbarItem(placement: .automatic) { Button { editing = true } label: { Label("Изменить", systemImage: "pencil") } }
             }
-            .entryPanel(isPresented: $editing, height: 720) { DebtForm(debt: debt).appAppearance() }
+            .entryPanel(isPresented: $editing, height: 720) { DebtScreen(debt: debt).appAppearance() }
             .entryPanel(isPresented: $repaying, height: 560) { RepaymentForm(debt: debt).appAppearance() }
             .appDialog(item: $confirming, title: { action in
                 switch action {

@@ -161,6 +161,8 @@ struct CategoryEditorRequest: Identifiable {
 
 struct CategoryForm: View {
     let request: CategoryEditorRequest
+    /// Called with the id of a category that was just made, so a step screen can pick it.
+    var onSaved: ((UUID) -> Void)?
     @Environment(Store.self) private var store
     private let close = SheetCloser()
     @State private var draft = Category(name: "", icon: "square.grid.2x2.fill", color: 0)
@@ -209,6 +211,7 @@ struct CategoryForm: View {
                         category.name = category.name.trimmingCharacters(in: .whitespaces)
                         guard !category.name.isEmpty else { return }
                         store.save(category)
+                        if request.category == nil { onSaved?(category.id) }
                         close()
                     }
                     .keyboardShortcut(.defaultAction)

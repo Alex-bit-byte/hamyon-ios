@@ -16,6 +16,18 @@ final class Store {
 
     private let fileURL: URL?
 
+    /// Results of long calculations over all records (the forecast, the balance line), kept until the book changes
+    /// or the hour turns, so a screen that is drawn again does not count them again.
+    @ObservationIgnored private var memo: [String: Any] = [:]
+
+    func cached<T>(_ key: String, _ make: (Book) -> T) -> T {
+        let full = "\(key)|\(Int(Date.now.timeIntervalSince1970 / 3600))"
+        if let hit = memo[full] as? T { return hit }
+        let value = make(book)
+        memo[full] = value
+        return value
+    }
+
     enum StoreError: LocalizedError {
         case newerVersion(Int)
 
@@ -102,6 +114,7 @@ final class Store {
         if tracked { copy.track(changesFrom: book) }
         let old = book
         book = copy
+        memo.removeAll()
         save()
         onChange?(old, copy)
     }

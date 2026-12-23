@@ -42,8 +42,8 @@ extension Book {
     }
 
     /// A tap on a category in a multiple choice (budgets). Any number of categories can be ticked. A tap on a
-    /// parent ticks it together with all its subcategories (or clears them all); a tap on a subcategory ticks just
-    /// that one, and the parent is ticked only while every subcategory is.
+    /// parent ticks only it (the whole category, subcategories included) or clears the whole family; a tap on a
+    /// subcategory ticks just that one instead of the whole category. Untick the last one: the whole category again.
     func toggling(_ id: UUID, in selection: [UUID]) -> [UUID] {
         guard let category = category(id) else { return selection }
         var result = selection.filter { self.category($0) != nil }
@@ -51,16 +51,14 @@ extension Book {
             if result.contains(id) { result.removeAll { $0 == id } } else { result.append(id) }
             let siblings = children(of: parentID).map(\.id)
             result.removeAll { $0 == parentID }
-            if !siblings.isEmpty, siblings.allSatisfy(result.contains) { result.append(parentID) }
-        } else {
-            let childIDs = children(of: id).map(\.id)
-            if result.contains(id) {
-                result.removeAll { $0 == id || childIDs.contains($0) }
-            } else {
-                result.removeAll(where: childIDs.contains)
-                result.append(id)
-                result.append(contentsOf: childIDs)
+            if !siblings.isEmpty, siblings.allSatisfy(result.contains) {
+                result.append(parentID)
+            } else if !selection.contains(parentID), selection.contains(id), !siblings.contains(where: result.contains) {
+                result.append(parentID)
             }
+        } else {
+            let family = children(of: id).map(\.id) + [id]
+            if family.contains(where: result.contains) { result.removeAll(where: family.contains) } else { result.append(id) }
         }
         return result
     }
@@ -339,14 +337,32 @@ extension Book {
         }
         let last = min(range.end, calendar.date(byAdding: .day, value: 1, to: now.startOfDay) ?? now)
         let unit: Calendar.Component = range.days > 120 ? .weekOfYear : .day
-        var points: [BalancePoint] = []
+        var starts: [Date] = [], ends: [Date] = []
         var cursor = range.start
-        while cursor < last, points.count < 400 {
+        while cursor < last, starts.count < 400 {
             let next = min(calendar.date(byAdding: unit, value: 1, to: cursor) ?? last, last)
-            points.append(BalancePoint(date: cursor, balance: totalBalance(at: next, accounts: ids)))
+            starts.append(cursor)
+            ends.append(next)
             cursor = next
         }
-        return points
+        let balances = totalBalances(before: ends, accounts: ids)
+        return zip(starts, balances).map { BalancePoint(date: $0, balance: $1) }
+    }
+
+    /// The counted balance before each of the dates, in one walk over the records
+    /// (asking for every date separately walks them all again each time).
+    func totalBalances(before dates: [Date], accounts ids: Set<UUID>? = nil) -> [Minor] {
+        var totals = [Minor](repeating: 0, count: dates.count)
+        let counted = ids ?? statsAccountIDs
+        for account in accounts where counted.contains(account.id) {
+            var sums = [Minor](repeating: account.initialBalance, count: dates.count)
+            for record in records where record.accountID == account.id || record.toAccountID == account.id {
+                let effect = effect(of: record, on: account.id)
+                for index in dates.indices where record.date < dates[index] { sums[index] += effect }
+            }
+            for index in dates.indices { totals[index] += toBase(sums[index], account.currency) }
+        }
+        return totals
     }
 
     /// Change against the previous period of the same length, as Wallet's help describes it:
@@ -537,8 +553,17 @@ extension Book {
     }
 
     func records(of budget: Budget, in range: DateRange) -> [Record] {
-        records.filter {
-            range.contains($0.date) && matches(budget, $0.type, account: $0.accountID, category: $0.categoryID, labels: $0.labelIDs)
+        // What the budget counts is worked out once, not for every record.
+        let categories = budget.categoryIDs.isEmpty ? nil : expandCategories(budget.categoryIDs)
+        let labels = Set(budget.labelIDs)
+        return records.filter { record in
+            guard record.type == .expense, range.contains(record.date) else { return false }
+            if !budget.accountIDs.isEmpty, !budget.accountIDs.contains(record.accountID) { return false }
+            if let categories {
+                guard let category = record.categoryID, categories.contains(category) else { return false }
+            }
+            if !labels.isEmpty, labels.isDisjoint(with: record.labelIDs) { return false }
+            return true
         }
         .sorted { $0.date > $1.date }
     }

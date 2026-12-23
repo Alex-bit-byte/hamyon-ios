@@ -6,7 +6,7 @@ struct DebtRef: Hashable { let id: UUID }
 struct PaymentRef: Hashable { let id: UUID }
 
 enum PlanningSection: String, Hashable, CaseIterable {
-    case budgets, planned, goals, debts, loans
+    case budgets, planned, goals, debts, loans, shopping
 }
 
 /// The planning hub: tiles for budgets, planned payments, goals and debts, each with its headline number.
@@ -70,12 +70,14 @@ struct PlanningView: View {
             case .goals: GoalsView()
             case .debts: DebtsView()
             case .loans: LoansView()
+            case .shopping: ShoppingView()
             }
         }
         .navigationDestination(for: UUID.self) { BudgetDetailView(budgetID: $0) }
         .navigationDestination(for: LoanRef.self) { LoanDetailView(loanID: $0.id) }
         .navigationDestination(for: DebtRef.self) { DebtDetailView(debtID: $0.id) }
         .navigationDestination(for: PaymentRef.self) { PaymentConfirmView(paymentID: $0.id) }
+        .navigationDestination(for: ShoppingRef.self) { ShoppingListView(listID: $0.id) }
     }
 
     private var toolbarPlacement: ToolbarItemPlacement {
@@ -107,6 +109,7 @@ struct PlanningView: View {
         case .goals: ("Цели", goalsLine, "flag.fill", Palette.savingsButton)
         case .debts: ("Долги", debtsLine, "arrow.left.arrow.right", Palette.loan)
         case .loans: ("Кредиты", loansLine, "percent", Palette.expense)
+        case .shopping: ("Список покупок", shoppingTileLine(book), "cart.fill", listTintColor)
         }
     }
 
@@ -132,6 +135,8 @@ struct PlanningView: View {
         }
     }
 
+    private var listTintColor: Color { Color(red: 0x2F / 255, green: 0xB5 / 255, blue: 0xB0 / 255) }
+
     private var budgetsLine: String {
         let over = book.budgets.filter { book.status(of: $0).remaining < 0 }.count
         if book.budgets.isEmpty { return "Лимиты трат на неделю, месяц или год" }
@@ -140,7 +145,7 @@ struct PlanningView: View {
 
     private var plannedLine: String {
         guard let next = book.planned.compactMap({ book.nextDate(of: $0) }).min() else { return "Аренда, связь, зарплата по графику" }
-        return "Ближайший: \(next.dayTitle.lowercased())"
+        return next < Date.now.startOfDay ? "Просрочен: \(next.dayTitle.lowercased())" : "Ближайший: \(next.dayTitle.lowercased())"
     }
 
     private var goalsLine: String {
@@ -299,7 +304,7 @@ struct BudgetsView: View {
                 Button { Entitlements.shared.attempt(.budgets, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый бюджет", systemImage: "plus") }
             }
         }
-        .entryPanel(isPresented: $adding, height: 760) { BudgetForm(budget: nil).appAppearance() }
+        .entryPanel(isPresented: $adding, height: 760) { BudgetScreen(budget: nil).appAppearance() }
         .entryPanel(isPresented: $advising, height: 760) { SmartBudgetView().appAppearance() }
         .paywall($paywall)
     }
@@ -374,7 +379,7 @@ struct BudgetDetailView: View {
             .toolbar {
                 ToolbarItem(placement: .automatic) { Button { editing = true } label: { Label("Изменить", systemImage: "pencil") } }
             }
-            .entryPanel(isPresented: $editing, height: 760) { BudgetForm(budget: budget, onDelete: { dismiss() }).appAppearance() }
+            .entryPanel(isPresented: $editing, height: 760) { BudgetScreen(budget: budget, onDelete: { dismiss() }).appAppearance() }
         } else {
             EmptyHint(title: "Бюджет удалён", message: "", icon: "trash")
         }
@@ -454,7 +459,7 @@ struct BudgetForm: View {
                 } header: {
                     Text("Категории")
                 } footer: {
-                    Text("Ничего не выбрано — в бюджет идут все расходы. Можно отметить несколько категорий. Отметка на категории отмечает и все её подкатегории; снимите лишние, чтобы бюджет считал только остальные.")
+                    Text("Ничего не выбрано — в бюджет идут все расходы. Можно отметить несколько категорий. Отмеченная категория считается со всеми подкатегориями; чтобы считать только часть, отметьте нужные подкатегории.")
                 }
                 .cardRows()
                 Section {
@@ -693,7 +698,7 @@ struct PaymentConfirmView: View {
         .background { AppBackground() }
         .navigationTitle("Платёж")
         .inlineTitle()
-        .entryPanel(item: $editing, height: 780) { PlannedForm(payment: $0.payment).appAppearance() }
+        .entryPanel(item: $editing, height: 780) { PlannedScreen(payment: $0.payment).appAppearance() }
     }
 }
 
@@ -792,7 +797,7 @@ struct PlannedPaymentsView: View {
         }
         .appDialog(item: $deleting, title: { "Удалить «\($0.name)»?" }, message: { _ in "Уже сделанные записи останутся." },
                    choices: { payment in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(planned: payment.id) }] })
-        .entryPanel(item: $editing, height: 780) { PlannedForm(payment: $0.payment).appAppearance() }
+        .entryPanel(item: $editing, height: 780) { PlannedScreen(payment: $0.payment).appAppearance() }
         .paywall($paywall)
     }
 }

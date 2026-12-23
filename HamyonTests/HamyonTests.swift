@@ -350,17 +350,19 @@ struct BudgetTests {
         let market = book.categories[1].id
         let shop = Category(name: "Магазин", parentID: food, icon: "basket", color: 0)
         book.categories.append(shop)
-        // Ticking the parent ticks it with all its subcategories.
+        // Ticking the parent ticks only it: the whole category.
         var chosen = book.toggling(food, in: [])
-        #expect(Set(chosen) == [food, market, shop.id])
-        #expect(book.isChosen(shop, in: chosen))
-        // Unticking one subcategory leaves the parent unticked and the other one.
+        #expect(Set(chosen) == [food])
+        // A subcategory then replaces the whole category.
         chosen = book.toggling(market, in: chosen)
-        #expect(Set(chosen) == [shop.id])
-        // Ticking it again completes the set and the parent is ticked once more.
+        #expect(Set(chosen) == [market])
+        // Unticking the last one brings the whole category back.
         chosen = book.toggling(market, in: chosen)
+        #expect(Set(chosen) == [food])
+        // All the subcategories one by one tick the parent too.
+        chosen = book.toggling(shop.id, in: book.toggling(market, in: []))
         #expect(Set(chosen) == [food, market, shop.id])
-        // The parent clears everything.
+        // The parent clears the whole family.
         chosen = book.toggling(food, in: chosen)
         #expect(chosen.isEmpty)
     }
@@ -879,9 +881,9 @@ struct UndoAndCategoryTests {
         book.categories += [rest, cinema]
         var chosen = book.toggling(food, in: [])
         chosen = book.toggling(rest.id, in: chosen)
-        #expect(Set(chosen) == [food, market, rest.id, cinema.id], "both categories stay ticked")
-        chosen = book.toggling(cinema.id, in: chosen)
-        #expect(Set(chosen) == [food, market], "one subcategory of Отдых off, and Отдых itself off with it")
+        #expect(Set(chosen) == [food, rest.id], "both categories stay ticked")
+        chosen = book.toggling(rest.id, in: chosen)
+        #expect(Set(chosen) == [food], "one category off, the other stays")
     }
 
     @Test func confirmingAPaymentEarlyRecordsItToday() {
@@ -1906,5 +1908,14 @@ struct PhotoTests {
         #expect(BudgetAdvice.roundedUp(430_00) == 450_00)
         #expect(BudgetAdvice.roundedUp(62_00) == 65_00)
         #expect(BudgetAdvice.roundedUp(0) == 0)
+    }
+}
+
+struct BalanceTrendSpeedTests {
+    @Test func oneWalkGivesTheSameBalancesAsAskingForEachDate() {
+        let book = DemoData.book()
+        let now = Date.now
+        let dates = (0..<20).map { now.addingTimeInterval(Double(-$0) * 86400) }
+        #expect(book.totalBalances(before: dates) == dates.map { book.totalBalance(at: $0) })
     }
 }

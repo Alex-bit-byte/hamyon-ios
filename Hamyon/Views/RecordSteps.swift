@@ -5,7 +5,8 @@ import SwiftUI
 /// The state and the saving belong to `RecordForm`, so there is one set of rules.
 struct RecordSteps: View {
     let form: RecordForm
-    @State private var index = 0
+    /// A basket of a shopping list brings its amount: the entry starts at the category.
+    @State private var index: Int
     @State private var forward = true
     @State private var details = false
     /// A currency picked for this record that the book does not have yet.
@@ -13,6 +14,11 @@ struct RecordSteps: View {
     @State private var manualRate: CurrencyEditorRequest?
     @State private var waitingFor: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(form: RecordForm) {
+        self.form = form
+        _index = State(initialValue: form.request.shoppingID != nil && form.request.amount != nil ? 1 : 0)
+    }
 
     private enum Step { case amount, category, from, to }
 

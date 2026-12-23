@@ -16,7 +16,7 @@ import SwiftUI
         #if DEBUG
         // UI tests run on data in memory, so they never touch the saved file.
         let store = ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") ? Store(fileURL: nil) : Store()
-        if DemoData.requested, !store.book.isSetUp { store.update { $0 = DemoData.book() } }
+        if DemoData.requested, !store.book.isSetUp { store.update { $0 = ProcessInfo.processInfo.arguments.contains("-HamyonBig") ? DemoData.bigBook() : DemoData.book() } }
         #else
         let store = Store()
         #endif
@@ -25,6 +25,13 @@ import SwiftUI
             store.onChange = { old, new in Notifier.shared.bookChanged(before: old, after: new) }
         }
         return store
+    }
+
+    /// Hands the current numbers to the widgets (also when the lock or the hidden amounts changed meanwhile).
+    private func publishWidgets() {
+        let inMemory = ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
+        guard store.blockedReason == nil, !inMemory || DemoData.requested else { return }
+        WidgetFeed.publish(store.book)
     }
 
     /// The welcome pages come once, before the first-run screen; tests skip them (`-HamyonIntro` forces them).
@@ -65,7 +72,7 @@ import SwiftUI
             .onChange(of: scenePhase) { _, phase in
                 // Already when the app stops being in front: by the time it is in the background
                 // the system has taken its picture for the app switcher.
-                if phase != .active { lock.lockIfNeeded() }
+                if phase != .active { lock.lockIfNeeded(); publishWidgets() }
                 if phase == .active { Task { await lock.returned() } }
             }
             .task { lock.showCover(); await lock.unlock() }
@@ -74,6 +81,12 @@ import SwiftUI
                 Button("Понятно", role: .cancel) {}
             } message: {
                 Text(store.loadProblem ?? "")
+            }
+            .onOpenURL { router.handle($0) }
+            .task {
+                // Not while the first screen is being drawn.
+                try? await Task.sleep(for: .seconds(3))
+                publishWidgets()
             }
             .task {
                 guard !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") else { return }
@@ -129,6 +142,34 @@ final class Router {
         tab = new
     }
 
+    /// A tap on a widget: hamyon://record?type=expense, hamyon://screen/planned, hamyon://quick/debt.
+    func handle(_ url: URL) {
+        guard url.scheme == "hamyon" else { return }
+        let target = url.host ?? ""
+        let path = url.pathComponents.dropFirst().first ?? ""
+        switch target {
+        case "record":
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            let type = items.first { $0.name == "type" }?.value
+            // The widget calculator hands over what it counted.
+            let amount = items.first { $0.name == "amount" }?.value.flatMap { Money.parse($0) }.flatMap { $0 > 0 ? $0 : nil }
+            newRecord(type: RecordType(rawValue: type ?? "") ?? .expense, amount: amount)
+        case "screen":
+            switch path {
+            case "planned": open(section: .planned)
+            case "budgets": open(section: .budgets)
+            case "records": select(.records)
+            case "statistics": select(.statistics)
+            default: break
+            }
+        case "quick":
+            #if os(iOS)
+            if let action = QuickAction(rawValue: path) { QuickMenu.shared.chosen = action }
+            #endif
+        default: break
+        }
+    }
+
     /// Opens the screen a notification points at.
     func open(_ target: NoticeTarget) {
         var path = NavigationPath()
@@ -173,8 +214,14 @@ final class Router {
         planningPath = path
     }
 
-    func newRecord(type: RecordType = .expense, accountID: UUID? = nil, template: RecordTemplate? = nil) {
-        editor = RecordEditorRequest(existing: nil, type: type, accountID: accountID, template: template)
+    func newRecord(type: RecordType = .expense, accountID: UUID? = nil, template: RecordTemplate? = nil,
+                   amount: Minor? = nil, shoppingID: UUID? = nil) {
+        editor = RecordEditorRequest(existing: nil, type: type, accountID: accountID, template: template, amount: amount, shoppingID: shoppingID)
+    }
+
+    /// The expense of a shopping list is recorded: back from the list to the lists.
+    func finishShopping() {
+        if !planningPath.isEmpty { planningPath.removeLast() }
     }
 
     func edit(_ record: Record) {
@@ -206,6 +253,10 @@ struct RecordEditorRequest: Identifiable {
     let type: RecordType
     let accountID: UUID?
     let template: RecordTemplate?
+    /// An amount typed beforehand (the basket of a shopping list).
+    var amount: Minor?
+    /// The shopping list the expense comes from: what was bought leaves it once the record is saved.
+    var shoppingID: UUID?
 }
 
 enum AppTab: Hashable {

@@ -432,6 +432,35 @@ struct Loan: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
+/// One thing to buy.
+struct ShoppingItem: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var name: String
+    /// As the user wrote it: "2 л", "10 шт".
+    var quantity = ""
+    /// For the whole quantity, in the base currency.
+    var price: Minor?
+    var done = false
+}
+
+/// A shopping list with what it remembers: names used before, the staples and the last prices.
+struct ShoppingList: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var name: String
+    /// An SF Symbol name; it also picks the colour.
+    var icon = "cart.fill"
+    var items: [ShoppingItem] = []
+    /// Names added before, newest first: the suggestions come from here.
+    var history: [String] = []
+    /// What is always bought.
+    var staples: [ShoppingItem] = []
+    /// The last price and the number of purchases by the lowercased name.
+    var prices: [String: Minor] = [:]
+    var bought: [String: Int] = [:]
+    /// When this was last changed on any device (set by `Store`); nil in files from before sync.
+    var modified: Date?
+}
+
 /// Everything the user owns, saved as one JSON file.
 struct Book: Codable, Equatable {
     /// The file format this build writes and can read. Raise it whenever a new field or enum case
@@ -453,6 +482,8 @@ struct Book: Codable, Equatable {
     var isSetUp = false
     /// Optional so files saved before loans existed still load.
     var loans: [Loan]?
+    /// Shopping lists. Optional so older builds open the file without it, and the format number stays.
+    var shopping: [ShoppingList]?
     /// What was deleted and when, so another device does not bring it back.
     var deleted: [Tombstone]?
 }

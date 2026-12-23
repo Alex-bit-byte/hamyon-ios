@@ -27,8 +27,12 @@ final class AppSettings {
     /// What sits on the three buttons shown by holding the "+" (raw names of `QuickAction`).
     var quickActions: [QuickAction] { didSet { UserDefaults.standard.set(QuickAction.format(quickActions), forKey: "HamyonQuickActions") } }
 
+    /// Names the user gave their own shopping lists, newest first: suggestions for a new one.
+    var shoppingNames: [String] { didSet { UserDefaults.standard.set(shoppingNames, forKey: "HamyonShoppingNames") } }
+
     private init() {
         let defaults = UserDefaults.standard
+        shoppingNames = defaults.stringArray(forKey: "HamyonShoppingNames") ?? []
         quickActions = QuickAction.parse(defaults.string(forKey: "HamyonQuickActions") ?? "")
         spendingAsGrid = defaults.bool(forKey: "HamyonSpendingGrid")
         planningAsList = defaults.bool(forKey: "HamyonPlanningList")

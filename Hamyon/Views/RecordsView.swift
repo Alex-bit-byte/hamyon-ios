@@ -25,7 +25,7 @@ struct RecordsView: View {
     }
 
     private var searchPrompt: String {
-        Entitlements.shared.isPlus ? "Заметка, получатель, категория или сумма" : "Заметка, получатель или категория"
+        "Поиск по записям"
     }
 
     /// The text is a number and the subscription is off: say that searching by amount needs it.

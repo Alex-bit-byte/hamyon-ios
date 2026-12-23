@@ -88,7 +88,7 @@ struct LoansView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { Button { Entitlements.shared.attempt(.loans, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый кредит", systemImage: "plus") } }
         }
-        .entryPanel(isPresented: $adding, height: 760) { LoanForm(loan: nil).appAppearance() }
+        .entryPanel(isPresented: $adding, height: 760) { LoanScreen(loan: nil).appAppearance() }
         .paywall($paywall)
     }
 }
@@ -195,7 +195,7 @@ struct LoanDetailView: View {
             .toolbar {
                 ToolbarItem(placement: .automatic) { Button { editing = true } label: { Label("Изменить", systemImage: "pencil") } }
             }
-            .entryPanel(isPresented: $editing, height: 760) { LoanForm(loan: loan).appAppearance() }
+            .entryPanel(isPresented: $editing, height: 760) { LoanScreen(loan: loan).appAppearance() }
             .entryPanel(isPresented: $paidAhead, height: 520) { ExtraPaymentForm(loan: loan).appAppearance() }
             .appDialog(isPresented: $confirmingDelete, title: "Удалить кредит «\(loan.name)»?",
                        message: "Он исчезнет из списка и напоминаний. Записи о платежах останутся обычными записями.",

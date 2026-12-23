@@ -226,11 +226,11 @@ private struct QuickActionRunner: ViewModifier {
 
     @ViewBuilder private func sheet(_ action: QuickAction) -> some View {
         switch action {
-        case .debt: DebtForm(debt: nil)
-        case .budget: BudgetForm(budget: nil)
-        case .planned: PlannedForm(payment: nil)
-        case .goal: GoalForm(goal: nil)
-        case .loan: LoanForm(loan: nil)
+        case .debt: DebtScreen(debt: nil)
+        case .budget: BudgetScreen(budget: nil)
+        case .planned: PlannedScreen(payment: nil)
+        case .goal: GoalScreen(goal: nil)
+        case .loan: LoanScreen(loan: nil)
         case .account: AccountForm(account: nil)
         case .template: TemplatePicker { template in
             form = nil

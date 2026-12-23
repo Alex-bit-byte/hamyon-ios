@@ -36,13 +36,15 @@ struct HeroBackdrop: View {
 
 /// The change since the month began and the month's line with the forecast dashed to its end.
 struct MonthTrend: View {
+    @Environment(Store.self) private var store
     let book: Book
     let onOpen: () -> Void
 
     var body: some View {
         let month = Period(mode: .month)
-        let points = book.balanceTrend(in: month)
-        let change = Book.change(current: book.totalBalance(), previous: book.totalBalance(at: month.range.start))
+        let points = store.cached("home.trend") { $0.balanceTrend(in: month) }
+        let change = store.cached("home.change") { Book.change(current: $0.totalBalance(), previous: $0.totalBalance(at: month.range.start)) }
+        let forecastEnd = store.cached("home.forecast") { $0.forecast(to: month.range) }?.end
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 8) {
                 if let change {
@@ -53,7 +55,7 @@ struct MonthTrend: View {
                         .foregroundStyle(up ? Palette.income : Palette.expense)
                         .padding(.leading, 4)
                 }
-                Trajectory(points: points, range: month.range, forecastEnd: book.forecast(to: month.range)?.end)
+                Trajectory(points: points, range: month.range, forecastEnd: forecastEnd)
             }
             .contentShape(Rectangle())
         }
@@ -141,10 +143,11 @@ struct Trajectory: View {
 
 /// "К концу месяца" and "Можно отложить" under the line. Nothing without a forecast.
 struct ForecastStrip: View {
+    @Environment(Store.self) private var store
     let book: Book
 
     var body: some View {
-        if let forecast = book.forecast(to: Period(mode: .month).range) {
+        if let forecast = store.cached("home.forecast", { $0.forecast(to: Period(mode: .month).range) }) {
             VStack(spacing: 0) {
                 Rectangle().fill(Color.cardStroke).frame(height: 1)
                 HStack(spacing: 0) {
