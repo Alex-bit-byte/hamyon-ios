@@ -66,7 +66,7 @@ struct AccountsManager: View {
                 Button { Entitlements.shared.attempt(.accounts, in: book, paywall: { paywall = $0 }) { editing = AccountEditorRequest(account: nil) } } label: { Label("Новый счёт", systemImage: "plus") }
             }
         }
-        .entryPanel(item: $editing, height: 700) { AccountForm(account: $0.account).appAppearance() }
+        .entryPanel(item: $editing, height: 700) { AccountScreen(account: $0.account).appAppearance() }
         .paywall($paywall)
     }
 

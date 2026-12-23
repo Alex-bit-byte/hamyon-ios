@@ -203,7 +203,7 @@ struct DashboardView: View {
         .navigationDestination(for: UUID.self) { AccountDetailView(accountID: $0) }
         .navigationDestination(for: NotificationsRoute.self) { _ in NotificationsView() }
         .entryPanel(isPresented: $addingAccount, height: 640) {
-            AccountForm(account: nil).appAppearance()
+            AccountScreen(account: nil).appAppearance()
         }
         .paywall($paywall)
         .entryPanel(isPresented: $editingWidgets, height: 600) {

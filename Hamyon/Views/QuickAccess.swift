@@ -231,7 +231,7 @@ private struct QuickActionRunner: ViewModifier {
         case .planned: PlannedScreen(payment: nil)
         case .goal: GoalScreen(goal: nil)
         case .loan: LoanScreen(loan: nil)
-        case .account: AccountForm(account: nil)
+        case .account: AccountScreen(account: nil)
         case .template: TemplatePicker { template in
             form = nil
             // The list has to be gone before the record opens over the same place.

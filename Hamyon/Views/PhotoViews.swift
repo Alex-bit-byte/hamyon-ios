@@ -21,6 +21,8 @@ struct PhotoAttachments: View {
     var onAdded: (String) -> Void = { _ in }
     /// Asked for when the free room is used up; the form shows the subscription screen.
     var onLimit: () -> Void = {}
+    /// Two big buttons side by side, on the last step of a new record; otherwise rows of a form.
+    var inline = false
 
     @State private var picked: [PhotosPickerItem] = []
     @State private var problem: String?
@@ -62,6 +64,18 @@ struct PhotoAttachments: View {
             } else if room > 0 && PhotoStore.isFull {
                 Text("Фото занимают \(Self.megabytes(PhotoStore.totalBytes())) МБ — это предел. Удалите старые фото в «Настройки → Данные», чтобы добавить новые.")
                     .font(.app(.footnote)).foregroundStyle(.secondary)
+            } else if room > 0, inline {
+                HStack(spacing: 8) {
+                    #if os(iOS)
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button { takingPhoto = true } label: { bigButton("Снять", "camera.fill") }
+                    }
+                    #endif
+                    PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) {
+                        bigButton("Из галереи", "photo.on.rectangle")
+                    }
+                }
+                .buttonStyle(.plain)
             } else if room > 0 {
                 PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) {
                     Label("Фото из галереи", systemImage: "photo.on.rectangle")
@@ -88,6 +102,17 @@ struct PhotoAttachments: View {
         .alert("Фото", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("Понятно", role: .cancel) {}
         } message: { Text(problem ?? "") }
+    }
+
+    private func bigButton(_ title: String, _ icon: String) -> some View {
+        Label(title, systemImage: icon)
+            .font(.app(size: 15, weight: .semibold))
+            .foregroundStyle(Palette.accent)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(Rectangle())
     }
 
     private func add(_ data: Data) {

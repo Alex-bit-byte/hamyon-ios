@@ -9,6 +9,7 @@ struct WizardScreen<Content: View>: View {
     let firstTitle: String
     let title: String
     let count: Int
+    var saveTitle = "Сохранить"
     /// Something was typed or chosen: leaving asks first.
     let dirty: Bool
     let problemTitle: String
@@ -45,7 +46,7 @@ struct WizardScreen<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
 
-                Button(action: next) { PrimaryLabel(title: index == count - 1 ? "Сохранить" : "Далее") }
+                Button(action: next) { PrimaryLabel(title: index == count - 1 ? saveTitle : "Далее") }
                     .buttonStyle(.plain)
                     .keyboardShortcut(.defaultAction)
                     .padding(.horizontal, 16)

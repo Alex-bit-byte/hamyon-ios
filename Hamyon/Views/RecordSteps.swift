@@ -9,6 +9,7 @@ struct RecordSteps: View {
     @State private var index: Int
     @State private var forward = true
     @State private var details = false
+    @State private var addingAccount: AccountEditorRequest?
     /// A currency picked for this record that the book does not have yet.
     @State private var unknownCurrency: CurrencyEditorRequest?
     @State private var manualRate: CurrencyEditorRequest?
@@ -294,7 +295,31 @@ struct RecordSteps: View {
                 .opacity(account.id == blocked ? 0.35 : 1)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
+            newAccountTile(pick: pick)
         }
+        .entryPanel(item: $addingAccount, height: 700) { _ in
+            AccountScreen(account: nil, onCreated: pick).appAppearance()
+        }
+    }
+
+    /// The dashed tile with a plus: make an account without leaving the record.
+    private func newAccountTile(pick: @escaping (UUID) -> Void) -> some View {
+        Button {
+            Entitlements.shared.attempt(.accounts, in: book, paywall: { form.paywall = $0 }) {
+                addingAccount = AccountEditorRequest(account: nil)
+            }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: "plus").font(.app(size: 20, weight: .bold))
+                Text("Счёт").font(.app(size: 13, weight: .semibold))
+            }
+            .foregroundStyle(Palette.accent)
+            .frame(maxWidth: .infinity, minHeight: 74)
+            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Palette.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Новый счёт")
     }
 
     @ViewBuilder private var debited: some View {
@@ -365,12 +390,10 @@ struct RecordSteps: View {
                 }
             }
             .card(padding: 14)
-            if details {
-                VStack(alignment: .leading, spacing: 8) {
-                    PhotoAttachments(names: form.photoNames, viewing: form.$viewingPhoto, takingPhoto: form.$takingPhoto,
-                                     onAdded: { form.addedPhotos.append($0) }, onLimit: { form.paywall = .photos })
-                }
-                .card(padding: 14)
+            // In sight without opening the details, as on Android.
+            VStack(alignment: .leading, spacing: 8) {
+                PhotoAttachments(names: form.photoNames, viewing: form.$viewingPhoto, takingPhoto: form.$takingPhoto,
+                                 onAdded: { form.addedPhotos.append($0) }, onLimit: { form.paywall = .photos }, inline: true)
             }
         }
     }
