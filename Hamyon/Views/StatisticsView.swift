@@ -9,7 +9,7 @@ enum StatisticsPage: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .balance: "Баланс"
-        case .spending: "Расходы"
+        case .spending: "Категории"
         case .flow: "Обзор"
         case .report: "Отчёт"
         }
