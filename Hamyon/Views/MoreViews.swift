@@ -104,11 +104,7 @@ struct CategoriesManager: View {
         let book = store.book
         List {
             Section {
-                Picker("Вид", selection: $kind) {
-                    ForEach(CategoryKind.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                SegmentedChoice("Вид", selection: $kind, options: CategoryKind.allCases.map { ($0, $0.title) })
             }
             .listRowBackground(Color.clear)
             ForEach(book.topCategories(kind)) { category in
@@ -398,10 +394,7 @@ struct TemplateForm: View {
             Form {
                 Section {
                     TextField("Название шаблона", text: $draft.name)
-                    Picker("Тип", selection: $draft.type) {
-                        ForEach(RecordType.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
                     AmountInput(title: "Сумма (можно оставить пустой)", text: $amountText, tint: draft.type.tint,
                                 currency: book.currency(of: draft.accountID), keypadShown: $keypadShown)
                     Picker("Счёт", selection: Binding(get: { draft.accountID }, set: { draft.accountID = $0 })) {

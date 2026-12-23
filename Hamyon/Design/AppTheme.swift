@@ -28,7 +28,7 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .orange: Color(light: 0xD9701F, dark: 0xFDA45C)
         case .teal: Color(light: 0x0F9D96, dark: 0x2DD4BF)
         case .red: Color(light: 0xD64A3A, dark: 0xF87171)
-        case .yellow: Color(light: 0x9C7C1C, dark: 0xFACC15)
+        case .yellow: Color(light: 0x956300, dark: 0xF2BC4B)
         }
     }
 
@@ -42,15 +42,26 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .orange: 0xB85F14
         case .teal: 0x0C857F
         case .red: 0xB83B2C
-        case .yellow: 0x7F6410
+        case .yellow: 0x956300
         }
     }
 
     var strong: Color { Color(light: strongHex, dark: strongHex) }
 
     /// The big coloured panel behind the total: from deep to bright, across.
+    /// Each shade is picked by hand: a colour mixed with black turns muddy, the warm ones most of all.
     var hero: [Color] {
-        [strong.mix(with: .black, by: 0.35), strong, strong.mix(with: .white, by: 0.12)]
+        let hex: [UInt32] = switch self {
+        case .teal: [0x06544F, 0x0C857F, 0x1FA399]
+        case .green: [0x0F5A39, 0x1F8556, 0x35A56F]
+        case .blue: [0x1B3C82, 0x2F6BC4, 0x4A8BDD]
+        case .purple: [0x3D2788, 0x6A4BC4, 0x8766DC]
+        case .pink: [0x82204D, 0xB83F72, 0xD6608F]
+        case .orange: [0x9A3D08, 0xC65F14, 0xE07F2C]
+        case .red: [0x7D1D16, 0xB83B2C, 0xD65645]
+        case .yellow: [0x8C5200, 0xB87500, 0xD69A14]
+        }
+        return hex.map { Color(light: $0, dark: $0) }
     }
 
     // The screens are one neutral ground whatever the colour; the colour lives in accents and the hero.
@@ -156,54 +167,135 @@ struct ThemeForm: View {
         @Bindable var theme = theme
         Form {
             Section("Цвет") {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 12)], spacing: 14) {
                     ForEach(ThemeColor.allCases) { option in
+                        let allowed = Entitlements.shared.allows(color: option)
+                        let chosen = theme.shownColor == option
                         Button {
-                            if Entitlements.shared.allows(color: option) { theme.color = option } else { paywall = .theme }
+                            if allowed { theme.color = option } else { paywall = .theme }
                         } label: {
-                            VStack(spacing: 6) {
-                                Circle()
-                                    .fill(option.accent)
-                                    .frame(width: 44, height: 44)
-                                    .overlay {
-                                        if !Entitlements.shared.allows(color: option) {
-                                            Image(systemName: "lock.fill").font(.app(.subheadline).weight(.bold)).foregroundStyle(.white)
-                                        } else if theme.shownColor == option {
-                                            Image(systemName: "checkmark").font(.app(.headline).weight(.bold)).foregroundStyle(.white)
-                                        }
-                                    }
-                                    .overlay { Circle().strokeBorder(.primary.opacity(theme.shownColor == option ? 0.6 : 0.15), lineWidth: 2) }
-                                Text(option.title).font(.app(.footnote))
+                            VStack(spacing: 7) {
+                                ThemePreview(option: option)
+                                    .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(chosen ? option.accent : Color.cardStroke, lineWidth: chosen ? 3 : 1) }
+                                HStack(spacing: 5) {
+                                    if !allowed { Image(systemName: "lock.fill").foregroundStyle(.secondary) }
+                                    if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(option.accent) }
+                                    Text(option.title)
+                                }
+                                .font(.app(.footnote).weight(.semibold))
                             }
                             .frame(maxWidth: .infinity)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(option.title)
-                        .accessibilityAddTraits(theme.shownColor == option ? .isSelected : [])
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(allowed ? option.title : "\(option.title), нужна подписка")
+                        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
                     }
                 }
                 .padding(.vertical, 6)
             }
+            .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))
+            .listRowBackground(Color.clear)
             Section("Режим") {
-                Picker("Режим", selection: Binding(
+                SegmentedChoice("Режим", selection: Binding(
                     get: { theme.appearance },
                     set: { new in
                         if Entitlements.shared.allows(appearance: new) { theme.appearance = new } else { paywall = .theme }
                     }
-                )) {
-                    ForEach(AppearanceMode.allCases) { mode in
-                        if Entitlements.shared.allows(appearance: mode) { Text(mode.title).tag(mode) } else { Text("\(mode.title) 🔒").tag(mode) }
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                ), options: AppearanceMode.allCases.map { ($0, $0.title) }, locked: { !Entitlements.shared.allows(appearance: $0) })
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background { AppBackground() }
         .paywall($paywall)
+    }
+}
+
+/// The home screen in small, drawn in one theme's colours with made-up sums in dollars.
+private struct ThemePreview: View {
+    let option: ThemeColor
+
+    var body: some View {
+        VStack(spacing: 6) {
+            header
+            chart
+            HStack(spacing: 5) {
+                account("banknote.fill", "Наличные", 32_000)
+                account("creditcard.fill", "Карта", 216_050)
+            }
+            .padding(.horizontal, 6)
+            .padding(.bottom, 6)
+        }
+        .background(Color.screenTop)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        // A picture, not text to read: it keeps its size whatever the text size is.
+        .dynamicTypeSize(.large)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("Ср, 23 дек.").font(.app(size: 9, weight: .semibold))
+                Spacer()
+                HStack(spacing: 5) {
+                    Image(systemName: "eye")
+                    Image(systemName: "bell")
+                    Image(systemName: "gearshape")
+                }
+                .font(.system(size: 8, weight: .semibold))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(.white.opacity(0.16), in: Capsule())
+            }
+            Text("Общий баланс").font(.app(size: 8)).opacity(0.8)
+            Text(Money.format(248_050, "USD"))
+                .font(.app(size: 20, weight: .bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .foregroundStyle(.white)
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: option.hero, startPoint: .leading, endPoint: .trailing),
+            in: UnevenRoundedRectangle(bottomLeadingRadius: 14, bottomTrailingRadius: 14, style: .continuous))
+    }
+
+    private var chart: some View {
+        GeometryReader { area in
+            Path { path in
+                let points: [(CGFloat, CGFloat)] = [(0, 0.8), (0.18, 0.62), (0.4, 0.7), (0.58, 0.55), (0.72, 0.12), (0.84, 0.4), (1, 0.3)]
+                for (i, point) in points.enumerated() {
+                    let spot = CGPoint(x: point.0 * area.size.width, y: point.1 * area.size.height)
+                    if i == 0 { path.move(to: spot) } else { path.addLine(to: spot) }
+                }
+            }
+            .stroke(option.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        }
+        .frame(height: 26)
+        .padding(.horizontal, 10)
+    }
+
+    private func account(_ icon: String, _ name: String, _ amount: Minor) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 3) {
+                Image(systemName: icon).foregroundStyle(option.accent)
+                Text(name).foregroundStyle(.secondary)
+            }
+            .font(.app(size: 8, weight: .semibold))
+            .lineLimit(1)
+            Text(Money.format(amount, "USD"))
+                .font(.app(size: 10, weight: .bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .padding(7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 

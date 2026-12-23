@@ -32,11 +32,7 @@ struct StatisticsView: View {
     private var ids: Set<UUID>? { accountIDs.isEmpty ? nil : accountIDs }
 
     private var pagePicker: some View {
-        Picker("Раздел", selection: $page) {
-            ForEach(StatisticsPage.allCases) { Text($0.title).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        SegmentedChoice("Раздел", selection: $page, options: StatisticsPage.allCases.map { ($0, $0.title) })
     }
 
     var body: some View {
@@ -144,12 +140,7 @@ struct StatisticsView: View {
         let total = book.total(type, in: period.range, accounts: ids)
         let previous = book.total(type, in: period.previous.range, accounts: ids)
         return VStack(alignment: .leading, spacing: 16) {
-            Picker("Что показать", selection: $showIncome) {
-                Text("Расходы").tag(false)
-                Text("Доходы").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            SegmentedChoice("Что показать", selection: $showIncome, options: [(false, "Расходы"), (true, "Доходы")])
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
                     HeroAmount(caption: showIncome ? "Пришло за период" : "Потрачено за период", amount: total, currency: book.baseCurrency)
@@ -490,13 +481,7 @@ struct SavingsCard: View {
                     .foregroundStyle(forecast.remainder < 0 ? Palette.expense : .primary)
             }
             if forecast.savings > 0 {
-                Picker("Срок", selection: $days) {
-                    Text("В день").tag(1)
-                    Text("В неделю").tag(7)
-                    Text("За месяц").tag(Int.max)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                SegmentedChoice("Срок", selection: $days, options: [(1, "В день"), (7, "В неделю"), (Int.max, "За месяц")])
                 HStack(alignment: .firstTextBaseline) {
                     Text("Можно отложить").font(.app(.headline))
                     Spacer()

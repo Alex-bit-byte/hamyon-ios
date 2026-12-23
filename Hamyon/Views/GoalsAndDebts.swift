@@ -170,12 +170,7 @@ struct GoalDeposit: View {
             Form {
                 Section {
                     if !withdrawOnly {
-                        Picker("Действие", selection: $withdrawing) {
-                            Text("Внести").tag(false)
-                            Text("Снять").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
+                        SegmentedChoice("Действие", selection: $withdrawing, options: [(false, "Внести"), (true, "Снять")])
                     }
                     AmountInput(title: withdrawOnly ? "Сколько снять" : "Сумма", text: $amountText, tint: withdrawing ? Palette.expense : Palette.savingsButton,
                                 currency: store.book.baseCurrency, keypadShown: $keypadShown)
@@ -535,11 +530,7 @@ struct DebtForm: View {
         FormChrome {
             Form {
                 Section {
-                    Picker("Направление", selection: $draft.direction) {
-                        ForEach(DebtDirection.allCases) { Text($0.verb).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    SegmentedChoice("Направление", selection: $draft.direction, options: DebtDirection.allCases.map { ($0, $0.verb) })
                     .disabled(debt != nil)
                     TextField(draft.direction == .lent ? "Кому" : "У кого", text: $draft.person)
                         .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.person.isEmpty)

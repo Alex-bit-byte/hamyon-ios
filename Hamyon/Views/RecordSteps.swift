@@ -131,7 +131,8 @@ struct RecordSteps: View {
                     switch step {
                     case .category:
                         question("Категория")
-                        CategoryGrid(form: form)
+                        CategoryTiles(kind: type == .income ? .income : .expense, selected: [form.draft.categoryID].compactMap { $0 },
+                                      onPick: { form.draft.categoryID = $0 }, onCreated: { form.draft.categoryID = $0 })
                     case .from:
                         question(type == .income ? "На какой счёт" : "Откуда")
                         accountTiles(selection: form.draft.accountID, blocked: nil) { form.draft.accountID = $0 }
@@ -159,11 +160,7 @@ struct RecordSteps: View {
 
     private var amountStep: some View {
         VStack(spacing: 8) {
-            Picker("Тип", selection: form.$draft.type) {
-                ForEach(RecordType.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            SegmentedChoice("Тип", selection: form.$draft.type, options: RecordType.allCases.map { ($0, $0.title) })
             VStack(spacing: 14) {
                 Spacer(minLength: 0)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -376,77 +373,5 @@ struct RecordSteps: View {
                 .card(padding: 14)
             }
         }
-    }
-}
-
-/// Categories three in a row; a chosen one with subcategories shows them under the grid.
-private struct CategoryGrid: View {
-    let form: RecordForm
-
-    var body: some View {
-        let book = form.book
-        let kind: CategoryKind = form.draft.type == .income ? .income : .expense
-        let selected = book.category(form.draft.categoryID)
-        let parentID = selected?.parentID ?? selected?.id
-        let top = book.topCategories(kind).filter { !$0.hidden }
-        VStack(alignment: .leading, spacing: 8) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                ForEach(top) { category in
-                    tile(category, on: category.id == parentID)
-                }
-            }
-        }
-        .safeAreaInset(edge: .top, spacing: 8) {
-            // Above the grid, so it is in sight as soon as the category is tapped.
-            if let parent = top.first(where: { $0.id == parentID }) {
-                let children = book.children(of: parent.id).filter { !$0.hidden }
-                if !children.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            chip(parent, title: "Вся категория")
-                            ForEach(children) { chip($0, title: $0.name) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func tile(_ category: Category, on: Bool) -> some View {
-        Button { form.draft.categoryID = category.id } label: {
-            VStack(spacing: 5) {
-                IconBadge(icon: category.icon, tint: AppColors.color(category.color), size: 44)
-                Text(category.name)
-                    .font(.app(size: 12, weight: .semibold))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, minHeight: 96)
-            .padding(.horizontal, 4)
-            .background(on ? Palette.accent.opacity(0.16) : Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(on ? Palette.accent : .clear, lineWidth: 2) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func chip(_ category: Category, title: String) -> some View {
-        let on = form.draft.categoryID == category.id
-        // Subcategories can be made freely but chosen only with the subscription.
-        let locked = !Entitlements.shared.isPlus && category.parentID != nil && !on
-        return Button {
-            if locked { form.paywall = .subcategories } else { form.draft.categoryID = category.id }
-        } label: {
-            HStack(spacing: 4) {
-                Text(title).font(.app(size: 13)).foregroundStyle(on ? Palette.accent : .primary)
-                if locked { Image(systemName: "lock.fill").font(.app(.caption2)).foregroundStyle(.secondary) }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(on ? Palette.accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? Palette.accent : Color.cardStroke) }
-        }
-        .buttonStyle(.plain)
     }
 }

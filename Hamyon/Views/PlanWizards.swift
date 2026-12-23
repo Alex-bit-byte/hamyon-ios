@@ -64,11 +64,7 @@ struct BudgetWizard: View {
             case 1:
                 VStack(spacing: 10) {
                     WizardSummary(text: name, icons: icons).padding(.horizontal, 16)
-                    Picker("Период", selection: $draft.period) {
-                        ForEach(BudgetPeriod.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    SegmentedChoice("Период", selection: $draft.period, options: BudgetPeriod.allCases.map { ($0, $0.title) })
                     .padding(.horizontal, 16)
                     if draft.period == .once {
                         VStack(spacing: 8) {
@@ -189,11 +185,7 @@ struct PlannedWizard: View {
             switch step {
             case .amount:
                 VStack(spacing: 10) {
-                    Picker("Тип", selection: Binding(get: { draft.type }, set: { draft.type = $0; draft.categoryID = nil; draft.toAccountID = nil })) {
-                        ForEach(RecordType.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    SegmentedChoice("Тип", selection: Binding(get: { draft.type }, set: { draft.type = $0; draft.categoryID = nil; draft.toAccountID = nil }), options: RecordType.allCases.map { ($0, $0.title) })
                     .padding(.horizontal, 16)
                     WizardAmount(text: $amountText, currency: currency)
                 }
@@ -478,12 +470,7 @@ struct DebtWizard: View {
             switch step {
             case 0:
                 VStack(spacing: 10) {
-                    Picker("Направление", selection: $draft.direction) {
-                        Text("Я дал в долг").tag(DebtDirection.lent)
-                        Text("Я взял в долг").tag(DebtDirection.borrowed)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    SegmentedChoice("Направление", selection: $draft.direction, options: [(DebtDirection.lent, "Я дал в долг"), (DebtDirection.borrowed, "Я взял в долг")])
                     .padding(.horizontal, 16)
                     WizardAmount(text: $amountText, currency: book.currency(of: draft.accountID), tint: Palette.loan)
                 }
@@ -642,12 +629,7 @@ struct LoanWizard: View {
                             .keyboardType(.numberPad)
                             #endif
                     }
-                    Picker("Схема", selection: $draft.scheme) {
-                        Text("Равные платежи").tag(LoanScheme.annuity)
-                        Text("Убывающие").tag(LoanScheme.differentiated)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    SegmentedChoice("Схема", selection: $draft.scheme, options: [(LoanScheme.annuity, "Равные платежи"), (LoanScheme.differentiated, "Убывающие")])
                     if payment > 0 {
                         let total = rows.reduce(Minor(0)) { $0 + $1.payment }
                         WizardResult(title: "Платёж в месяц", value: "≈ " + Money.format(payment, currency),

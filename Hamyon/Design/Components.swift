@@ -657,3 +657,62 @@ struct PickerLink<Destination: View, Label: View>: View {
         #endif
     }
 }
+
+/// A choice of one of a few, in the app's own look: the chosen one is filled with the theme colour and slides over.
+struct SegmentedChoice<Value: Hashable>: View {
+    let label: String
+    @Binding var selection: Value
+    let options: [(value: Value, title: String)]
+    /// Choices that need the subscription get a lock.
+    var locked: (Value) -> Bool = { _ in false }
+
+    @Namespace private var space
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(_ label: String, selection: Binding<Value>, options: [(Value, String)], locked: @escaping (Value) -> Bool = { _ in false }) {
+        self.label = label
+        _selection = selection
+        self.options = options.map { (value: $0.0, title: $0.1) }
+        self.locked = locked
+    }
+
+    var body: some View {
+        let colors = AppTheme.shared.shownColor.hero
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let on = option.value == selection
+                Button { selection = option.value } label: {
+                    HStack(spacing: 4) {
+                        Text(option.title)
+                        if locked(option.value) { Image(systemName: "lock.fill").font(.app(.caption2)) }
+                    }
+                    .font(.app(size: 14, weight: on ? .bold : .semibold))
+                    .foregroundStyle(on ? .white : .secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .background {
+                        if on {
+                            Capsule()
+                                .fill(LinearGradient(colors: [colors[1], colors[2]], startPoint: .leading, endPoint: .trailing))
+                                .overlay { Capsule().strokeBorder(.white.opacity(0.18)) }
+                                .shadow(color: colors[1].opacity(0.45), radius: 6, y: 2)
+                                .matchedGeometryEffect(id: "chosen", in: space)
+                        }
+                    }
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(Color.primary.opacity(0.06), in: Capsule())
+        .overlay { Capsule().strokeBorder(Color.primary.opacity(0.08)) }
+        .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.82), value: selection)
+        .sensoryFeedback(.selection, trigger: selection)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+}

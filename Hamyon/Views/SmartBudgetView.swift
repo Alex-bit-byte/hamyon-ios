@@ -30,11 +30,7 @@ struct SmartBudgetView: View {
                     .cardRows()
                 } else {
                     Section {
-                        Picker("Режим", selection: $mode) {
-                            ForEach(BudgetMode.allCases) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
+                        SegmentedChoice("Режим", selection: $mode, options: BudgetMode.allCases.map { ($0, $0.title) })
                     } footer: {
                         Text("\(mode.hint) \(basis(advice.months))")
                     }

@@ -826,11 +826,7 @@ struct PlannedForm: View {
         FormChrome {
             Form {
                 Section {
-                    Picker("Тип", selection: $draft.type) {
-                        ForEach(RecordType.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Аренда»"))
                         .accessibilityLabel("Название")
                         .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)

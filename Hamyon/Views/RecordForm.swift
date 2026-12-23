@@ -102,11 +102,7 @@ struct RecordForm: View {
     private var classicForm: some View {
             Form {
                 Section {
-                    Picker("Тип", selection: $draft.type) {
-                        ForEach(RecordType.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
                     // Switching between expense, income and transfer keeps the keypad open.
                     .inputZone()
                     if isNew, !book.templates.isEmpty {
