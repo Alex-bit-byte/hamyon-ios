@@ -107,7 +107,7 @@ struct BudgetWizard: View {
                                             rows: book.sortedAccounts().map { ($0.id, $0.name, $0.kind.icon, AppColors.color($0.color)) },
                                             selection: $draft.accountIDs)
                         } label: {
-                            PickerRow(title: "Счета", value: book.sortedAccounts().filter { draft.accountIDs.contains($0.id) }.map(\.name).joined(separator: ", ").nilIfEmpty ?? "Все", icon: "creditcard")
+                            PickerRow(title: "Счета", value: book.sortedAccounts().filter { draft.accountIDs.contains($0.id) }.map(\.name).joined(separator: ", ").nilIfEmpty ?? "Все", icon: "wallet.bifold")
                         }
                         if !book.labels.isEmpty {
                             PickerLink {
@@ -373,7 +373,7 @@ struct GoalWizard: View {
                         draft.color = goalPresets[i].color
                         draft.name = goalPresets[i].name ?? ""
                     }
-                    TextField("Название", text: $draft.name, prompt: Text("Например, «Отпуск»")).card(padding: 14)
+                    TextField("Название", text: $draft.name, prompt: Text("Например, «Отпуск»")).accessibilityLabel("Название").card(padding: 14)
                 }
             case 1:
                 VStack(spacing: 10) {
@@ -479,7 +479,7 @@ struct DebtWizard: View {
                     WizardSummary(text: money, note: lent ? "дал в долг" : "взял в долг")
                 } content: {
                     WizardQuestion(lent ? "Кому дали?" : "У кого взяли?")
-                    TextField("Имя", text: $draft.person, prompt: Text("Например, «Брат»"))
+                    TextField("Имя", text: $draft.person, prompt: Text("Например, «Брат»")).accessibilityLabel("Имя")
                         .focused($personFocused)
                         .card(padding: 14)
                         .task {
@@ -542,6 +542,7 @@ struct LoanWizard: View {
     @State private var preset = -1
     /// Until the first payment date is touched, it follows the receiving date by a month.
     @State private var firstTouched = false
+    @State private var paidByHand: Int?
     @State private var started = false
 
     private let rateOptions = ["0", "18", "24", "28"]
@@ -555,6 +556,9 @@ struct LoanWizard: View {
         return value
     }
     private var term: Int { Int(termText) ?? 0 }
+    private var pastCount: Int { LoanMath.pastPayments(firstPayment: draft.firstPayment, termMonths: term) }
+    /// Payments made before the loan was added: those dated before today, unless the user says otherwise.
+    private var paid: Int { min(paidByHand ?? pastCount, term) }
     private var custom: Minor? { draft.scheme == .annuity ? Money.parse(customText).flatMap { $0 > 0 ? $0 : nil } : nil }
     private var schedule: [LoanInstallment] {
         LoanMath.schedule(principal: principal, annualRate: rate ?? 0, termMonths: term, scheme: draft.scheme,
@@ -595,7 +599,7 @@ struct LoanWizard: View {
                         draft.name = loanPresets[i].name ?? ""
                         draft.color = loanPresets[i].color
                     }
-                    TextField("Название", text: $draft.name, prompt: Text("Например, «Кредит на машину»")).card(padding: 14)
+                    TextField("Название", text: $draft.name, prompt: Text("Например, «Кредит на машину»")).accessibilityLabel("Название").card(padding: 14)
                     TextField("Банк (необязательно)", text: $draft.lender).card(padding: 14)
                 }
             case 2:
@@ -673,6 +677,13 @@ struct LoanWizard: View {
                         }), displayedComponents: .date)
                     }
                     .card(padding: 14)
+                    if pastCount > 0 || paid > 0 {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Stepper("Уже выплачено платежей: \(paid)", value: Binding(get: { paid }, set: { paidByHand = $0 }), in: 0...max(1, term))
+                            Text("В записи они не попадут.").font(.app(.footnote)).foregroundStyle(.secondary)
+                        }
+                        .card(padding: 14)
+                    }
                     VStack(spacing: 10) {
                         Toggle("Зачислить сумму на счёт", isOn: $credit)
                         Toggle("Напоминать", isOn: $draft.remind)
@@ -699,6 +710,7 @@ struct LoanWizard: View {
         loan.annualRate = rate ?? 0
         loan.termMonths = term
         loan.customPayment = custom
+        loan.handled = paid
         store.save(loan, creditToAccount: credit)
     }
 }

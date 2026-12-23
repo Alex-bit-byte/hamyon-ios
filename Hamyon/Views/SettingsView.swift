@@ -166,9 +166,9 @@ struct NotificationsView: View {
 
     private func icon(for target: NoticeTarget) -> String {
         switch target {
-        case .payment: return "calendar"
+        case .payment: return "calendar.badge.clock"
         case .loan: return "percent"
-        case .debt: return "arrow.left.arrow.right"
+        case .debt: return "person.2.fill"
         case .budget: return "gauge.with.dots.needle.33percent"
         }
     }

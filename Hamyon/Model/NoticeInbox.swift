@@ -39,6 +39,8 @@ final class NoticeInbox {
         for notice in scheduled where notice.date <= now && !dismissed.contains(notice.id) && !arrived.contains(where: { $0.id == notice.id }) {
             arrived.append(notice)
         }
+        // Erased or deleted things leave the list too.
+        arrived.removeAll { !book.has($0.target) }
         let settings = ReminderSettings.shared
         scheduled = Reminders.notices(for: book, payments: payments ?? settings.payments, debts: debts ?? settings.debts,
                                       loans: loans ?? settings.loans, now: now)

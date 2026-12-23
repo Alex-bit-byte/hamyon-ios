@@ -58,6 +58,9 @@ final class AppLock {
     /// nothing shows in the app switcher, and a quick return does not flash the lock.
     var veiled = false { didSet { showCover() } }
     private var asking = false
+    /// Shown once after the app opened without a check.
+    var notice: String?
+    private var noticed = false
     /// When the app was left while it was open; a quick return within `grace` needs no check.
     private var leftOpenAt: Date?
 
@@ -72,6 +75,11 @@ final class AppLock {
 
     private init() {
         locked = AppSettings.shared.requireUnlock && !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
+    }
+
+    /// The passcode was taken off the device: there is nothing to ask for, and the owner must still get in.
+    static func nothingToCheck(_ error: NSError?) -> Bool {
+        error?.domain == LAErrorDomain && error?.code == LAError.Code.passcodeNotSet.rawValue
     }
 
     /// What the device can use to unlock: nil when it has no passcode at all.
@@ -121,6 +129,13 @@ final class AppLock {
         asking = true
         defer { asking = false }
         let context = LAContext()
+        var error: NSError?
+        if !context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error), AppLock.nothingToCheck(error) {
+            locked = false
+            if !noticed { notice = "На устройстве нет код-пароля, поэтому Hamyon открылся без проверки. Когда код появится, вход снова будет защищён." }
+            noticed = true
+            return
+        }
         do {
             if try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Открыть Hamyon") { locked = false }
         } catch {

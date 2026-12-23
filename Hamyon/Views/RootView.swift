@@ -14,6 +14,18 @@ struct RootView: View {
         #endif
     }
 
+    #if os(iOS)
+    /// Keeps the "+" apart from the tabs: iOS 27 has a role for that, on iOS 26 the search role did it.
+    private static var addRole: TabRole {
+        if #available(iOS 27.0, *) { .prominent } else { .search }
+    }
+
+    private static var plusImage: UIImage {
+        let plus = UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(weight: .semibold))
+        return plus?.withTintColor(UIColor(Palette.accent), renderingMode: .alwaysOriginal) ?? UIImage()
+    }
+    #endif
+
     var body: some View {
         @Bindable var router = router
         TabView(selection: Binding(get: { router.tab }, set: { new in
@@ -43,10 +55,11 @@ struct RootView: View {
             }
             .hidden(Self.isPhone)
             #if os(iOS)
-            Tab(value: AppTab.add, role: .search) {
+            Tab(value: AppTab.add, role: Self.addRole) {
                 Color.clear
             } label: {
-                Label("Новая запись", systemImage: "plus")
+                // The bar draws its items white whatever the tint, so the "+" brings its own colour.
+                Label { Text("Новая запись") } icon: { Image(uiImage: Self.plusImage) }
             }
             #endif
         }

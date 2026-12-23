@@ -4,5 +4,5 @@
 set -e
 cd "$(dirname "$0")/.."
 tool="$(mktemp -d)/generate"
-swiftc -swift-version 5 Hamyon/Model/*.swift TestData/main.swift -o "$tool"
+swiftc -swift-version 5 Hamyon/Model/*.swift Shared/*.swift TestData/Stub.swift TestData/main.swift -o "$tool"
 "$tool" "TestData/Hamyon-тестовые-данные-год.json"

@@ -50,31 +50,36 @@ enum LoanMath {
         var anchorMonths = termMonths
 
         func annuity(_ balance: Decimal, _ months: Int) -> Decimal {
-            if monthly == 0 { return balance / Decimal(months) }
+            // The bank's own payment, when the user gave it, replaces the calculated one.
+            if let fixedPayment { return Decimal(fixedPayment) }
+            if monthly == 0 { return whole(balance / Decimal(months)) }
             let growth = pow(1 + monthly, months)
-            return balance * monthly * growth / (growth - 1)
+            return whole(balance * monthly * growth / (growth - 1))
         }
+        var equalPayment = scheme == .annuity ? annuity(balance, termMonths) : 0
 
         for index in 0..<termMonths {
             let date = calendar.date(byAdding: .month, value: index, to: firstPayment) ?? firstPayment
             // Extra payments made before this one lower the balance and restart the calculation.
             var restarted = false
-            while let extra = pendingExtras.first, extra.date <= date {
-                pendingExtras.removeFirst()
-                balance = max(0, balance - Decimal(extra.amount))
+            // One made after a payment that was recorded early does not touch that payment.
+            while let next = pendingExtras.firstIndex(where: { $0.date <= date && ($0.afterPayments ?? 0) <= index }) {
+                balance = max(0, balance - Decimal(pendingExtras.remove(at: next).amount))
                 restarted = true
             }
-            if restarted { anchorBalance = balance; anchorMonths = termMonths - index }
             if balance <= 0 { break }
+            if restarted {
+                anchorBalance = balance
+                anchorMonths = termMonths - index
+                if scheme == .annuity { equalPayment = annuity(balance, anchorMonths) }
+            }
 
             let interest = whole(balance * monthly)
             let monthsLeft = termMonths - index
             var principalPart: Decimal
             switch scheme {
             case .annuity:
-                // The bank's own payment, when the user gave it, replaces the calculated one.
-                let payment = fixedPayment.map { Decimal($0) } ?? whole(annuity(anchorBalance, anchorMonths))
-                principalPart = payment - interest
+                principalPart = equalPayment - interest
                 if fixedPayment != nil { principalPart = max(0, principalPart) }
             case .differentiated:
                 principalPart = whole(anchorBalance / Decimal(max(1, anchorMonths)))
@@ -103,10 +108,6 @@ enum LoanMath {
         for _ in 0..<max(0, exponent) { result *= base }
         return result
     }
-}
-
-extension Loan {
-    var interestRatePercent: Double { NSDecimalNumber(decimal: annualRate).doubleValue }
 }
 
 extension Book {
@@ -181,6 +182,14 @@ extension Book {
 }
 
 extension LoanMath {
+    /// Payments dated before today: for a loan taken earlier they were made outside the app.
+    static func pastPayments(firstPayment: Date, termMonths: Int, now: Date = .now) -> Int {
+        let today = now.startOfDay
+        return (0..<max(1, termMonths)).filter {
+            (AppCalendar.current.date(byAdding: .month, value: $0, to: firstPayment) ?? now) < today
+        }.count
+    }
+
     /// The first payment worked out from the terms alone: the number the form offers.
     static func calculatedPayment(principal: Minor, annualRate: Decimal, termMonths: Int, scheme: LoanScheme, firstPayment: Date) -> Minor? {
         schedule(principal: principal, annualRate: annualRate, termMonths: termMonths, scheme: scheme, firstPayment: firstPayment).first?.payment

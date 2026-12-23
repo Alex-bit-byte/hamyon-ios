@@ -327,13 +327,3 @@ struct CircleIconButton: View {
         .accessibilityLabel(label)
     }
 }
-
-struct BackCircleButton: View {
-    let action: () -> Void
-    var body: some View { CircleIconButton(icon: "chevron.left", label: "Назад", action: action) }
-}
-
-struct CloseCircleButton: View {
-    let action: () -> Void
-    var body: some View { CircleIconButton(icon: "xmark", label: "Закрыть", action: action) }
-}

@@ -3,7 +3,7 @@ import Foundation
 /// Money in minor units (dirams, cents). Every currency here has two decimals.
 typealias Minor = Int64
 
-enum RecordType: String, Codable, CaseIterable, Identifiable {
+nonisolated enum RecordType: String, Codable, CaseIterable, Identifiable {
     case expense, income, transfer
 
     var id: String { rawValue }
@@ -17,7 +17,7 @@ enum RecordType: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-enum AccountKind: String, Codable, CaseIterable, Identifiable {
+nonisolated enum AccountKind: String, Codable, CaseIterable, Identifiable {
     case cash, current, card, savings, credit, loan, investment, other
 
     var id: String { rawValue }
@@ -49,7 +49,7 @@ enum AccountKind: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-enum PaymentType: String, Codable, CaseIterable, Identifiable {
+nonisolated enum PaymentType: String, Codable, CaseIterable, Identifiable {
     case cash, debitCard, creditCard, bankTransfer, mobile, web, voucher
 
     var id: String { rawValue }
@@ -67,7 +67,7 @@ enum PaymentType: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-enum RecordStatus: String, Codable, CaseIterable, Identifiable {
+nonisolated enum RecordStatus: String, Codable, CaseIterable, Identifiable {
     case cleared, pending, reconciled
 
     var id: String { rawValue }
@@ -81,7 +81,7 @@ enum RecordStatus: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-struct Currency: Codable, Hashable, Identifiable {
+nonisolated struct Currency: Codable, Hashable, Identifiable {
     var code: String
     /// How much of the base currency one unit of this currency is worth. The base currency has 1.
     var rate: Decimal
@@ -91,7 +91,7 @@ struct Currency: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-struct Account: Codable, Hashable, Identifiable {
+nonisolated struct Account: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     var kind: AccountKind = .cash
@@ -106,14 +106,14 @@ struct Account: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-enum CategoryKind: String, Codable, CaseIterable, Identifiable {
+nonisolated enum CategoryKind: String, Codable, CaseIterable, Identifiable {
     case expense, income
 
     var id: String { rawValue }
     var title: String { self == .expense ? "Расходы" : "Доходы" }
 }
 
-struct Category: Codable, Hashable, Identifiable {
+nonisolated struct Category: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     var parentID: UUID?
@@ -125,7 +125,7 @@ struct Category: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-struct Record: Codable, Hashable, Identifiable {
+nonisolated struct Record: Codable, Hashable, Identifiable {
     var id = UUID()
     var type: RecordType
     /// Always positive; the type gives the direction.
@@ -166,7 +166,7 @@ struct Record: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-struct RecordLabel: Codable, Hashable, Identifiable {
+nonisolated struct RecordLabel: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     var color: Int = 0
@@ -175,7 +175,7 @@ struct RecordLabel: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-struct RecordTemplate: Codable, Hashable, Identifiable {
+nonisolated struct RecordTemplate: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     var type: RecordType = .expense
@@ -191,7 +191,7 @@ struct RecordTemplate: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-enum BudgetPeriod: String, Codable, CaseIterable, Identifiable {
+nonisolated enum BudgetPeriod: String, Codable, CaseIterable, Identifiable {
     case week, month, year, once
 
     var id: String { rawValue }
@@ -206,7 +206,7 @@ enum BudgetPeriod: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-struct Budget: Codable, Hashable, Identifiable {
+nonisolated struct Budget: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     /// In the base currency.
@@ -228,7 +228,7 @@ struct Budget: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-enum RepeatUnit: String, Codable, CaseIterable, Identifiable {
+nonisolated enum RepeatUnit: String, Codable, CaseIterable, Identifiable {
     case none, day, week, month, year
 
     var id: String { rawValue }
@@ -244,7 +244,7 @@ enum RepeatUnit: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-struct PlannedPayment: Codable, Hashable, Identifiable {
+nonisolated struct PlannedPayment: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     var type: RecordType = .expense
@@ -279,7 +279,7 @@ struct PlannedPayment: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-enum GoalState: String, Codable, CaseIterable, Identifiable {
+nonisolated enum GoalState: String, Codable, CaseIterable, Identifiable {
     case active, paused, reached
 
     var id: String { rawValue }
@@ -293,14 +293,14 @@ enum GoalState: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-struct GoalEntry: Codable, Hashable, Identifiable {
+nonisolated struct GoalEntry: Codable, Hashable, Identifiable {
     var id = UUID()
     var date: Date
     /// Negative when money was taken back.
     var amount: Minor
 }
 
-struct Goal: Codable, Hashable, Identifiable {
+nonisolated struct Goal: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     /// In the base currency.
@@ -317,7 +317,7 @@ struct Goal: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-enum DebtDirection: String, Codable, CaseIterable, Identifiable {
+nonisolated enum DebtDirection: String, Codable, CaseIterable, Identifiable {
     /// I gave money and wait for it back.
     case lent
     /// I took money and have to pay it back.
@@ -329,13 +329,13 @@ enum DebtDirection: String, Codable, CaseIterable, Identifiable {
     var verb: String { self == .lent ? "Дал в долг" : "Взял в долг" }
 }
 
-enum DebtState: String, Codable, CaseIterable, Identifiable {
+nonisolated enum DebtState: String, Codable, CaseIterable, Identifiable {
     case active, closed, forgiven
 
     var id: String { rawValue }
 }
 
-struct Debt: Codable, Hashable, Identifiable {
+nonisolated struct Debt: Codable, Hashable, Identifiable {
     var id = UUID()
     var direction: DebtDirection
     var person: String
@@ -350,7 +350,7 @@ struct Debt: Codable, Hashable, Identifiable {
     var modified: Date?
 }
 
-enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
+nonisolated enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
     case balanceTrend, lastRecords, spending, cashFlow, planned, budgets, goals
 
     var id: String { rawValue }
@@ -370,17 +370,17 @@ enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .balanceTrend: "chart.line.uptrend.xyaxis"
-        case .lastRecords: "list.bullet"
+        case .lastRecords: "list.bullet.rectangle"
         case .spending: "chart.pie"
         case .cashFlow: "chart.bar"
-        case .planned: "calendar"
+        case .planned: "calendar.badge.clock"
         case .budgets: "gauge.with.dots.needle.33percent"
         case .goals: "flag"
         }
     }
 }
 
-enum LoanScheme: String, Codable, CaseIterable, Identifiable {
+nonisolated enum LoanScheme: String, Codable, CaseIterable, Identifiable {
     /// Equal payments: interest shrinks, the share of the debt grows.
     case annuity
     /// A fixed share of the debt each month plus interest on what is left: payments shrink.
@@ -395,13 +395,15 @@ enum LoanScheme: String, Codable, CaseIterable, Identifiable {
 }
 
 /// Money paid ahead of the schedule. The term stays, the payments get smaller.
-struct LoanExtraPayment: Codable, Hashable, Identifiable {
+nonisolated struct LoanExtraPayment: Codable, Hashable, Identifiable {
     var id = UUID()
     var date: Date
     var amount: Minor
+    /// How many payments were recorded when it was made; nil in older files, where only the date counts.
+    var afterPayments: Int?
 }
 
-struct Loan: Codable, Hashable, Identifiable {
+nonisolated struct Loan: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     /// The bank or the person.
@@ -433,7 +435,7 @@ struct Loan: Codable, Hashable, Identifiable {
 }
 
 /// One thing to buy.
-struct ShoppingItem: Codable, Hashable, Identifiable {
+nonisolated struct ShoppingItem: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     /// As the user wrote it: "2 л", "10 шт".
@@ -444,7 +446,7 @@ struct ShoppingItem: Codable, Hashable, Identifiable {
 }
 
 /// A shopping list with what it remembers: names used before, the staples and the last prices.
-struct ShoppingList: Codable, Hashable, Identifiable {
+nonisolated struct ShoppingList: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
     /// An SF Symbol name; it also picks the colour.
@@ -462,7 +464,7 @@ struct ShoppingList: Codable, Hashable, Identifiable {
 }
 
 /// Everything the user owns, saved as one JSON file.
-struct Book: Codable, Equatable {
+nonisolated struct Book: Codable, Equatable {
     /// The file format this build writes and can read. Raise it whenever a new field or enum case
     /// would make an older build misread the file; older builds then ask for an update instead.
     static let currentVersion = 2

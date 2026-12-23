@@ -40,8 +40,8 @@ enum QuickAction: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .expense: "arrow.up"
-        case .income: "arrow.down"
+        case .expense: "arrow.up.right"
+        case .income: "arrow.down.left"
         case .transfer: "arrow.left.arrow.right"
         case .debt: "person.2.fill"
         case .budget: "gauge.with.dots.needle.33percent"

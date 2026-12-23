@@ -31,9 +31,10 @@ struct LoansView: View {
 
     var body: some View {
         let book = store.book
-        let loans = book.allLoans
-        let active = loans.filter { book.summary(of: $0).remaining > 0 }
-        let closed = loans.filter { book.summary(of: $0).remaining == 0 }
+        // One calculation of the schedule per loan: everything below reads it.
+        let loans = book.allLoans.map { (loan: $0, summary: book.summary(of: $0)) }
+        let active = loans.filter { $0.summary.remaining > 0 }
+        let closed = loans.filter { $0.summary.remaining == 0 }
         List {
             if loans.isEmpty {
                 Section {
@@ -45,12 +46,12 @@ struct LoansView: View {
             }
             if !active.isEmpty {
                 Section {
-                    ForEach(active) { loan in
+                    ForEach(active, id: \.loan.id) { loan, summary in
                         VStack(alignment: .leading, spacing: 10) {
-                            NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, book: book) }
-                            if let due = book.dueLoans().first(where: { $0.loan.id == loan.id }) {
+                            NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, summary: summary, book: book) }
+                            if let due = summary.nextInstallment, due.date.startOfDay <= Date.now.startOfDay {
                                 Button { store.payNextInstallment(of: loan.id) } label: {
-                                    Label("Записать платёж \(Money.format(due.installment.payment, book.currency(of: loan.accountID)))", systemImage: "checkmark")
+                                    Label("Записать платёж \(Money.format(due.payment, book.currency(of: loan.accountID)))", systemImage: "checkmark")
                                         .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(.borderedProminent)
@@ -63,7 +64,7 @@ struct LoansView: View {
                     HStack {
                         Text("Действующие")
                         Spacer()
-                        let total = active.reduce(Minor(0)) { $0 + book.toBase(book.summary(of: $1).remaining, book.currency(of: $1.accountID)) }
+                        let total = active.reduce(Minor(0)) { $0 + book.toBase($1.summary.remaining, book.currency(of: $1.loan.accountID)) }
                         Text(Money.format(total, book.baseCurrency)).monospacedDigit()
                     }
                 }
@@ -71,8 +72,8 @@ struct LoansView: View {
             }
             if !closed.isEmpty {
                 Section("Выплаченные") {
-                    ForEach(closed) { loan in
-                        NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, book: book) }
+                    ForEach(closed, id: \.loan.id) { loan, summary in
+                        NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, summary: summary, book: book) }
                             .deleteSwipe { deleting = loan }
                     }
                 }
@@ -95,10 +96,10 @@ struct LoansView: View {
 
 struct LoanRow: View {
     let loan: Loan
+    let summary: LoanSummary
     let book: Book
 
     var body: some View {
-        let summary = book.summary(of: loan)
         let currency = book.currency(of: loan.accountID)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
@@ -317,9 +318,7 @@ struct LoanForm: View {
 
     /// Payments dated before today: for a loan taken earlier they were made outside the app.
     private var pastCount: Int {
-        let calendar = AppCalendar.current
-        let today = Date.now.startOfDay
-        return (0..<max(1, draft.termMonths)).filter { (calendar.date(byAdding: .month, value: $0, to: draft.firstPayment) ?? .now) < today }.count
+        LoanMath.pastPayments(firstPayment: draft.firstPayment, termMonths: draft.termMonths)
     }
 
     private var years: Binding<Int> {

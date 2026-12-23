@@ -20,7 +20,7 @@ extension UUID {
 }
 
 /// Something that was deleted: which kind of thing, its identifier and when.
-struct Tombstone: Codable, Hashable {
+nonisolated struct Tombstone: Codable, Hashable {
     var kind: String
     var id: String
     var date: Date

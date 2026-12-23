@@ -61,6 +61,18 @@ enum NoticeTarget: Hashable, Codable {
     }
 }
 
+extension Book {
+    /// Whether the thing a notification is about is still in the book: after a reset or a deletion it is not.
+    func has(_ target: NoticeTarget) -> Bool {
+        switch target {
+        case .payment(let id): planned.contains { $0.id == id }
+        case .loan(let id): loan(id) != nil
+        case .debt(let id): debts.contains { $0.id == id }
+        case .budget(let id): budgets.contains { $0.id == id }
+        }
+    }
+}
+
 struct Notice: Equatable, Codable {
     let id: String
     let target: NoticeTarget
@@ -138,6 +150,12 @@ enum Reminders {
         return Array(result.sorted { $0.date < $1.date }.prefix(limit))
     }
 
+    /// Whether a waiting notification comes from the schedule, so it is replaced when the schedule is made again.
+    /// Budget alerts are not in it: they are sent once and must get through.
+    static func isScheduled(_ identifier: String) -> Bool {
+        identifier.hasPrefix("hamyon.") && !identifier.hasPrefix("hamyon.budget.")
+    }
+
     /// Budgets that a change pushed over their warning share or over the limit: one line each.
     static func budgetAlerts(before: Book, after: Book, now: Date = .now) -> [Notice] {
         after.budgets.compactMap { budget in
@@ -201,6 +219,8 @@ final class Notifier {
                 Task { await self.deliver(alerts, now: true) }
             }
         }
+        // At once: after a reset the app may be closed before the new schedule is made.
+        Task { await self.clearOrphans(after) }
         // Many edits in a row reschedule once.
         pending?.cancel()
         pending = Task {
@@ -210,11 +230,23 @@ final class Notifier {
         }
     }
 
+    /// Takes back the notifications, waiting and already shown, about things that are no longer in the book.
+    private func clearOrphans(_ book: Book) async {
+        func isOrphan(_ request: UNNotificationRequest) -> Bool {
+            guard let key = request.content.userInfo["target"] as? String, let target = NoticeTarget(key: key) else { return false }
+            return !book.has(target)
+        }
+        let waiting = await center.pendingNotificationRequests().filter(isOrphan).map(\.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: waiting)
+        let shown = await center.deliveredNotifications().map(\.request).filter(isOrphan).map(\.identifier)
+        center.removeDeliveredNotifications(withIdentifiers: shown)
+    }
+
     func reschedule(_ book: Book) async {
         let settings = ReminderSettings.shared
         let notices = Reminders.notices(for: book, payments: settings.payments, debts: settings.debts, loans: settings.loans)
         NoticeInbox.shared.sync(book)
-        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("hamyon.") }
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter(Reminders.isScheduled)
         center.removePendingNotificationRequests(withIdentifiers: old)
         await deliver(notices, now: false)
     }

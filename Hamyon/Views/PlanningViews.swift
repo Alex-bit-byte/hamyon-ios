@@ -105,9 +105,9 @@ struct PlanningView: View {
     private func info(_ section: PlanningSection) -> (title: String, subtitle: String, icon: String, tint: Color) {
         switch section {
         case .budgets: ("Бюджеты", budgetsLine, "gauge.with.dots.needle.33percent", Palette.accent)
-        case .planned: ("Платежи", plannedLine, "calendar", Palette.balance)
+        case .planned: ("Платежи", plannedLine, "calendar.badge.clock", Palette.balance)
         case .goals: ("Цели", goalsLine, "flag.fill", Palette.savingsButton)
-        case .debts: ("Долги", debtsLine, "arrow.left.arrow.right", Palette.loan)
+        case .debts: ("Долги", debtsLine, "person.2.fill", Palette.loan)
         case .loans: ("Кредиты", loansLine, "percent", Palette.expense)
         case .shopping: ("Список покупок", shoppingTileLine(book), "cart.fill", listTintColor)
         }
@@ -567,7 +567,7 @@ struct PlannedRow: View {
         let category = book.category(payment.categoryID)
         let overdue = date < Date.now.startOfDay
         HStack(spacing: 12) {
-            IconBadge(icon: payment.type == .transfer ? "arrow.left.arrow.right" : (category?.icon ?? "calendar"),
+            IconBadge(icon: payment.type == .transfer ? "arrow.left.arrow.right" : (category?.icon ?? "calendar.badge.clock"),
                       tint: category.map { AppColors.color($0.color) } ?? Palette.balance, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(payment.name).font(.rowTitle).lineLimit(1)
@@ -580,57 +580,6 @@ struct PlannedRow: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-struct DuePaymentRow: View {
-    let payment: PlannedPayment
-    @Environment(Store.self) private var store
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let date = store.book.nextDate(of: payment) {
-                PlannedRow(payment: payment, date: date, book: store.book)
-            }
-            HStack(spacing: 10) {
-                Button { store.confirm(planned: payment.id) } label: {
-                    Label("Записать", systemImage: "checkmark").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Palette.accentStrong)
-                Button { store.skip(planned: payment.id) } label: {
-                    Label("Пропустить", systemImage: "forward.end").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-            }
-        }
-    }
-}
-
-/// A loan payment that has come due: one tap records it.
-struct DueLoanRow: View {
-    let loan: Loan
-    let installment: LoanInstallment
-    @Environment(Store.self) private var store
-
-    var body: some View {
-        let book = store.book
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                IconBadge(icon: "percent", tint: AppColors.color(loan.color), size: 36)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Кредит: \(loan.name)").font(.rowTitle).lineLimit(1)
-                    Text("\(installment.date.dayTitle) · по графику").font(.app(.footnote)).foregroundStyle(Palette.expense)
-                }
-                Spacer()
-                Text(Money.format(-installment.payment, book.currency(of: loan.accountID))).fontWeight(.semibold).foregroundStyle(Palette.expense).monospacedDigit()
-            }
-            Button { store.payNextInstallment(of: loan.id) } label: {
-                Label("Записать платёж", systemImage: "checkmark").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Palette.accentStrong)
-        }
     }
 }
 

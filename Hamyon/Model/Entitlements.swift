@@ -34,7 +34,7 @@ enum PlusFeature: String, Identifiable {
         case .budgets: "gauge.with.dots.needle.33percent"
         case .payments: "calendar.badge.clock"
         case .goals: "flag.fill"
-        case .debts: "arrow.left.arrow.right"
+        case .debts: "person.2.fill"
         case .loans: "percent"
         case .subcategories: "square.grid.2x2.fill"
         case .theme: "paintpalette.fill"

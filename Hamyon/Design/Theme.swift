@@ -88,12 +88,6 @@ extension View {
         listRowBackground(Color.cardBackground)
         #endif
     }
-
-    /// Draws the row separator itself. The Mac list drops some system separators after returning from
-    /// a pushed screen, so rows with a trailing button use this one instead.
-    @ViewBuilder func ownSeparator() -> some View {
-        self
-    }
 }
 
 /// A list of sections. On the iPhone a plain list (grouped into rounded cards); on the Mac a scrolling
@@ -223,64 +217,6 @@ extension View {
         self
         #endif
     }
-
-    /// The name of a line (an income, a living cost, an extra expense): two points larger than before.
-    func nameFont() -> some View {
-        #if os(macOS)
-        font(.app(size: 24))
-        #else
-        font(.app(size: 19))
-        #endif
-    }
-
-    func rowSubtitle() -> some View {
-        #if os(macOS)
-        font(.app(size: 14))
-        #else
-        font(.app(.callout))
-        #endif
-    }
-}
-
-struct StatTile: View {
-    let title: String
-    let value: Double
-    let icon: String
-    let tint: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.app(.callout).weight(.bold))
-                    .foregroundStyle(tint)
-                    .frame(width: 28, height: 28)
-                    .background(tint.opacity(0.16), in: Circle())
-                Text(title)
-                    .headingFont()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8) // "Накопления" must not wrap and make its tile taller
-            }
-            Text(value, format: .number.precision(.fractionLength(0)))
-                .font(.app(.title).weight(.bold).monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
-        .accessibilityElement(children: .combine)
-    }
-}
-
-extension StatTile {
-    /// The tile as a button, for tiles that lead somewhere.
-    func button(hint: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { self }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint(hint)
-    }
 }
 
 struct BalancePill: View {
@@ -310,52 +246,5 @@ struct AmountLine: View {
         }
         .font(.app(.body))
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// A trash button in the plain secondary colour that turns red under the pointer, or while pressed.
-struct HoverDeleteButton: View {
-    let label: String
-    var idleColor: Color = .secondary
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "trash")
-                .padding(10)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(TrashButtonStyle(hovering: hovering, idleColor: idleColor))
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.12), value: hovering)
-        #if os(macOS)
-        .help("Удалить")
-        #endif
-        .accessibilityLabel(label)
-    }
-}
-
-private struct TrashButtonStyle: ButtonStyle {
-    let hovering: Bool
-    let idleColor: Color
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(hovering || configuration.isPressed ? Palette.expense : idleColor)
-    }
-}
-
-/// An amount on a tinted pill.
-struct AmountPill: View {
-    let amount: Double
-    let tint: Color
-
-    var body: some View {
-        AmountText(amount: amount, tint: tint)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .frame(minWidth: 80)
-            .background(tint.opacity(0.14), in: Capsule())
     }
 }

@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 @main struct HamyonApp: App {
     init() { AppFont.register() }
@@ -23,6 +26,15 @@ import SwiftUI
         // Reminders follow the saved data only, never the in-memory data of UI tests.
         if !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") {
             store.onChange = { old, new in Notifier.shared.bookChanged(before: old, after: new) }
+        }
+        // The file is written in the background: quitting waits for it.
+        #if os(macOS)
+        let quitting = NSApplication.willTerminateNotification
+        #else
+        let quitting = UIApplication.willTerminateNotification
+        #endif
+        NotificationCenter.default.addObserver(forName: quitting, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { store.flush() }
         }
         return store
     }
@@ -72,7 +84,7 @@ import SwiftUI
             .onChange(of: scenePhase) { _, phase in
                 // Already when the app stops being in front: by the time it is in the background
                 // the system has taken its picture for the app switcher.
-                if phase != .active { lock.lockIfNeeded(); publishWidgets() }
+                if phase != .active { lock.lockIfNeeded(); store.flush(); publishWidgets() }
                 if phase == .active { Task { await lock.returned() } }
             }
             .task { lock.showCover(); await lock.unlock() }
@@ -81,6 +93,11 @@ import SwiftUI
                 Button("Понятно", role: .cancel) {}
             } message: {
                 Text(store.loadProblem ?? "")
+            }
+            .alert("Вход", isPresented: Binding(get: { lock.notice != nil }, set: { if !$0 { lock.notice = nil } })) {
+                Button("Понятно", role: .cancel) {}
+            } message: {
+                Text(lock.notice ?? "")
             }
             .onOpenURL { router.handle($0) }
             .task {

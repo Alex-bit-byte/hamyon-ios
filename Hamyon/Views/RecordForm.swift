@@ -235,7 +235,7 @@ struct RecordForm: View {
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
             .appDialog(isPresented: $confirmingDelete, title: "Удалить запись?",
-                       message: "Баланс счёта пересчитается.",
+                       message: "Баланс счёта пересчитается." + (confirmingDelete ? book.deletionNote(for: [draft.id]) : ""),
                        choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(record: draft.id); close() }])
     }
 
@@ -312,7 +312,7 @@ struct RecordForm: View {
         debitedText = ""
         if template.amount > 0 { amountText = Money.editable(template.amount) }
         if let account = template.accountID, book.account(account) != nil { draft.accountID = account }
-        draft.toAccountID = template.toAccountID
+        draft.toAccountID = book.account(template.toAccountID)?.id
         draft.categoryID = template.categoryID
         draft.payee = template.payee
         draft.note = template.note
@@ -352,7 +352,7 @@ struct RecordForm: View {
             record.originalCurrency = typedCurrency
         }
         if record.type == .transfer {
-            guard let to = record.toAccountID, to != record.accountID else {
+            guard let to = record.toAccountID, to != record.accountID, book.account(to) != nil else {
                 problem = "Выберите счёт, на который переводятся деньги. Он должен отличаться от первого."
                 return false
             }

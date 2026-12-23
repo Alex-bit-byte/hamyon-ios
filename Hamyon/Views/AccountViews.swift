@@ -159,7 +159,7 @@ struct AccountForm: View {
                     }
                     .cardRows()
                     .appDialog(isPresented: $confirmingDelete, title: "Удалить «\(account.name)»?",
-                               message: deleteMessage(account),
+                               message: confirmingDelete ? book.deletionMessage(account: account.id) : "",
                                choices: [DialogChoice(title: "Удалить вместе с записями", icon: "trash") {
                                    store.delete(account: account.id)
                                    close()
@@ -181,16 +181,6 @@ struct AccountForm: View {
                 Button("Понятно", role: .cancel) {}
             } message: { Text(problem ?? "") }
         }
-    }
-
-    private func deleteMessage(_ account: Account) -> String {
-        let all = book.records.filter { $0.accountID == account.id || $0.toAccountID == account.id }
-        let transfers = all.filter { $0.type == .transfer && $0.toAccountID != nil && $0.toAccountID != $0.accountID }.count
-        let count = all.count - transfers
-        var parts: [String] = []
-        if count > 0 { parts.append("Вместе со счётом удалятся его записи: \(count).") }
-        if transfers > 0 { parts.append("Переводы на другие счета и с них (\(transfers)) останутся там доходом или расходом, остатки этих счетов не изменятся.") }
-        return parts.isEmpty ? "Записей по счёту нет." : parts.joined(separator: " ") + " Это нельзя отменить."
     }
 
     private func prepare() {

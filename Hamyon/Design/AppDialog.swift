@@ -122,7 +122,7 @@ private struct MacDialogSheet: View {
 }
 
 /// The phone version is built like the other sheets of the app: "Отмена" and the title in the bar,
-/// the message on a card and each choice as a coloured row.
+/// the message as plain text and each choice as a coloured row.
 private struct PhoneDialogSheet: View {
     let content: DialogContent
     @Environment(\.dismiss) private var dismiss
@@ -131,7 +131,15 @@ private struct PhoneDialogSheet: View {
         NavigationStack {
             Form {
                 if let message = content.message {
-                    Section { Text(message).foregroundStyle(.secondary) }
+                    // Plain words with no card behind them: on a card they looked like a field to type in.
+                    Section {
+                        Text(message)
+                            .font(.app(.subheadline))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .listRowBackground(Color.clear)
+                    }
                 }
                 ForEach(content.choices) { choice in
                     Section {
@@ -170,7 +178,7 @@ private struct PhoneDialogSheet: View {
         .presentationDetents([.height(height)])
     }
 
-    /// Bar, the message card (about 22 points per line of text) and a row of about 56 points per choice.
+    /// Bar, the message (about 22 points per line of text) and a row of about 56 points per choice.
     private var height: CGFloat {
         let lines = content.message.map { ceil(Double($0.count) / 34) } ?? 0
         let message = content.message == nil ? 0 : 40 + 22 * CGFloat(lines)

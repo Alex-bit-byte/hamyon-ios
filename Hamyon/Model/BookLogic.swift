@@ -100,7 +100,7 @@ extension Book {
 
 extension Book {
     /// Makes another currency the base one. Rates are restated against it, and the amounts kept in the base
-    /// currency (budgets, goals) are converted; records and accounts keep their own currencies.
+    /// currency (budgets, goals, shopping prices) are converted; records and accounts keep their own currencies.
     /// Needs a rate for the new base. Returns false when there is none.
     @discardableResult
     mutating func changeBaseCurrency(to code: String) -> Bool {
@@ -119,6 +119,14 @@ extension Book {
                 // Rounded one by one, the deposits may differ from the total by a diram: the total follows them.
                 goals[index].saved = deposits.reduce(Minor(0)) { $0 + $1.amount }
             }
+        }
+        if var lists = shopping {
+            for list in lists.indices {
+                for item in lists[list].items.indices { lists[list].items[item].price = lists[list].items[item].price.map(restate) }
+                for item in lists[list].staples.indices { lists[list].staples[item].price = lists[list].staples[item].price.map(restate) }
+                lists[list].prices = lists[list].prices.mapValues(restate)
+            }
+            shopping = lists
         }
         // Records keep the worth they had: their rates are restated against the new base.
         let oldBase = baseCurrency

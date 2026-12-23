@@ -35,7 +35,12 @@ enum PhotoStore {
     /// The room left is used up: the free limit without the subscription, `maxTotalBytes` with it.
     static var isFull: Bool { totalBytes() >= Entitlements.shared.photoLimitBytes }
 
-    static func url(for name: String) -> URL { directory.appendingPathComponent(name) }
+    /// Only the last part of the name counts: names come from the data file, and a copy made by someone else
+    /// must not reach files outside the folder.
+    static func url(for name: String) -> URL {
+        let last = (name as NSString).lastPathComponent
+        return directory.appendingPathComponent(["", ".", "..", "/"].contains(last) ? "invalid" : last)
+    }
 
     /// Saves a picture (any format the system reads), turned upright and scaled down, as a JPEG. Returns its file name.
     static func save(_ data: Data) -> String? {

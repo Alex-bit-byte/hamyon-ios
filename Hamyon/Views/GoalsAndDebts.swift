@@ -337,7 +337,7 @@ struct DebtsView: View {
             if book.debts.isEmpty {
                 Section {
                     EmptyHint(title: "Долгов нет", message: "Отмечайте, кому дали в долг и у кого взяли. Возвраты уменьшают остаток.",
-                              icon: "arrow.left.arrow.right", actionTitle: "Новый долг") { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } }
+                              icon: "person.2.fill", actionTitle: "Новый долг") { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
                 .cardRows()
             }

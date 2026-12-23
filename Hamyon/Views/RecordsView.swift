@@ -145,7 +145,10 @@ struct RecordsView: View {
                             .buttonStyle(.plain)
                             .contextMenu { menu(for: record) }
                             .swipeActions(edge: .trailing) {
-                                Button(role: .destructive) { deleting = record } label: { Label("Удалить", systemImage: "trash") }
+                                // Not a destructive role: the list would take the row away before the answer,
+                                // and with the record still in the data the next swipe crashed it.
+                                Button { deleting = record } label: { Label("Удалить", systemImage: "trash") }
+                                    .tint(Palette.expense)
                                 Button { store.duplicate(record: record.id) } label: { Label("Копия", systemImage: "plus.square.on.square") }
                                     .tint(Palette.balance)
                             }
@@ -203,14 +206,14 @@ struct RecordsView: View {
         .entryPanel(isPresented: $editingFilter, height: 680) {
             FilterForm(filter: $filter).appAppearance()
         }
-        .appDialog(item: $deleting, title: { _ in "Удалить запись?" }, message: { _ in "Баланс счёта пересчитается." }) { record in
+        .appDialog(item: $deleting, title: { _ in "Удалить запись?" }, message: { "Баланс счёта пересчитается." + book.deletionNote(for: [$0.id]) }) { record in
             [DialogChoice(title: "Удалить", icon: "trash") { store.delete(record: record.id) }]
         }
     }
 
     private func summary(_ records: [Record]) -> some View {
-        let income = records.filter { $0.type == .income }.reduce(Minor(0)) { $0 + book.toBase($1.amount, book.currency(of: $1.accountID)) }
-        let expense = records.filter { $0.type == .expense }.reduce(Minor(0)) { $0 + book.toBase($1.amount, book.currency(of: $1.accountID)) }
+        let income = records.filter { $0.type == .income }.reduce(Minor(0)) { $0 + book.inBase($1) }
+        let expense = records.filter { $0.type == .expense }.reduce(Minor(0)) { $0 + book.inBase($1) }
         return HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Доходы").font(.app(.caption)).foregroundStyle(.secondary)
@@ -350,7 +353,7 @@ struct MonthCalendar: View {
     private func dailyTotals() -> [Date: (income: Minor, expense: Minor)] {
         var result: [Date: (income: Minor, expense: Minor)] = [:]
         for record in records where record.type != .transfer {
-            let value = book.toBase(record.amount, book.currency(of: record.accountID))
+            let value = book.inBase(record)
             var day = result[record.date.startOfDay] ?? (0, 0)
             if record.type == .income { day.income += value } else { day.expense += value }
             result[record.date.startOfDay] = day

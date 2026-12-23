@@ -68,7 +68,7 @@ private struct AccountWizard: View {
                     WizardSummary(text: draft.kind.title, icons: icons)
                 } content: {
                     WizardQuestion("Как назвать?")
-                    TextField("Название", text: $draft.name, prompt: Text("Например, «\(draft.kind.nameIdeas[0])»")).card(padding: 14)
+                    TextField("Название", text: $draft.name, prompt: Text("Например, «\(draft.kind.nameIdeas[0])»")).accessibilityLabel("Название").card(padding: 14)
                     let ideas = draft.kind.nameIdeas
                     WizardChips(titles: ideas, selected: ideas.firstIndex(of: draft.name) ?? -1) { draft.name = ideas[$0] }
                     WizardCaption("Валюта")

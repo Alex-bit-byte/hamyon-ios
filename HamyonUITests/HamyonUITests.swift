@@ -71,6 +71,26 @@ final class HamyonUITests: XCTestCase {
         save.tap()
     }
 
+    /// The big button at the bottom of a step.
+    private func next(_ title: String = "Далее") {
+        let button = app.buttons[title].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 3), title)
+        button.tap()
+    }
+
+    /// Types into the name field of a step.
+    private func type(_ text: String, into field: String) {
+        let input = app.textFields[field].firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 3), field)
+        input.tap()
+        input.typeText(text)
+    }
+
+    /// Scrolls down until the element is on the screen: long lists make their rows only when they come near.
+    private func scroll(to element: XCUIElement) {
+        for _ in 0..<5 where !(element.exists && element.isHittable) { app.swipeUp() }
+    }
+
     /// Adds an expense on the cash account from the home screen.
     private func addExpense(_ amount: String, category: String, subcategory: String? = nil) {
         app.buttons["Новая запись"].tap()
@@ -180,25 +200,24 @@ final class HamyonUITests: XCTestCase {
         tab("Планы")
         button(containing: "Бюджеты").tap()
         app.buttons["Новый бюджет"].firstMatch.tap()
-        typeOnKeypad("2500")
-        app.buttons["Готово"].tap()
-        let name = app.textFields["Название"]
-        XCTAssertTrue(name.waitForExistence(timeout: 3))
-        name.tap()
-        name.typeText("Еда")
-        button(containing: "Продукты").tap()
+        XCTAssertTrue(app.buttons["Продукты"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["Продукты"].firstMatch.tap()
         XCTAssertTrue(button(containing: "Рынок").waitForExistence(timeout: 3), "подкатегории раскрылись")
-        save()
+        next()
+        typeOnKeypad("2500")
+        next()
+        next("Сохранить")
         XCTAssertTrue(text(containing: "Осталось").waitForExistence(timeout: 3))
     }
 
-    func testF04N1_budgetWithoutNameIsRefused() {
+    func testF04N1_budgetWithoutALimitIsRefused() {
         launchFresh()
         tab("Планы")
         button(containing: "Бюджеты").tap()
         app.buttons["Новый бюджет"].firstMatch.tap()
-        typeOnKeypad("100")
-        save()
+        next()
+        XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 3))
+        next()
         XCTAssertTrue(app.alerts["Проверьте бюджет"].waitForExistence(timeout: 3))
     }
 
@@ -225,12 +244,11 @@ final class HamyonUITests: XCTestCase {
         tab("Планы")
         button(containing: "Цели").tap()
         app.buttons["Новая цель"].firstMatch.tap()
+        type("Ноутбук", into: "Название")
+        next()
         typeOnKeypad("1000")
-        app.buttons["Готово"].tap()
-        let name = app.textFields["Название"]
-        name.tap()
-        name.typeText("Ноутбук")
-        save()
+        next()
+        next("Сохранить")
         // The button to add money is in plain sight under the goal.
         let deposit = button(containing: "Внести в цель")
         XCTAssertTrue(deposit.waitForExistence(timeout: 3))
@@ -263,11 +281,10 @@ final class HamyonUITests: XCTestCase {
         button(containing: "Долги").tap()
         app.buttons["Новый долг"].firstMatch.tap()
         typeOnKeypad("500")
-        app.buttons["Готово"].tap()
-        let person = app.textFields["Кому"]
-        person.tap()
-        person.typeText("Фаррух")
-        save()
+        next()
+        type("Фаррух", into: "Имя")
+        next()
+        next("Сохранить")
         button(containing: "Фаррух").tap()
         button(containing: "Получить часть долга").tap()
         app.buttons["Получили всё"].tap()
@@ -280,13 +297,12 @@ final class HamyonUITests: XCTestCase {
     func testF08H1_newAccountTile() {
         launchFresh()
         app.buttons["Добавить счёт"].tap()
+        next()
+        type("Копилка", into: "Название")
+        next()
         typeOnKeypad("1000")
-        app.buttons["Готово"].tap()
-        let name = app.textFields["Название"]
-        name.tap()
-        name.typeText("Карта")
-        save()
-        let tile = button(containing: "Карта")
+        next("Создать счёт")
+        let tile = button(containing: "Копилка")
         XCTAssertTrue(tile.waitForExistence(timeout: 3))
         // Grouping uses a non-breaking space, so compare digits only.
         let digits = tile.label.filter { !$0.isWhitespace }
@@ -296,7 +312,9 @@ final class HamyonUITests: XCTestCase {
     func testF08N1_accountWithoutNameIsRefused() {
         launchFresh()
         app.buttons["Добавить счёт"].tap()
-        save()
+        next()
+        XCTAssertTrue(app.textFields["Название"].waitForExistence(timeout: 3))
+        next()
         XCTAssertTrue(app.alerts["Проверьте счёт"].waitForExistence(timeout: 3))
     }
 
@@ -351,12 +369,15 @@ final class HamyonUITests: XCTestCase {
         ]
         for (row, screen) in rows {
             let link = button(containing: row)
-            XCTAssertTrue(link.waitForExistence(timeout: 3), "строка \(row)")
+            XCTAssertTrue(app.navigationBars["Настройки"].waitForExistence(timeout: 3))
+            scroll(to: link)
+            XCTAssertTrue(link.exists, "строка \(row)")
             link.tap()
             let marker = screen.hasPrefix("nav:")
                 ? app.navigationBars[String(screen.dropFirst(4))]
                 : app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", screen)).firstMatch
-            XCTAssertTrue(marker.waitForExistence(timeout: 3), "\(row): экран не открылся (нет «\(screen)»)")
+            if !marker.waitForExistence(timeout: 2) { scroll(to: marker) }
+            XCTAssertTrue(marker.exists, "\(row): экран не открылся (нет «\(screen)»)")
             app.navigationBars.buttons.firstMatch.tap()
         }
         // The home widgets open as a panel.
@@ -375,6 +396,7 @@ final class HamyonUITests: XCTestCase {
         tab("Главная")
         app.buttons["Настройки"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Настройки"].waitForExistence(timeout: 3), "настройки с главной")
+        scroll(to: button(containing: "О приложении"))
         button(containing: "О приложении").tap()
         XCTAssertTrue(app.staticTexts["Версия"].waitForExistence(timeout: 3), "о приложении")
     }
@@ -407,10 +429,10 @@ final class HamyonUITests: XCTestCase {
         tab("Планы")
         button(containing: "Платежи").tap()
         app.buttons["Новый платёж"].firstMatch.tap()
-        app.typeText("Связь\n")
         typeOnKeypad("30")
-        app.buttons["Готово"].tap()
-        save()
+        next()
+        XCTAssertTrue(text(containing: "Категория").waitForExistence(timeout: 3))
+        next()
         XCTAssertTrue(app.alerts["Проверьте платёж"].waitForExistence(timeout: 3))
     }
 
@@ -452,6 +474,41 @@ final class HamyonUITests: XCTestCase {
         tab("Планы")
         button(containing: "Кредиты").tap()
         XCTAssertTrue(button(containing: "Автокредит").waitForExistence(timeout: 3))
+    }
+
+    /// A loan taken two months ago, with automatic payments: what was paid before is not recorded again.
+    func testP2_anOlderLoanDoesNotRecordItsPastPayments() {
+        launchFresh()
+        tab("Планы")
+        button(containing: "Кредиты").tap()
+        app.buttons["Новый кредит"].firstMatch.tap()
+        typeOnKeypad("10000")
+        next()
+        type("Машина", into: "Название")
+        next()
+        next()
+        let received = app.datePickers.firstMatch
+        XCTAssertTrue(received.waitForExistence(timeout: 3))
+        let paid = app.steppers.matching(NSPredicate(format: "label CONTAINS 'Уже выплачено'")).firstMatch
+        XCTAssertFalse(paid.exists)
+        received.buttons.firstMatch.tap()
+        let back = app.buttons.matching(NSPredicate(format: "identifier CONTAINS[c] 'PreviousMonth' OR label IN {'Previous Month', 'Предыдущий месяц'}")).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 3))
+        back.tap()
+        back.tap()
+        app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS '10'")).firstMatch.tap()
+        // A tap beside the calendar closes it.
+        let outside = app.buttons["PopoverDismissRegion"].firstMatch
+        if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap() }
+        XCTAssertTrue(paid.waitForExistence(timeout: 3))
+        let automatic = app.switches["Списывать самому"].firstMatch
+        scroll(to: automatic)
+        automatic.switches.firstMatch.tap()
+        XCTAssertEqual(automatic.value as? String, "1")
+        next("Сохранить")
+        XCTAssertTrue(button(containing: "Машина").waitForExistence(timeout: 3))
+        tab("Записи")
+        XCTAssertTrue(text(containing: "Записей пока нет").waitForExistence(timeout: 3))
     }
 
     /// A new record step by step: the amount, the category, the account.

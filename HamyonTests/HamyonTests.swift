@@ -597,6 +597,7 @@ struct StoreTests {
         store.setUp(base: "USD")
         let account = store.book.accounts[0].id
         store.save(Record(type: .expense, amount: 12_34, accountID: account, date: date("2026-11-02"), note: "Тест"))
+        store.flush()
         let reopened = Store(fileURL: url)
         #expect(reopened.book == store.book)
         #expect(reopened.book.baseCurrency == "USD")
@@ -826,6 +827,27 @@ struct NoticeInboxTests {
         inbox.sync(book, now: date("2026-11-10"), payments: true, debts: false, loans: false)
         #expect(inbox.list.count == 2)
         inbox.dismiss(target: .payment(rent.id))
+        #expect(inbox.list.isEmpty)
+    }
+
+    @Test func aResetClearsTheNotificationsList() {
+        var (book, cash, _, _, _) = sample()
+        var rent = PlannedPayment(name: "Аренда", amount: 100_00, accountID: cash, startDate: date("2026-11-10"))
+        rent.remind = true
+        rent.repeatUnit = .none
+        let budget = Budget(name: "Еда", amount: 100_00)
+        book.planned = [rent]
+        book.budgets = [budget]
+        let inbox = NoticeInbox(persists: false)
+        inbox.sync(book, now: date("2026-11-08"), payments: true, debts: false, loans: false)
+        inbox.add([Notice(id: "budget.x.over", target: .budget(budget.id), date: date("2026-11-09"), title: "Бюджет", body: "")])
+        inbox.sync(book, now: date("2026-11-10"), payments: true, debts: false, loans: false)
+        #expect(inbox.list.count == 3)
+        // Only the payment is deleted: the alert of the budget stays.
+        book.planned = []
+        inbox.sync(book, now: date("2026-11-10"), payments: true, debts: false, loans: false)
+        #expect(inbox.list.map(\.target) == [.budget(budget.id)])
+        inbox.sync(Book(), now: date("2026-11-10"), payments: true, debts: false, loans: false)
         #expect(inbox.list.isEmpty)
     }
 

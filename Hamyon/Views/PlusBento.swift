@@ -51,11 +51,11 @@ struct PlusBento: View {
                 HStack {
                     IconBadge(icon: "gauge.with.dots.needle.33percent", tint: Palette.accent, size: 40)
                     Spacer()
-                    IconBadge(icon: "calendar", tint: AppColors.color(9), size: 40)
+                    IconBadge(icon: "calendar.badge.clock", tint: AppColors.color(9), size: 40)
                     Spacer()
                     IconBadge(icon: "flag.fill", tint: AppColors.color(2), size: 40)
                     Spacer()
-                    IconBadge(icon: "arrow.left.arrow.right", tint: AppColors.color(4), size: 40)
+                    IconBadge(icon: "person.2.fill", tint: AppColors.color(4), size: 40)
                     Spacer()
                     IconBadge(icon: "percent", tint: AppColors.color(5), size: 40)
                 }

@@ -1,10 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum MoreSection: Hashable {
-    case accounts, categories, labels, templates, currencies, reminders, theme, data, general, security, widgets
-}
-
 struct AboutView: View {
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -190,9 +186,10 @@ struct CategoryForm: View {
                     }
                     .cardRows()
                     .appDialog(isPresented: $confirmingDelete, title: "Удалить «\(category.name)»?",
-                               message: category.parentID == nil
+                               message: (category.parentID == nil
                                 ? "Подкатегории удалятся тоже. Записи останутся без категории."
-                                : "Записи перейдут в родительскую категорию.",
+                                : "Записи перейдут в родительскую категорию.")
+                                + store.book.budgetsNote(removing: store.book.withChildren(category.id)),
                                choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(category: category.id); close() }])
                 }
             }
@@ -309,7 +306,7 @@ struct LabelForm: View {
                 Button("Сохранить") { store.save(draft); close() }
                         .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            .appDialog(isPresented: $confirmingDelete, title: "Удалить метку «\(label.name)»?", message: "Она снимется со всех записей.",
+            .appDialog(isPresented: $confirmingDelete, title: "Удалить метку «\(label.name)»?", message: "Она снимется со всех записей." + store.book.budgetsNote(removing: [label.id]),
                        choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(label: label.id); close() }])
             .onAppear { draft = label }
         }
@@ -822,7 +819,7 @@ struct DataManager: View {
                    choices: [DialogChoice(title: "Стереть всё", icon: "trash") { store.eraseAll(); AppTheme.shared.reset() }])
         .appDialog(isPresented: Binding(get: { monthToErase != nil }, set: { if !$0 { monthToErase = nil } }),
                    title: "Стереть записи за \(monthToErase.map(Self.monthTitle) ?? "")?",
-                   message: "Удалятся только записи этого месяца. Счета и остальное останется.",
+                   message: "Удалятся только записи этого месяца. Счета и остальное останется." + eraseNote(book),
                    choices: [DialogChoice(title: "Стереть записи", icon: "trash") {
                        guard let month = monthToErase else { return }
                        let count = store.eraseRecords(inMonthOf: month)
@@ -839,6 +836,12 @@ extension DataManager {
         date.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "ru_RU")))
     }
 
+
+    /// Goals, debts and loans that change when the chosen month is erased.
+    fileprivate func eraseNote(_ book: Book) -> String {
+        guard let month = monthToErase, let range = AppCalendar.current.dateInterval(of: .month, for: month) else { return "" }
+        return book.deletionNote(for: Set(book.records.filter { range.contains($0.date) }.map(\.id)))
+    }
 
     fileprivate func resetChoices(_ book: Book) -> [DialogChoice] {
         var choices: [DialogChoice] = []

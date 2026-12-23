@@ -11,6 +11,8 @@ final class QuickMenu {
     private(set) var hovered: Int?
     /// The middle of the "+", in the window.
     private(set) var anchor = CGPoint.zero
+    /// How wide the "+" is: the cross that covers it is the same circle.
+    private(set) var size: CGFloat = 56
     /// The action picked and not yet carried out.
     var chosen: QuickAction?
     private var closedAt = Date.distantPast
@@ -26,8 +28,9 @@ final class QuickMenu {
         return CGPoint(x: anchor.x - Self.radius * sin(angle), y: anchor.y - Self.radius * cos(angle))
     }
 
-    func begin(at point: CGPoint) {
-        anchor = point
+    func begin(over plus: CGRect) {
+        anchor = CGPoint(x: plus.midX, y: plus.midY)
+        size = max(plus.width, plus.height)
         hovered = nil
         open = true
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -78,7 +81,7 @@ private struct HoldOnPlus: UIViewRepresentable {
                 guard let frame = plusFrame(in: window) else { return }
                 // The bar must not take the same finger for dragging its own highlight.
                 cancelGestures(under: window, except: press)
-                QuickMenu.shared.begin(at: CGPoint(x: frame.midX, y: frame.midY))
+                QuickMenu.shared.begin(over: frame)
             case .changed: QuickMenu.shared.move(to: point)
             case .ended: QuickMenu.shared.end(cancelled: false)
             case .cancelled, .failed: QuickMenu.shared.end(cancelled: true)
@@ -94,9 +97,9 @@ private struct HoldOnPlus: UIViewRepresentable {
 
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
-        /// Two shapes of the bar. Scrolled down it shrinks and the "+" is a small round control of its own,
-        /// hidden otherwise. Full, it is the item found by the words under it: the items carry no
-        /// accessibility label unless VoiceOver is on. The full bar stays in place while shrunk.
+        /// The "+" is a round control of its own beside the tabs, small when the bar shrinks on scroll.
+        /// Where it sits among the tabs instead, it is found by the words under it: the items carry no
+        /// accessibility label unless VoiceOver is on.
         private func plusFrame(in window: UIWindow) -> CGRect? {
             var queue: [(view: UIView, shown: Bool, inBar: Bool)] = [(window, true, false)]
             var full: CGRect?
@@ -104,7 +107,8 @@ private struct HoldOnPlus: UIViewRepresentable {
                 let (view, wasShown, wasInBar) = queue.removeFirst()
                 let shown = wasShown && !view.isHidden && view.alpha > 0.01
                 let inBar = wasInBar || view is UITabBar
-                if shown, inBar, view is UIControl, view.bounds.width <= 60 {
+                if shown, inBar, view is UIControl, view.bounds.width <= 70,
+                   abs(view.bounds.width - view.bounds.height) <= 6 {
                     let frame = view.convert(view.bounds, to: window)
                     if frame.width >= 40, frame.midX > window.bounds.midX { return frame }
                 }
@@ -146,11 +150,13 @@ private struct QuickAccessOverlay: View {
                                                                            y: menu.anchor.y - menu.position(index).y)
                                 .combined(with: .scale(scale: 0.3)).combined(with: .opacity))
                     }
-                    Image(systemName: "xmark")
-                        .font(.app(size: 22, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 56, height: 56)
-                        .background(Color.white.opacity(0.2), in: Circle())
+                    // The same button, its "+" turned into a cross.
+                    Image(systemName: "plus")
+                        .font(.system(size: 22, weight: .semibold))
+                        .rotationEffect(.degrees(45))
+                        .foregroundStyle(Palette.accent)
+                        .frame(width: menu.size, height: menu.size)
+                        .background(Color.cardBackground, in: Circle())
                         .position(menu.anchor)
                 }
             }

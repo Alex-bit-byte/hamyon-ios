@@ -15,13 +15,13 @@ enum CSVExport {
                 record.type.title,
                 Money.editable(signed).isEmpty ? "0" : Money.editable(signed),
                 book.currency(of: record.accountID),
-                book.account(record.accountID)?.name ?? "",
-                book.account(record.toAccountID)?.name ?? "",
-                parent?.name ?? category?.name ?? "",
-                parent == nil ? "" : (category?.name ?? ""),
+                text(book.account(record.accountID)?.name ?? ""),
+                text(book.account(record.toAccountID)?.name ?? ""),
+                text(parent?.name ?? category?.name ?? ""),
+                text(parent == nil ? "" : (category?.name ?? "")),
                 text(record.payee),
                 text(record.note),
-                record.labelIDs.compactMap { book.label($0)?.name }.joined(separator: ", "),
+                text(record.labelIDs.compactMap { book.label($0)?.name }.joined(separator: ", ")),
                 record.paymentType.title,
             ]
             lines.append(fields.map(escape).joined(separator: ";"))
