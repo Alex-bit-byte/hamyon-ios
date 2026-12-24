@@ -26,19 +26,23 @@ struct StatisticsView: View {
     @State private var accountIDs: Set<UUID> = []
     @State private var showIncome = false
     @State private var openedCategory: CategoryShare?
+    @State private var position = ScrollPosition(edge: .top)
     private let settings = AppSettings.shared
 
     private var book: Book { store.book }
     private var ids: Set<UUID>? { accountIDs.isEmpty ? nil : accountIDs }
 
     private var pagePicker: some View {
-        SegmentedChoice("Раздел", selection: $page, options: StatisticsPage.allCases.map { ($0, $0.title) })
+        SettledChoice("Раздел", selection: $page, options: StatisticsPage.allCases.map { ($0, $0.title) })
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: 1000)
+            .frame(maxWidth: .infinity)
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                pagePicker
                 if page != .flow { PeriodBar(period: $period) }
                 switch page {
                 case .balance: balancePage
@@ -47,10 +51,19 @@ struct StatisticsView: View {
                 case .report: reportPage
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+            .fadesIn()
+            .id(page)
             .frame(maxWidth: 1000)
             .frame(maxWidth: .infinity)
         }
+        // Every page starts from its own top. The scroll view itself stays: the pinned choice belongs to it.
+        .scrollPosition($position)
+        .onChange(of: page) { position.scrollTo(edge: .top) }
+        // Always in sight: the overview opens at the current month and would carry it off the screen.
+        .safeAreaBar(edge: .top, spacing: 0) { pagePicker }
         .background { AppBackground() }
         // A tap on "Все" of a Home widget opens the matching page.
         .onChange(of: router.statisticsPage, initial: true) { _, requested in
@@ -141,7 +154,7 @@ struct StatisticsView: View {
         let previous = book.total(type, in: period.previous.range, accounts: ids)
         let chartOpen = Entitlements.shared.allowsCategoryChart(period)
         return VStack(alignment: .leading, spacing: 16) {
-            SegmentedChoice("Что показать", selection: $showIncome, options: [(false, "Расходы"), (true, "Доходы")])
+            SettledChoice("Что показать", selection: $showIncome, options: [(false, "Расходы"), (true, "Доходы")])
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
                     HeroAmount(caption: showIncome ? "Пришло за период" : "Потрачено за период", amount: total, currency: book.baseCurrency)

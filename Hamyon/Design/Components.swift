@@ -740,7 +740,6 @@ struct SegmentedChoice<Value: Hashable>: View {
     /// Choices that need the subscription get a lock.
     var locked: (Value) -> Bool = { _ in false }
 
-    @Namespace private var space
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(_ label: String, selection: Binding<Value>, options: [(Value, String)], locked: @escaping (Value) -> Bool = { _ in false }) {
@@ -751,42 +750,112 @@ struct SegmentedChoice<Value: Hashable>: View {
     }
 
     var body: some View {
-        let colors = AppTheme.shared.shownColor.segment
+        let index = options.firstIndex { $0.value == selection }
+        // One pill for all: it slides under the titles, and the white titles show only where it is.
         HStack(spacing: 0) {
             ForEach(options, id: \.value) { option in
-                let on = option.value == selection
-                Button { selection = option.value } label: {
-                    HStack(spacing: 4) {
-                        Text(option.title)
-                        if locked(option.value) { Image(systemName: "lock.fill").font(.app(.caption2)) }
-                    }
-                    .font(.app(size: 14, weight: on ? .bold : .semibold))
-                    .foregroundStyle(on ? .white : Palette.note)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, minHeight: 38)
-                    .background {
-                        if on {
-                            Capsule()
-                                .fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
-                                .overlay { Capsule().strokeBorder(.white.opacity(0.18)) }
-                                .shadow(color: colors[0].opacity(0.45), radius: 6, y: 2)
-                                .matchedGeometryEffect(id: "chosen", in: space)
-                        }
-                    }
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
+                Button { selection = option.value } label: { title(option, Palette.note) }
+                    .buttonStyle(SteadyButtonStyle())
+                    .accessibilityAddTraits(option.value == selection ? .isSelected : [])
             }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+        .background { pill(at: index) }
+        .overlay {
+            HStack(spacing: 0) { ForEach(options, id: \.value) { title($0, .white) } }
+                .mask { pill(at: index) }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .padding(4)
         .background(Color.primary.opacity(0.06), in: Capsule())
         .overlay { Capsule().strokeBorder(Color.primary.opacity(0.08)) }
-        .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.82), value: selection)
+        .animation(reduceMotion ? nil : SegmentedMotion.slide, value: selection)
         .sensoryFeedback(.selection, trigger: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(label)
+    }
+
+    private func title(_ option: (value: Value, title: String), _ color: Color) -> some View {
+        HStack(spacing: 4) {
+            Text(option.title)
+            if locked(option.value) { Image(systemName: "lock.fill").font(.app(.caption2)) }
+        }
+        .font(.app(size: 14, weight: .bold))
+        .foregroundStyle(color)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, minHeight: 38)
+        .contentShape(Capsule())
+    }
+
+    private func pill(at index: Int?) -> some View {
+        let colors = AppTheme.shared.shownColor.segment
+        return GeometryReader { area in
+            if let index {
+                let width = area.size.width / CGFloat(max(1, options.count))
+                Capsule()
+                    .fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
+                    .overlay { Capsule().strokeBorder(.white.opacity(0.18)) }
+                    .shadow(color: colors[0].opacity(0.45), radius: 6, y: 2)
+                    .frame(width: width)
+                    .offset(x: width * CGFloat(index))
+            }
+        }
+    }
+}
+
+/// Fades in when it appears. A transition would keep the page before under it: its numbers show through,
+/// and its height holds the scroll view.
+private struct FadeIn: ViewModifier {
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .onAppear { withAnimation(.easeOut(duration: 0.22)) { shown = true } }
+    }
+}
+
+extension View {
+    func fadesIn() -> some View { modifier(FadeIn()) }
+}
+
+private enum SegmentedMotion {
+    static let duration = 0.28
+    /// Ends exactly in time. A spring creeps on after it, and a page built then froze the pill a few points short.
+    static let slide = Animation.timingCurve(0.35, 0, 0.15, 1, duration: duration)
+    /// Slid and stopped, with a couple of frames to spare.
+    static let settled = duration + 0.06
+}
+
+/// No dimming under the finger: the title blinked before the pill set off.
+private struct SteadyButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
+}
+
+/// The same choice for heavy pages: the pill slides first, the page changes when it has arrived.
+/// Building charts in the middle of the slide made it stop and jump.
+struct SettledChoice<Value: Hashable>: View {
+    let label: String
+    @Binding var selection: Value
+    let options: [(Value, String)]
+    @State private var chosen: Value
+
+    init(_ label: String, selection: Binding<Value>, options: [(Value, String)]) {
+        self.label = label
+        _selection = selection
+        self.options = options
+        _chosen = State(initialValue: selection.wrappedValue)
+    }
+
+    var body: some View {
+        SegmentedChoice(label, selection: $chosen, options: options)
+            .task(id: chosen) {
+                guard chosen != selection else { return }
+                try? await Task.sleep(for: .seconds(SegmentedMotion.settled))
+                if !Task.isCancelled { selection = chosen }
+            }
+            .onChange(of: selection) { _, new in chosen = new }
     }
 }

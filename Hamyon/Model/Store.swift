@@ -23,7 +23,8 @@ final class Store {
 
     func cached<T>(_ key: String, _ make: (Book) -> T) -> T {
         let full = "\(key)|\(Int(Date.now.timeIntervalSince1970 / 3600))"
-        if let hit = memo[full] as? T { return hit }
+        // Two steps: a missing value cast straight to an optional `T` counts as a found nil.
+        if let stored = memo[full], let hit = stored as? T { return hit }
         let value = make(book)
         memo[full] = value
         return value

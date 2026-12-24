@@ -36,36 +36,6 @@ struct HeroBackdrop: View {
     }
 }
 
-/// The change since the month began and the month's line with the forecast dashed to its end.
-struct MonthTrend: View {
-    @Environment(Store.self) private var store
-    let book: Book
-    let onOpen: () -> Void
-
-    var body: some View {
-        let month = Period(mode: .month)
-        let points = store.cached("home.trend") { $0.balanceTrend(in: month) }
-        let change = store.cached("home.change") { Book.change(current: $0.totalBalance(), previous: $0.totalBalance(at: month.range.start)) }
-        let forecastEnd = store.cached("home.forecast") { $0.forecast(to: month.range) }?.end
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 8) {
-                if let change {
-                    let up = change >= 0
-                    Label("\(abs(change).formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "ru_RU")))) % с начала месяца",
-                          systemImage: up ? "arrow.up" : "arrow.down")
-                        .font(.app(size: 13, weight: .bold))
-                        .foregroundStyle(up ? Palette.income : Palette.expense)
-                        .padding(.leading, 4)
-                }
-                Trajectory(points: points, range: month.range, forecastEnd: forecastEnd)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Динамика баланса")
-    }
-}
-
 /// The balance so far as a line with a soft fill, a dot for today and a dashed way to the month's end.
 struct Trajectory: View {
     let points: [BalancePoint]

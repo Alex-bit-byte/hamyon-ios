@@ -147,6 +147,9 @@ final class Entitlements {
         isPlus || (period.mode == .month && period.range.contains(now))
     }
 
+    /// Months side by side are the paid overview in small.
+    func allows(chart: HomeChart) -> Bool { isPlus || chart != .months }
+
     static let freeColor = ThemeColor.teal
 
     func allows(color: ThemeColor) -> Bool { isPlus || color == Self.freeColor }

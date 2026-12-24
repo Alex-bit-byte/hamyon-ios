@@ -33,8 +33,12 @@ final class AppSettings {
     /// Where «Частые траты» stands among the blocks of Home; -1 when it is taken off.
     var frequentPlace: Int { didSet { UserDefaults.standard.set(frequentPlace, forKey: "HamyonFrequentPlace") } }
 
+    /// The charts of the carousel on Home, in the order they are turned.
+    var homeCharts: [HomeChart] { didSet { UserDefaults.standard.set(homeCharts.map(\.rawValue), forKey: "HamyonHomeCharts") } }
+
     private init() {
         let defaults = UserDefaults.standard
+        homeCharts = defaults.stringArray(forKey: "HamyonHomeCharts")?.compactMap(HomeChart.init) ?? HomeChart.usual
         frequentPlace = defaults.object(forKey: "HamyonFrequentPlace") as? Int ?? 0
         shoppingNames = defaults.stringArray(forKey: "HamyonShoppingNames") ?? []
         quickActions = QuickAction.parse(defaults.string(forKey: "HamyonQuickActions") ?? "")

@@ -11,6 +11,8 @@ struct YearOverview: View {
     @State private var year = AppCalendar.current.component(.year, from: .now)
     /// How many following years "Показать ещё" has added.
     @State private var more = 0
+    /// The current month has been brought into view.
+    @State private var placed = false
 
     private var showsCards: Bool { sizeClass == .compact && verticalSizeClass != .compact }
 
@@ -31,7 +33,12 @@ struct YearOverview: View {
                 if hasMore || more > 0 { moreButtons(hasMore: hasMore) }
                 footnote
             }
-            .onAppear { scrollToCurrentMonth(proxy) }
+            // Once the cards are laid out: earlier the scroll view still has the height of the page before.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                guard !placed, height > 0 else { return }
+                placed = true
+                scrollToCurrentMonth(proxy)
+            }
             .onChange(of: year) { scrollToCurrentMonth(proxy) }
         } else {
             // The year and the column titles stay at the top while the months scroll under them.

@@ -4,7 +4,12 @@ import Charts
 
 /// How far the home list is scrolled, for the coloured panel and the bar over it.
 @Observable final class HomeScroll {
-    var offset: CGFloat = 0
+    /// Stands still once the panel is long gone: a longer scroll then redraws nothing.
+    private(set) var offset: CGFloat = 0
+    /// The panel's colour is under the buttons.
+    private(set) var underPanel = true
+    /// The real position, for sums only: nothing is redrawn after it.
+    @ObservationIgnored private(set) var position: CGFloat = 0
     var heroHeight: CGFloat = 110
     var topInset: CGFloat = 100
     /// Where the total and the date are on screen with the list at rest: the two ends of the total's way.
@@ -13,6 +18,13 @@ import Charts
 
     /// 1 at the top; the panel has faded out after 90 points.
     var visibility: CGFloat { min(1, max(0, 1 - offset / 90)) }
+
+    func move(to value: CGFloat) {
+        position = value
+        let near = min(value, 400)
+        if near != offset { offset = near }
+        if (visibility > 0.5) != underPanel { underPanel.toggle() }
+    }
 }
 
 private struct HeroFade: ViewModifier {
@@ -89,6 +101,22 @@ private struct HeroBar: View {
 }
 #endif
 
+#if os(iOS)
+/// Apart from the bar, so its colour changing with the scroll does not build the buttons again.
+private struct HomeDate: View {
+    let scroll: HomeScroll
+    let today: String
+
+    var body: some View {
+        Text(today)
+            .font(.app(size: 16, weight: .semibold))
+            .foregroundStyle(Color.primary.mix(with: AppTheme.shared.shownColor.heroInk, by: scroll.visibility))
+            .fixedSize()
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { scroll.dateFrame = $0 }
+    }
+}
+#endif
+
 /// The date and the buttons: white over the panel, the usual bar once it has faded.
 private struct HomeBar: ViewModifier {
     let scroll: HomeScroll
@@ -96,16 +124,12 @@ private struct HomeBar: ViewModifier {
 
     func body(content: Content) -> some View {
         // The white panel needs no white buttons: the usual ones read on it.
-        let onPanel = scroll.visibility > 0.5 && AppTheme.shared.shownColor != .white
+        let onPanel = scroll.underPanel && AppTheme.shared.shownColor != .white
         content
             .toolbar {
                 #if os(iOS)
                 ToolbarItem(placement: .topBarLeading) {
-                    Text(today)
-                        .font(.app(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.primary.mix(with: AppTheme.shared.shownColor.heroInk, by: scroll.visibility))
-                        .fixedSize()
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { scroll.dateFrame = $0 }
+                    HomeDate(scroll: scroll, today: today)
                 }
                 .sharedBackgroundVisibility(.hidden)
                 #endif
@@ -148,8 +172,8 @@ struct DashboardView: View {
                     SplitAmount(amount: book.totalBalance(), currency: book.baseCurrency)
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                             // Taken at rest only; a new size (another sum, a turned screen) is taken at once.
-                            if abs(scroll.offset) < 0.5 || frame.size != scroll.amountRest.size {
-                                scroll.amountRest = frame.offsetBy(dx: 0, dy: scroll.offset)
+                            if abs(scroll.position) < 0.5 || frame.size != scroll.amountRest.size {
+                                scroll.amountRest = frame.offsetBy(dx: 0, dy: scroll.position)
                             }
                         }
                         #if os(iOS)
@@ -171,7 +195,7 @@ struct DashboardView: View {
             .frame(maxWidth: 1100)
             .frame(maxWidth: .infinity)
         }
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in scroll.offset = value }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, value in scroll.move(to: value) }
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, value in if value > 0 { scroll.topInset = value } }
         #if os(iOS)
         .overlay(alignment: .top) { HeroBar(scroll: scroll) }
@@ -198,11 +222,11 @@ struct DashboardView: View {
 
     @ViewBuilder private var blocks: some View {
         if book.widgets.contains(.balanceTrend) {
-            MonthTrend(book: book) { router.openStatistics(.balance) }
+            HomeCarousel()
         }
         ForecastStrip(book: book)
         accountsGrid
-        // The month's line is already at the top, a second card for it is not needed.
+        // The carousel is always at the top.
         ForEach(DashboardWidget.home(book.widgets, frequentAt: AppSettings.shared.frequentPlace).filter { $0 != .balanceTrend }) { widget in
             WidgetCard(widget: widget)
         }
@@ -312,8 +336,10 @@ struct AccountTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.cardBackground)
+                .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+        }
         .accessibilityElement(children: .combine)
     }
 }
@@ -546,6 +572,49 @@ struct BalanceChart: View {
     }
 }
 
+/// The ring itself, drawn by hand: a `Chart` is built only when it scrolls into view, and that held the scroll up.
+struct ShareRing: View {
+    let shares: [CategoryShare]
+    /// The hole, as a part of the radius.
+    var hole: CGFloat = 0.62
+    var corner: CGFloat = 4
+
+    var body: some View {
+        Canvas { context, size in
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let outer = min(size.width, size.height) / 2, inner = outer * hole
+            let parts = shares.filter { $0.amount > 0 }
+            let total = parts.reduce(0) { $0 + Money.double($1.amount) }
+            guard total > 0 else { return }
+            var start = -CGFloat.pi / 2
+            for part in parts {
+                let angle = CGFloat(Money.double(part.amount) / total) * 2 * .pi
+                defer { start += angle }
+                let color = part.category.map { AppColors.color($0.color) } ?? .gray
+                if parts.count == 1 {
+                    let middle = (outer + inner) / 2
+                    context.stroke(Path(ellipseIn: CGRect(x: center.x - middle, y: center.y - middle, width: middle * 2, height: middle * 2)),
+                                   with: .color(color), lineWidth: outer - inner)
+                    continue
+                }
+                // Half the slice's width at the hole: a thin slice gets a smaller gap and smaller corners.
+                let half = inner * sin(min(angle / 2, .pi / 2))
+                let gap = min(1.5, half / 2)
+                let round = min(corner, (half - gap) * 0.9)
+                // A slice smaller by `round` on every side, then outlined that wide: its corners come out round.
+                let far = outer - round, near = inner + round, side = gap + round
+                let farTurn = asin(min(1, side / far)), nearTurn = asin(min(1, side / near))
+                var slice = Path()
+                slice.addArc(center: center, radius: far, startAngle: .radians(start + farTurn), endAngle: .radians(start + angle - farTurn), clockwise: false)
+                slice.addArc(center: center, radius: near, startAngle: .radians(start + angle - nearTurn), endAngle: .radians(start + nearTurn), clockwise: true)
+                slice.closeSubpath()
+                context.fill(slice, with: .color(color))
+                context.stroke(slice, with: .color(color), style: StrokeStyle(lineWidth: round * 2, lineJoin: .round))
+            }
+        }
+    }
+}
+
 /// A ring of categories with the biggest ones listed beside it.
 struct SpendingDonut: View {
     let shares: [CategoryShare]
@@ -568,19 +637,15 @@ struct SpendingDonut: View {
     }
 
     private func ring(total: Minor) -> some View {
-        Chart(shares) { share in
-            SectorMark(angle: .value("Сумма", Money.double(share.amount)), innerRadius: .ratio(0.62), angularInset: 1.5)
-                .cornerRadius(4)
-                .foregroundStyle(share.category.map { AppColors.color($0.color) } ?? .gray)
-        }
-        .chartBackground { _ in
+        ShareRing(shares: shares).overlay {
             VStack(spacing: 2) {
                 Text("Всего").font(.app(.caption)).foregroundStyle(Palette.note)
                 Text(Money.format(total, currency)).font(.app(.subheadline).weight(.bold).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 30)
             }
         }
-        .accessibilityLabel("Структура расходов")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("По категориям, всего \(Money.format(total, currency))")
     }
 
     private func legend(_ shown: [CategoryShare], rest: Minor, total: Minor) -> some View {
@@ -611,11 +676,67 @@ struct SpendingDonut: View {
 struct WidgetSettings: View {
     @Environment(Store.self) private var store
     private let close = SheetCloser()
+    /// Without the carousel: it has its own section, since it always stands at the top.
     @State private var widgets: [DashboardWidget] = []
+    @State private var carousel = true
+    @State private var charts: [HomeChart] = []
+    @State private var paywall: PlusFeature?
+
+    @ViewBuilder private var carouselSection: some View {
+        ListSection {
+            Toggle(isOn: $carousel.animation()) { Label("Показывать", systemImage: DashboardWidget.balanceTrend.icon) }
+            if carousel {
+                ForEach(charts) { chart in
+                    chartRow(chart) {
+                        // The last one goes together with the carousel and stays for the next time.
+                        Button { withAnimation { if charts.count > 1 { charts.removeAll { $0 == chart } } else { carousel = false } } } label: {
+                            Image(systemName: "minus.circle.fill").foregroundStyle(Palette.expense)
+                        }
+                        .accessibilityLabel("Убрать \(chart.title)")
+                    }
+                }
+                .onMove { charts.move(fromOffsets: $0, toOffset: $1) }
+                ForEach(HomeChart.allCases.filter { !charts.contains($0) }) { chart in
+                    chartRow(chart) {
+                        Button { withAnimation { charts.append(chart) } } label: {
+                            Image(systemName: "plus.circle.fill").foregroundStyle(Palette.income)
+                        }
+                        .accessibilityLabel("Добавить \(chart.title)")
+                    }
+                }
+            }
+        } header: {
+            Text(DashboardWidget.balanceTrend.title)
+        } footer: {
+            if carousel { Text("Графики вверху главной, листаются вбок. Чтобы поменять порядок, удержите строку и перетащите.") }
+        }
+        .cardRows()
+    }
+
+    private func chartRow(_ chart: HomeChart, @ViewBuilder button: () -> some View) -> some View {
+        let locked = !Entitlements.shared.allows(chart: chart)
+        return HStack {
+            Label {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(chart.title)
+                    Text(chart.purpose).font(.app(.caption)).foregroundStyle(Palette.note)
+                }
+            } icon: { Image(systemName: chart.icon) }
+            Spacer()
+            if locked {
+                Button { paywall = .overview } label: { Image(systemName: "lock.fill").foregroundStyle(Palette.note) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(chart.title), по подписке")
+            } else {
+                button().buttonStyle(.plain)
+            }
+        }
+    }
 
     var body: some View {
         FormChrome {
             List {
+                carouselSection
                 ListSection("На главной") {
                     ForEach(widgets) { widget in
                         HStack {
@@ -631,7 +752,7 @@ struct WidgetSettings: View {
                     .onMove { widgets.move(fromOffsets: $0, toOffset: $1) }
                 }
                 .cardRows()
-                let hidden = DashboardWidget.allCases.filter { !widgets.contains($0) }
+                let hidden = DashboardWidget.allCases.filter { !widgets.contains($0) && $0 != .balanceTrend }
                 if !hidden.isEmpty {
                     ListSection("Можно добавить") {
                         ForEach(hidden) { widget in
@@ -652,9 +773,19 @@ struct WidgetSettings: View {
             .formChrome("Главная") {
                 Button("Отмена") { close() }
             } confirm: {
-                Button("Готово") { store.setWidgets(widgets); close() }
+                Button("Готово") {
+                    AppSettings.shared.homeCharts = charts
+                    store.setWidgets((carousel ? [.balanceTrend] : []) + widgets)
+                    close()
+                }
             }
-            .onAppear { widgets = DashboardWidget.home(store.book.widgets, frequentAt: AppSettings.shared.frequentPlace) }
+            .paywall($paywall)
+            .onAppear {
+                let saved = DashboardWidget.home(store.book.widgets, frequentAt: AppSettings.shared.frequentPlace)
+                carousel = saved.contains(.balanceTrend)
+                widgets = saved.filter { $0 != .balanceTrend }
+                charts = AppSettings.shared.homeCharts
+            }
         }
     }
 }

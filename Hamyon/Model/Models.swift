@@ -359,7 +359,7 @@ nonisolated enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .balanceTrend: "Динамика баланса"
+        case .balanceTrend: "Карусель графиков"
         case .lastRecords: "Последние записи"
         case .spending: "Куда ушли деньги"
         case .cashFlow: "Приход и уход"

@@ -58,8 +58,11 @@ extension View {
     func card(padding: CGFloat = 16) -> some View {
         self
             .padding(padding)
-            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .shadow(color: .black.opacity(0.05), radius: 12, y: 4)
+            // The shadow of the plate alone: over the whole card it was worked out from every letter while scrolling.
+            .background {
+                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.cardBackground)
+                    .shadow(color: .black.opacity(0.05), radius: 12, y: 4)
+            }
     }
 
     /// Lists sit on the shared background; wrap each Section's rows with `cardRows()`.
