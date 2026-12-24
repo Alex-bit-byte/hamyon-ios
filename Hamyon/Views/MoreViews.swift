@@ -761,21 +761,19 @@ struct DataManager: View {
                 }
                 .cardRows()
             }
-            if !AppSettings.shared.hidesLocked {
-                ListSection {
-                    Button {
-                        if Entitlements.shared.isPlus {
-                            csv = CSVDocument(text: CSVExport.records(book))
-                            exportingCSV = true
-                        } else {
-                            paywall = .csv
-                        }
-                    } label: { Label("Выгрузить записи в CSV…", systemImage: Entitlements.shared.isPlus ? "tablecells" : "lock.fill") }
-                } footer: {
-                    Text("Таблица для Numbers или Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки.")
-                }
-                .cardRows()
+            ListSection {
+                Button {
+                    if Entitlements.shared.isPlus {
+                        csv = CSVDocument(text: CSVExport.records(book))
+                        exportingCSV = true
+                    } else {
+                        paywall = .csv
+                    }
+                } label: { Label("Выгрузить записи в CSV…", systemImage: Entitlements.shared.isPlus ? "tablecells" : "lock.fill") }
+            } footer: {
+                Text("Таблица для Numbers или Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки.")
             }
+            .cardRows()
             if photoBytes > 0 {
                 ListSection {
                     AmountLineText(title: "Занимают", value: "\(photoBytes / 1_048_576) МБ из \(Entitlements.shared.photoLimitBytes / 1_048_576)")

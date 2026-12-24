@@ -1548,6 +1548,15 @@ struct PhotoTests {
         return book
     }
 
+    @Test func categoryChartIsFreeForThisMonthOnly() {
+        let free = Entitlements(isPlus: false)
+        let month = Period(mode: .month)
+        #expect(free.allowsCategoryChart(month))
+        #expect(!free.allowsCategoryChart(month.shifted(by: -1)))
+        #expect(!free.allowsCategoryChart(Period(mode: .year)))
+        #expect(Entitlements(isPlus: true).allowsCategoryChart(month.shifted(by: -1)))
+    }
+
     @Test func freeLimitsStopCreatingNotExisting() {
         let free = Entitlements(isPlus: false)
         #expect(free.canAdd(.accounts, to: book(accounts: 2)))

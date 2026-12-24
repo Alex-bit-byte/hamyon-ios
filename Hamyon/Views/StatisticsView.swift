@@ -20,7 +20,7 @@ enum StatisticsPage: String, CaseIterable, Identifiable {
 struct StatisticsView: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
-    @State private var chosenPage = StatisticsPage.spending
+    @State private var page = StatisticsPage.spending
     @State private var period = Period(mode: AppSettings.shared.statisticsPeriod)
     /// Empty means the usual set: every account that counts in statistics.
     @State private var accountIDs: Set<UUID> = []
@@ -29,18 +29,16 @@ struct StatisticsView: View {
     private let settings = AppSettings.shared
 
     private var book: Book { store.book }
-    /// The simple mode has one page: what the money went on.
-    private var page: StatisticsPage { settings.isSimple ? .spending : chosenPage }
     private var ids: Set<UUID>? { accountIDs.isEmpty ? nil : accountIDs }
 
     private var pagePicker: some View {
-        SegmentedChoice("Раздел", selection: $chosenPage, options: StatisticsPage.allCases.map { ($0, $0.title) })
+        SegmentedChoice("Раздел", selection: $page, options: StatisticsPage.allCases.map { ($0, $0.title) })
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if !settings.isSimple { pagePicker }
+                pagePicker
                 if page != .flow { PeriodBar(period: $period) }
                 switch page {
                 case .balance: balancePage
@@ -56,7 +54,7 @@ struct StatisticsView: View {
         .background { AppBackground() }
         // A tap on "Все" of a Home widget opens the matching page.
         .onChange(of: router.statisticsPage, initial: true) { _, requested in
-            if let requested { chosenPage = requested; router.statisticsPage = nil }
+            if let requested { page = requested; router.statisticsPage = nil }
         }
         .screenTitle("Статистика")
         .toolbar {
@@ -73,7 +71,7 @@ struct StatisticsView: View {
                         .accessibilityLabel("Повернуть экран")
                 }
                 #endif
-                if !settings.isSimple { accountMenu }
+                accountMenu
             }
         }
         #if os(iOS)
@@ -136,14 +134,6 @@ struct StatisticsView: View {
         }
     }
 
-    /// «На 12 % меньше, чем в ноябре». Nothing without a sum to compare with.
-    private func comparison(_ now: Minor, _ before: Minor) -> String? {
-        guard let change = Book.change(current: now, previous: before) else { return nil }
-        let than = period.mode == .month ? "в \(MonthName.locative(period.previous.range.start))" : "за прошлый период"
-        let percent = Int(abs(change).rounded())
-        return percent == 0 ? "Почти столько же, как \(than)" : "На \(percent) % \(change < 0 ? "меньше" : "больше"), чем \(than)"
-    }
-
     private var spendingPage: some View {
         let type: RecordType = showIncome ? .income : .expense
         let shares = book.structure(type, in: period.range, accounts: ids)
@@ -155,15 +145,12 @@ struct StatisticsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
                     HeroAmount(caption: showIncome ? "Пришло за период" : "Потрачено за период", amount: total, currency: book.baseCurrency)
-                    if period.mode != .all, !settings.isSimple { ChangeBadge(current: total, previous: previous, growthIsGood: showIncome) }
-                }
-                if settings.isSimple, period.mode != .all, let words = comparison(total, previous) {
-                    Text(words).font(.app(.subheadline)).foregroundStyle(Palette.note)
+                    if period.mode != .all { ChangeBadge(current: total, previous: previous, growthIsGood: showIncome) }
                 }
                 if shares.isEmpty {
                     EmptyHint(title: showIncome ? "Доходов нет" : "Трат нет", message: "За выбранный период записей нет.", icon: "chart.pie")
-                } else if chartOpen || !settings.isSimple {
-                    SpendingDonut(shares: shares, currency: book.baseCurrency, limit: 0, showsTotal: !settings.isSimple)
+                } else {
+                    SpendingDonut(shares: shares, currency: book.baseCurrency, limit: 0)
                         .frame(maxWidth: .infinity)
                         .plusLocked(.charts, height: 360, open: chartOpen)
                 }

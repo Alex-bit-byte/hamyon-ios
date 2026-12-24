@@ -9,55 +9,18 @@ struct OnboardingView: View {
     @Environment(Router.self) private var router
     @State private var base = "TJS"
     @State private var restoring = false
-    /// The second page: what the app is needed for.
-    @State private var choosingMode = false
-    @State private var mode = AppSettings.suggestedMode
-
-    /// UI tests start straight in the mode they ask for, unless they check this page.
-    private static let asksMode: Bool = {
-        let arguments = ProcessInfo.processInfo.arguments
-        return !arguments.contains("-HamyonInMemory") || arguments.contains("-HamyonAskMode")
-    }()
     @State private var problem: String?
 
-    private var modePage: some View {
-        ScrollView {
-            VStack(spacing: 22) {
-                VStack(spacing: 8) {
-                    Text("Что вам нужно?").font(.app(size: 28, weight: .bold))
-                    Text("Режим можно сменить в любой момент в настройках.")
-                        .font(.app(.subheadline)).foregroundStyle(Palette.note).multilineTextAlignment(.center)
-                }
-                ModeCards(selection: $mode)
-            }
-            .padding(24)
-            .padding(.top, 36)
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    private func start() {
-        if Self.asksMode { AppSettings.shared.mode = mode }
-        store.setUp(base: base)
-    }
-
     var body: some View {
-        Group {
-            if choosingMode { modePage } else { currencyPage }
-        }
+        currencyPage
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
-                Button {
-                    if Self.asksMode, !choosingMode { withAnimation { choosingMode = true } } else { start() }
-                } label: {
-                    PrimaryLabel(title: Self.asksMode && !choosingMode ? "Далее" : "Начать")
+                Button { store.setUp(base: base) } label: {
+                    PrimaryLabel(title: "Начать")
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
-                if !choosingMode {
-                    Button("Загрузить резервную копию…") { restoring = true }.frame(maxWidth: .infinity)
-                }
+                Button("Загрузить резервную копию…") { restoring = true }.frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 24)
             .padding(.top, 12)
@@ -67,9 +30,7 @@ struct OnboardingView: View {
             .background(.bar)
         }
         .overlay(alignment: .topLeading) {
-            BackArrow {
-                if choosingMode { withAnimation { choosingMode = false } } else { onBack() }
-            }
+            BackArrow(action: onBack)
         }
         .background { AppBackground() }
         .fileImporter(isPresented: $restoring, allowedContentTypes: [.json]) { result in

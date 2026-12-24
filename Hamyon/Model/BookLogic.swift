@@ -309,18 +309,6 @@ extension Book {
             .sorted { $0.amount > $1.amount }
     }
 
-    /// The top categories used most often in the last 90 days; those used equally keep their own order.
-    func mostUsed(_ categories: [Category], limit: Int, now: Date = .now) -> [Category] {
-        let start = AppCalendar.current.date(byAdding: .day, value: -90, to: now) ?? now
-        var counts: [UUID: Int] = [:]
-        for record in records where record.date >= start && record.date <= now {
-            if let id = rootCategory(record.categoryID)?.id { counts[id, default: 0] += 1 }
-        }
-        return Array(categories.enumerated().sorted {
-            (counts[$1.element.id] ?? 0, $0.offset) < (counts[$0.element.id] ?? 0, $1.offset)
-        }.prefix(limit).map(\.element))
-    }
-
     /// Income and expense per bucket (day for a week or month, month for a year or everything).
     func cashFlow(in period: Period, accounts ids: Set<UUID>? = nil) -> [FlowPoint] {
         let calendar = AppCalendar.current

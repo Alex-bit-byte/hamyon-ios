@@ -33,7 +33,7 @@ struct PlanningView: View {
         let saved = settings.planningOrder.compactMap(PlanningSection.init(rawValue:))
         var result: [PlanningSection] = []
         for section in saved + PlanningSection.allCases where !result.contains(section) { result.append(section) }
-        return result.filter { settings.shows($0) }
+        return result
     }
 
     var body: some View {
@@ -44,7 +44,7 @@ struct PlanningView: View {
                 }
                 .animation(.default, value: sections)
                 .animation(.default, value: settings.planningAsList)
-                if !book.budgets.isEmpty, settings.shows(.budgets) {
+                if !book.budgets.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Бюджеты сейчас").headingFont()
                         ForEach(book.budgets) { budget in
@@ -264,27 +264,25 @@ struct BudgetsView: View {
     var body: some View {
         let book = store.book
         List {
-            if !AppSettings.shared.hidesLocked {
-                ListSection {
-                    Button {
-                        if Entitlements.shared.isPlus { advising = true } else { paywall = .smartBudget }
-                    } label: {
-                        HStack(spacing: 12) {
-                            IconBadge(icon: "wand.and.stars", tint: Palette.accent, size: 36)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Бюджет по моим тратам").font(.app(.headline)).foregroundStyle(.primary)
-                                Text("Лимиты по расходам за последние месяцы").font(.app(.caption)).foregroundStyle(Palette.note)
-                            }
-                            Spacer(minLength: 0)
-                            Image(systemName: Entitlements.shared.isPlus ? "chevron.right" : "lock.fill")
-                                .font(.app(.footnote).weight(.semibold)).foregroundStyle(Palette.note)
+            ListSection {
+                Button {
+                    if Entitlements.shared.isPlus { advising = true } else { paywall = .smartBudget }
+                } label: {
+                    HStack(spacing: 12) {
+                        IconBadge(icon: "wand.and.stars", tint: Palette.accent, size: 36)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Бюджет по моим тратам").font(.app(.headline)).foregroundStyle(.primary)
+                            Text("Лимиты по расходам за последние месяцы").font(.app(.caption)).foregroundStyle(Palette.note)
                         }
-                        .contentShape(Rectangle())
+                        Spacer(minLength: 0)
+                        Image(systemName: Entitlements.shared.isPlus ? "chevron.right" : "lock.fill")
+                            .font(.app(.footnote).weight(.semibold)).foregroundStyle(Palette.note)
                     }
-                    .buttonStyle(.plain)
+                    .contentShape(Rectangle())
                 }
-                .cardRows()
+                .buttonStyle(.plain)
             }
+            .cardRows()
             if book.budgets.isEmpty {
                 ListSection {
                     EmptyHint(title: "Бюджетов нет", message: "Бюджет — это лимит трат по категориям, счетам или меткам на неделю, месяц, год или свои даты.",

@@ -27,14 +27,11 @@ struct RecordSteps: View {
     private var type: RecordType { form.draft.type }
     private var steps: [Step] {
         switch type {
-        // Nothing to choose from: the money goes from the only account (or comes to it).
-        case .expense where onlyAccount, .income where onlyAccount: [.amount, .category]
         case .expense: [.amount, .category, .from]
         case .income: [.amount, .from, .category]
         case .transfer: [.amount, .from, .to]
         }
     }
-    private var onlyAccount: Bool { AppSettings.shared.isSimple && form.accounts.count == 1 }
     private var step: Step { steps[min(index, steps.count - 1)] }
     private var last: Bool { index >= steps.count - 1 }
 
@@ -136,9 +133,7 @@ struct RecordSteps: View {
                     case .category:
                         question("Категория")
                         CategoryTiles(kind: type == .income ? .income : .expense, selected: [form.draft.categoryID].compactMap { $0 },
-                                      onPick: { form.draft.categoryID = $0 }, onCreated: { form.draft.categoryID = $0 },
-                                      collapsed: AppSettings.shared.isSimple)
-                        if onlyAccount { debited }
+                                      onPick: { form.draft.categoryID = $0 }, onCreated: { form.draft.categoryID = $0 })
                     case .from:
                         question(type == .income ? "На какой счёт" : "Откуда")
                         accountTiles(selection: form.draft.accountID, blocked: nil) { form.draft.accountID = $0 }
@@ -194,7 +189,7 @@ struct RecordSteps: View {
                             }
                         } label: { chip(form.typedCurrency) }
                     }
-                    if !book.templates.isEmpty, !AppSettings.shared.isSimple {
+                    if !book.templates.isEmpty {
                         Menu {
                             ForEach(book.templates) { template in
                                 Button(template.name) { form.apply(template) }
@@ -276,7 +271,7 @@ struct RecordSteps: View {
                 IconBadge(icon: category.icon, tint: AppColors.color(category.color), size: 26)
                 Text(category.name).foregroundStyle(Palette.note).lineLimit(1)
             }
-            if (type != .transfer && step == .category && (type == .income || onlyAccount)) || (type == .transfer && step == .to),
+            if (type == .income && step == .category) || (type == .transfer && step == .to),
                let account = book.account(form.draft.accountID) {
                 IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 26)
                 Text(account.name + (type == .transfer ? " →" : "")).foregroundStyle(Palette.note).lineLimit(1)
@@ -375,17 +370,15 @@ struct RecordSteps: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(spacing: 12) {
                 DatePicker(selection: form.$draft.date) { Label("Дата", systemImage: "calendar") }
-                if !AppSettings.shared.isSimple {
-                    Button { withAnimation { details.toggle() } } label: {
-                        HStack {
-                            Text("Подробности")
-                            Spacer()
-                            Image(systemName: details ? "chevron.up" : "chevron.down").foregroundStyle(Palette.note)
-                        }
-                        .contentShape(Rectangle())
+                Button { withAnimation { details.toggle() } } label: {
+                    HStack {
+                        Text("Подробности")
+                        Spacer()
+                        Image(systemName: details ? "chevron.up" : "chevron.down").foregroundStyle(Palette.note)
                     }
-                    .buttonStyle(.plain)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 if details {
                     Divider()
                     TextField("Получатель или плательщик", text: form.$draft.payee)

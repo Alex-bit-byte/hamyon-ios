@@ -346,22 +346,15 @@ struct CategoryTiles: View {
     let onPick: (UUID) -> Void
     let onCreated: (UUID) -> Void
     var lockSubcategories = true
-    /// Shows the eight used most often and «Ещё» for the rest.
-    var collapsed = false
 
     @Environment(Store.self) private var store
-    @State private var expanded = false
     @State private var editing: CategoryEditorRequest?
     @State private var paywall: PlusFeature?
 
     var body: some View {
         let book = store.book
         let chosenParents = Set(selected.compactMap { book.category($0) }.map { $0.parentID ?? $0.id })
-        let all = book.topCategories(kind).filter { !$0.hidden }
-        let often = Set(book.mostUsed(all, limit: 8).map(\.id))
-        // A choice among the rest keeps them all in sight.
-        let short = collapsed && !expanded && all.count > 9 && all.allSatisfy { often.contains($0.id) || !chosenParents.contains($0.id) }
-        let top = short ? all.filter { often.contains($0.id) } : all
+        let top = book.topCategories(kind).filter { !$0.hidden }
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array((top.map { Optional($0) } + [nil]).chunked(3).enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 8) {
@@ -369,8 +362,6 @@ struct CategoryTiles: View {
                         if let category {
                             WizardTile(icon: category.icon, tint: AppColors.color(category.color), name: category.name,
                                        on: chosenParents.contains(category.id)) { onPick(category.id) }
-                        } else if short {
-                            WizardTile(icon: "ellipsis", tint: Palette.accent, name: "Ещё", on: false) { withAnimation { expanded = true } }
                         } else {
                             NewCategoryTile(label: "Новая категория") {
                                 editing = CategoryEditorRequest(category: nil, parent: nil, kind: kind)
@@ -379,8 +370,7 @@ struct CategoryTiles: View {
                     }
                     ForEach(0..<(3 - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
                 }
-                // The simple mode knows top categories only, except where a subcategory is chosen already.
-                ForEach(row.compactMap { $0 }.filter { chosenParents.contains($0.id) && (!AppSettings.shared.isSimple || !selected.contains($0.id)) }) { parent in
+                ForEach(row.compactMap { $0 }.filter { chosenParents.contains($0.id) }) { parent in
                     subcategories(of: parent, book: book)
                 }
             }

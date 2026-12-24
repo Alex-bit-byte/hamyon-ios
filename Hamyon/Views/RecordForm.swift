@@ -183,7 +183,7 @@ struct RecordForm: View {
                 }
                 .cardRows()
 
-                if showsDetails { ListSection {
+                ListSection {
                     DisclosureGroup("Подробности", isExpanded: $showingDetails) {
                         TextField("Получатель или плательщик", text: $draft.payee)
                         TextField("Заметка", text: $draft.note, axis: .vertical)
@@ -200,7 +200,7 @@ struct RecordForm: View {
                         }
                     }
                 }
-                .cardRows() }
+                .cardRows()
 
                 ListSection {
                     PhotoAttachments(names: photoNames, viewing: $viewingPhoto, takingPhoto: $takingPhoto,
@@ -285,14 +285,6 @@ struct RecordForm: View {
     var suggestedDebit: String {
         guard let typed = Money.parse(amountText), typed > 0 else { return "0" }
         return Money.editable(book.convert(typed, from: typedCurrency, to: fromCurrency))
-    }
-
-    /// The simple mode leaves the details out, except on a record that has some.
-    private var showsDetails: Bool {
-        guard AppSettings.shared.isSimple else { return true }
-        // Asked of the saved record: the fields must not vanish while they are being cleared.
-        guard let record = request.existing else { return false }
-        return !record.payee.isEmpty || !record.note.isEmpty || !record.labelIDs.isEmpty
     }
 
     var labelSummary: String {
@@ -429,7 +421,7 @@ struct CategoryPicker: View {
             } else {
                 LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(store.book.topCategories(kind).filter { !$0.hidden }) { category in
-                        cell(category, opensChildren: !AppSettings.shared.isSimple && !store.book.children(of: category.id).isEmpty)
+                        cell(category, opensChildren: !store.book.children(of: category.id).isEmpty)
                     }
                 }
                 .padding(16)
