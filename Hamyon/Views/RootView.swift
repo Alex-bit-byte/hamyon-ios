@@ -50,7 +50,7 @@ struct RootView: View {
             Tab("Планы", systemImage: "calendar", value: AppTab.planning) {
                 NavigationStack(path: $router.planningPath) { PlanningView() }.id(router.resets[.planning, default: 0])
             }
-            Tab("Настройки", systemImage: "gearshape", value: AppTab.settings) {
+            Tab("Настройки", systemImage: "gear", value: AppTab.settings) {
                 NavigationStack { SettingsView() }.id(router.resets[.settings, default: 0])
             }
             .hidden(Self.isPhone)

@@ -70,7 +70,7 @@ struct PlanningView: View {
                     Image(systemName: settings.planningAsList ? "square.grid.2x2" : "line.3.horizontal")
                 }
                 .accessibilityLabel(settings.planningAsList ? "Показать плитками" : "Показать списком")
-                NavigationLink { SettingsView() } label: { Image(systemName: "gearshape") }
+                NavigationLink { SettingsView() } label: { Image(systemName: "gear") }
                     .accessibilityLabel("Настройки")
             }
         }

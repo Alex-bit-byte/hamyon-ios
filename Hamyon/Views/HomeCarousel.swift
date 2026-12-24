@@ -15,23 +15,33 @@ struct HomeCarousel: View {
         // Only the paid one was chosen and the subscription is over: the balance instead of an empty place.
         let charts = allowed.isEmpty ? [.balance] : allowed
         VStack(spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
-                    ForEach(charts) { chart in
-                        Button { router.openStatistics(chart.page) } label: { page(chart) }
-                            .buttonStyle(.plain)
-                            .padding(.horizontal, 16)
-                            .containerRelativeFrame(.horizontal)
-                            .id(chart)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 0) {
+                        ForEach(charts) { chart in
+                            Button { router.openStatistics(chart.page) } label: { page(chart) }
+                                .buttonStyle(.plain)
+                                .padding(.horizontal, 16)
+                                .containerRelativeFrame(.horizontal)
+                                .id(chart)
+                        }
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
+                // By the pages themselves: `.paging` steps by the whole width, camera margins of a turned iPhone included.
+                .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
+                .scrollPosition(id: $current)
+                .scrollDisabled(charts.count < 2)
+                // A turned screen has pages of another width: the old offset would show a piece of the next one.
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _, _ in
+                    guard let open = current else { return }
+                    Task { @MainActor in proxy.scrollTo(open, anchor: .leading) }
+                }
+                // The neighbours stay out of the camera margins.
+                .clipped()
+                // Another order or set: laid out anew at the open page, else the old offset shows a wrong one.
+                .id(charts)
             }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $current)
-            .scrollDisabled(charts.count < 2)
-            // Another order or set: laid out anew at the open page, else the old offset shows a wrong one.
-            .id(charts)
             // The pages run to the edges of the screen.
             .padding(.horizontal, -16)
             if charts.count > 1 { dots(charts) }
@@ -172,16 +182,23 @@ private struct DayBars: View {
         VStack(spacing: 4) {
             Canvas { context, size in
                 let step = size.width / CGFloat(max(1, days.count))
-                let width = min(16, step * 0.62)
+                let width = min(14, step * 0.62)
                 let head: CGFloat = 16, full = size.height - head
                 let accent = AppTheme.shared.shownColor.trend
                 for (index, day) in days.enumerated() {
                     let x = (CGFloat(index) + 0.5) * step
                     let cut = day.expense > top
-                    let height = day.expense > 0 ? max(4, full * CGFloat(min(day.expense, top)) / CGFloat(top)) : 3
+                    let height = day.expense > 0 ? max(width, full * CGFloat(min(day.expense, top)) / CGFloat(top)) : width
                     let bar = CGRect(x: x - width / 2, y: size.height - height, width: width, height: height)
-                    let color = day.expense > 0 ? accent.opacity(index == today ? 1 : 0.5) : Color.primary.opacity(index > today ? 0.07 : 0.14)
-                    context.fill(Path(roundedRect: bar, cornerRadius: min(width / 2, 4)), with: .color(color))
+                    let shape = Path(roundedRect: bar, cornerRadius: width / 2)
+                    if day.expense > 0 {
+                        let strength = index == today ? 1 : 0.78
+                        context.fill(shape, with: .linearGradient(Gradient(colors: [accent.opacity(strength), accent.opacity(strength * 0.9)]),
+                                                                  startPoint: CGPoint(x: x, y: bar.minY), endPoint: CGPoint(x: x, y: bar.maxY)))
+                    } else {
+                        // A day without spending is a dot.
+                        context.fill(shape, with: .color(accent.opacity(index > today ? 0.14 : 0.28)))
+                    }
                     if cut {
                         // The gap says the bar goes on.
                         context.blendMode = .destinationOut
@@ -258,12 +275,11 @@ private struct MonthPairs: View {
         let top = CGFloat(max(1, months.map { max($0.income, $0.expense) }.max() ?? 1))
         HStack(alignment: .bottom, spacing: 6) {
             ForEach(months) { month in
-                VStack(spacing: 4) {
-                    HStack(alignment: .bottom, spacing: 4) {
+                VStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         bar(month.income, top, Palette.income)
                         bar(month.expense, top, Palette.expense)
                     }
-                    .frame(maxHeight: .infinity, alignment: .bottom)
                     Text(month.start.formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "ru_RU"))))
                         .font(.app(size: 11, weight: month.id == months.last?.id ? .bold : .regular))
                         .foregroundStyle(Palette.note)
@@ -275,10 +291,19 @@ private struct MonthPairs: View {
         .accessibilityHidden(true)
     }
 
+    /// A round bar in a pale track of its colour. An empty month is the track alone.
     private func bar(_ amount: Minor, _ top: CGFloat, _ color: Color) -> some View {
-        UnevenRoundedRectangle(topLeadingRadius: 5, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 5, style: .continuous)
-            .fill(amount > 0 ? color : Color.primary.opacity(0.12))
-            .frame(width: 15, height: amount > 0 ? max(4, (HomeCarousel.chartHeight - 20) * CGFloat(amount) / top) : 3)
+        let width: CGFloat = 16
+        return Capsule().fill(color.opacity(0.13))
+            .frame(width: width)
+            .frame(maxHeight: .infinity)
+            .overlay(alignment: .bottom) {
+                if amount > 0 {
+                    // Never lower than a circle, and 22 points of the page are the month's name.
+                    Capsule().fill(LinearGradient(colors: [color.mix(with: .white, by: 0.14), color], startPoint: .top, endPoint: .bottom))
+                        .frame(height: max(width, (HomeCarousel.chartHeight - 22) * CGFloat(amount) / top))
+                }
+            }
     }
 }
 

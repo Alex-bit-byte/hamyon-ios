@@ -64,9 +64,14 @@ struct SettingsView: View {
         NavigationLink { destination() } label: { label(title, icon, tint, detail: detail) }
     }
 
+    /// Solid icons with no plate: the coloured circles belong to categories and accounts.
     private func label(_ title: String, _ icon: String, _ tint: Color, detail: String? = nil) -> some View {
         HStack(spacing: 12) {
-            IconBadge(icon: icon, tint: tint, size: 30)
+            Image(systemName: icon)
+                .font(.app(size: 19, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(width: 30, height: 30)
+                .accessibilityHidden(true)
             Text(title)
             Spacer()
             if let detail { Text(detail).foregroundStyle(Palette.note) }
@@ -177,7 +182,7 @@ struct NotificationsView: View {
         let notices = inbox.list
         List {
             ListSection {
-                NavigationLink { RemindersForm() } label: { Label("Настроить уведомления", systemImage: "gearshape") }
+                NavigationLink { RemindersForm() } label: { Label("Настроить уведомления", systemImage: "gear") }
             }
             .cardRows()
             if notices.isEmpty {
@@ -258,7 +263,7 @@ struct HomeToolbar: ToolbarContent {
             icon("bell", dot: hasSoon)
         }
         .accessibilityLabel("Уведомления")
-        NavigationLink { SettingsView() } label: { icon("gearshape") }
+        NavigationLink { SettingsView() } label: { icon("gear") }
             .accessibilityLabel("Настройки")
     }
 

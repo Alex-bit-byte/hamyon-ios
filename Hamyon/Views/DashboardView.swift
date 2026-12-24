@@ -42,7 +42,7 @@ private struct HeroPanel: View {
             .frame(height: scroll.topInset + scroll.heroHeight + max(0, -scroll.offset))
             .offset(y: -max(0, scroll.offset))
             .opacity(scroll.visibility)
-            .ignoresSafeArea(edges: .top)
+            .ignoresSafeArea(edges: [.top, .horizontal])
     }
 }
 
@@ -95,7 +95,7 @@ private struct HeroBar: View {
         .frame(height: scroll.topInset + 10, alignment: .top)
         .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
                              startPoint: .top, endPoint: .bottom))
-        .ignoresSafeArea(edges: .top)
+        .ignoresSafeArea(edges: [.top, .horizontal])
         .allowsHitTesting(false)
     }
 }

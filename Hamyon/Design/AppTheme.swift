@@ -183,6 +183,16 @@ struct ThemeForm: View {
     var body: some View {
         @Bindable var theme = theme
         Form {
+            ListSection("Режим") {
+                SegmentedChoice("Режим", selection: Binding(
+                    get: { theme.appearance },
+                    set: { new in
+                        if Entitlements.shared.allows(appearance: new) { theme.appearance = new } else { paywall = .theme }
+                    }
+                ), options: AppearanceMode.allCases.map { ($0, $0.title) }, locked: { !Entitlements.shared.allows(appearance: $0) })
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
             ListSection("Цвет") {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 12)], spacing: 14) {
                     ForEach(ThemeColor.allCases) { option in
@@ -211,17 +221,8 @@ struct ThemeForm: View {
                     }
                 }
                 .padding(.vertical, 6)
-            }
-            .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))
-            .listRowBackground(Color.clear)
-            ListSection("Режим") {
-                SegmentedChoice("Режим", selection: Binding(
-                    get: { theme.appearance },
-                    set: { new in
-                        if Entitlements.shared.allows(appearance: new) { theme.appearance = new } else { paywall = .theme }
-                    }
-                ), options: AppearanceMode.allCases.map { ($0, $0.title) }, locked: { !Entitlements.shared.allows(appearance: $0) })
-                .listRowInsets(EdgeInsets())
+                // On the row, not the section: there they moved the heading too.
+                .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))
                 .listRowBackground(Color.clear)
             }
         }
@@ -261,7 +262,7 @@ private struct ThemePreview: View {
                 HStack(spacing: 5) {
                     Image(systemName: "eye")
                     Image(systemName: "bell")
-                    Image(systemName: "gearshape")
+                    Image(systemName: "gear")
                 }
                 .font(.system(size: 8, weight: .semibold))
                 .padding(.horizontal, 6)
