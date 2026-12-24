@@ -136,6 +136,14 @@ struct StatisticsView: View {
         }
     }
 
+    /// «На 12 % меньше, чем в ноябре». Nothing without a sum to compare with.
+    private func comparison(_ now: Minor, _ before: Minor) -> String? {
+        guard let change = Book.change(current: now, previous: before) else { return nil }
+        let than = period.mode == .month ? "в \(MonthName.locative(period.previous.range.start))" : "за прошлый период"
+        let percent = Int(abs(change).rounded())
+        return percent == 0 ? "Почти столько же, как \(than)" : "На \(percent) % \(change < 0 ? "меньше" : "больше"), чем \(than)"
+    }
+
     private var spendingPage: some View {
         let type: RecordType = showIncome ? .income : .expense
         let shares = book.structure(type, in: period.range, accounts: ids)
@@ -147,12 +155,15 @@ struct StatisticsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
                     HeroAmount(caption: showIncome ? "Пришло за период" : "Потрачено за период", amount: total, currency: book.baseCurrency)
-                    if period.mode != .all { ChangeBadge(current: total, previous: previous, growthIsGood: showIncome) }
+                    if period.mode != .all, !settings.isSimple { ChangeBadge(current: total, previous: previous, growthIsGood: showIncome) }
+                }
+                if settings.isSimple, period.mode != .all, let words = comparison(total, previous) {
+                    Text(words).font(.app(.subheadline)).foregroundStyle(Palette.note)
                 }
                 if shares.isEmpty {
                     EmptyHint(title: showIncome ? "Доходов нет" : "Трат нет", message: "За выбранный период записей нет.", icon: "chart.pie")
                 } else if chartOpen || !settings.isSimple {
-                    SpendingDonut(shares: shares, currency: book.baseCurrency, limit: 0)
+                    SpendingDonut(shares: shares, currency: book.baseCurrency, limit: 0, showsTotal: !settings.isSimple)
                         .frame(maxWidth: .infinity)
                         .plusLocked(.charts, height: 360, open: chartOpen)
                 }

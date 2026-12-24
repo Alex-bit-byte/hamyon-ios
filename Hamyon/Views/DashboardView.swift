@@ -140,12 +140,25 @@ struct DashboardView: View {
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
+    private var simple: Bool { AppSettings.shared.isSimple }
+
+    /// The simple mode is about spending, so the month's expenses take the place of the balance.
+    private var heroAmount: Minor {
+        simple ? book.total(.expense, in: Period(mode: .month).range) : book.totalBalance()
+    }
+
+    private var dayRange: DateRange {
+        let start = Date.now.startOfDay
+        return DateRange(start: start, end: AppCalendar.current.date(byAdding: .day, value: 1, to: start) ?? .now)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Общий баланс").font(.app(size: 13)).foregroundStyle(AppTheme.shared.shownColor.heroInk.opacity(0.82))
-                    SplitAmount(amount: book.totalBalance(), currency: book.baseCurrency)
+                    Text(simple ? "Потрачено в \(MonthName.locative(.now))" : "Общий баланс")
+                        .font(.app(size: 13)).foregroundStyle(AppTheme.shared.shownColor.heroInk.opacity(0.82))
+                    SplitAmount(amount: heroAmount, currency: book.baseCurrency)
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                             // Taken at rest only; a new size (another sum, a turned screen) is taken at once.
                             if abs(scroll.offset) < 0.5 || frame.size != scroll.amountRest.size {
@@ -156,6 +169,12 @@ struct DashboardView: View {
                         // Drawn by FlyingAmount over the bar; this one keeps the place and speaks to VoiceOver.
                         .opacity(0.001)
                         #endif
+                    if simple {
+                        Text("Сегодня \(Money.format(book.total(.expense, in: dayRange), book.baseCurrency))  ·  Баланс \(Money.format(book.totalBalance(), book.baseCurrency))")
+                            .font(.app(size: 15, weight: .semibold)).monospacedDigit()
+                            .foregroundStyle(AppTheme.shared.shownColor.heroInk.opacity(0.9))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
                 }
                 .padding(.horizontal, 6)
                 .padding(.top, 8)
@@ -164,7 +183,7 @@ struct DashboardView: View {
                 .modifier(HeroFade(scroll: scroll))
                 .accessibilityElement(children: .combine)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scroll.heroHeight = $0 }
-                if AppSettings.shared.isSimple { simpleBlocks } else { fullBlocks }
+                if simple { simpleBlocks } else { fullBlocks }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 70)
@@ -175,7 +194,7 @@ struct DashboardView: View {
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, value in if value > 0 { scroll.topInset = value } }
         #if os(iOS)
         .overlay(alignment: .top) { HeroBar(scroll: scroll) }
-        .overlay { FlyingAmount(scroll: scroll, amount: book.totalBalance(), currency: book.baseCurrency) }
+        .overlay { FlyingAmount(scroll: scroll, amount: heroAmount, currency: book.baseCurrency) }
         #endif
         .pullToAddRecord()
         .background(alignment: .top) { HeroPanel(scroll: scroll) }
@@ -196,10 +215,10 @@ struct DashboardView: View {
         }
     }
 
-    /// The simple mode: the accounts, the frequent expenses, the month and the last records.
+    /// The simple mode: the frequent expenses, the accounts in one line, the month and the last records.
     @ViewBuilder private var simpleBlocks: some View {
-        accountsGrid
         WidgetCard(widget: .frequent)
+        accountsRow
         MonthSpendingCard()
         WidgetCard(widget: .lastRecords)
     }
@@ -240,6 +259,53 @@ struct DashboardView: View {
     @State private var gridWidth: CGFloat = 0
     private var tileMinimum: CGFloat { gridWidth > 600 ? max(tileWidth, 190) : tileWidth }
 
+    private func addAccount() {
+        Entitlements.shared.attempt(.accounts, in: book, paywall: { paywall = $0 }) { addingAccount = true }
+    }
+
+    private var accountsRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(book.sortedAccounts()) { account in
+                    let balance = book.balance(of: account.id)
+                    NavigationLink(value: account.id) {
+                        HStack(spacing: 8) {
+                            IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 26)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(account.name).font(.app(size: 12)).foregroundStyle(Palette.note)
+                                Text(Money.format(balance, account.currency))
+                                    .font(.app(size: 14, weight: .bold)).monospacedDigit()
+                                    .foregroundStyle(balance < 0 ? Palette.expense : .primary)
+                            }
+                            .lineLimit(1)
+                        }
+                        .padding(.leading, 10)
+                        .padding(.trailing, 14)
+                        .frame(minHeight: 50)
+                        .background(Color.cardBackground, in: Capsule())
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                }
+                Button(action: addAccount) {
+                    Image(systemName: "plus")
+                        .font(.app(size: 17, weight: .bold))
+                        .foregroundStyle(Palette.accent)
+                        .frame(width: 50, height: 50)
+                        .background(Palette.accent.opacity(0.14), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Добавить счёт")
+            }
+        }
+        // The line runs to the edges of the screen, its ends stand level with the cards.
+        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .modifier(SideScrollBar())
+        .padding(.horizontal, -16)
+    }
+
     private var accountsGrid: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinimum), spacing: 10)], spacing: 10) {
             ForEach(book.sortedAccounts()) { account in
@@ -256,7 +322,7 @@ struct DashboardView: View {
                     withAnimation { store.moveAccounts(order) }
                 })
             }
-            Button { Entitlements.shared.attempt(.accounts, in: book, paywall: { paywall = $0 }) { addingAccount = true } } label: {
+            Button(action: addAccount) {
                 VStack(spacing: 2) {
                     Image(systemName: "plus").font(.app(.title3).weight(.semibold))
                     Text("Счёт").font(.app(.subheadline).weight(.semibold))
@@ -270,6 +336,41 @@ struct DashboardView: View {
             .accessibilityLabel("Добавить счёт")
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
+    }
+}
+
+/// A short bar under a line that scrolls sideways: always in sight while there is more than fits, so it is clear
+/// the line can be moved. It keeps its own state, so scrolling does not work out the screen around it again.
+private struct SideScrollBar: ViewModifier {
+    private struct Place: Equatable {
+        /// How much of the line is on screen, and how far it is moved: both 0…1.
+        var shown: CGFloat = 1
+        var moved: CGFloat = 0
+    }
+
+    @State private var place = Place()
+    private let width: CGFloat = 44
+
+    func body(content: Content) -> some View {
+        VStack(spacing: 8) {
+            content.onScrollGeometryChange(for: Place.self) { area in
+                // The container's width comes without the margins already.
+                let whole = area.contentSize.width
+                let hidden = whole - area.containerSize.width
+                guard hidden > 1 else { return Place() }
+                return Place(shown: area.containerSize.width / whole,
+                             moved: min(1, max(0, (area.contentOffset.x + area.contentInsets.leading) / hidden)))
+            } action: { _, new in place = new }
+            if place.shown < 1 {
+                let thumb = max(14, width * place.shown)
+                Capsule().fill(Color.primary.opacity(0.12))
+                    .frame(width: width, height: 4)
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(Palette.accent).frame(width: thumb).offset(x: (width - thumb) * place.moved)
+                    }
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
@@ -559,6 +660,8 @@ struct SpendingDonut: View {
     let shares: [CategoryShare]
     let currency: String
     var limit = 6
+    /// Off where the same sum is written beside the ring.
+    var showsTotal = true
 
     var body: some View {
         let shown = Array(shares.prefix(limit))
@@ -582,11 +685,11 @@ struct SpendingDonut: View {
                 .foregroundStyle(share.category.map { AppColors.color($0.color) } ?? .gray)
         }
         .chartBackground { _ in
-            VStack(spacing: 2) {
+            if showsTotal { VStack(spacing: 2) {
                 Text("Всего").font(.app(.caption)).foregroundStyle(Palette.note)
                 Text(Money.format(total, currency)).font(.app(.subheadline).weight(.bold).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 30)
-            }
+            } }
         }
         .accessibilityLabel("Структура расходов")
     }

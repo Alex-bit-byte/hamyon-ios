@@ -86,12 +86,17 @@ struct ModeSettings: View {
     }
 }
 
-/// Home of the simple mode: what was spent this month and on what.
+enum MonthName {
+    private static let locatives = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"]
+
+    /// The month of a date as it stands after «в»: «в декабре».
+    static func locative(_ date: Date) -> String { locatives[AppCalendar.current.component(.month, from: date) - 1] }
+}
+
+/// Home of the simple mode: what the month's money went on. The sum itself is at the top of the screen.
 struct MonthSpendingCard: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
-
-    private static let months = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"]
 
     private struct Part: Identifiable {
         let id: Int
@@ -107,12 +112,7 @@ struct MonthSpendingCard: View {
         let parts = parts(of: book.structure(.expense, in: range))
         Button { router.openStatistics(.spending) } label: {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Потрачено в \(Self.months[AppCalendar.current.component(.month, from: .now) - 1])").headingFont()
-                    Spacer()
-                    Text(Money.format(book.total(.expense, in: range), book.baseCurrency))
-                        .font(.app(.headline)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                }
+                Text("Куда ушли деньги").headingFont()
                 if parts.isEmpty {
                     Text("Трат пока нет").font(.app(.subheadline)).foregroundStyle(Palette.note)
                 } else {
