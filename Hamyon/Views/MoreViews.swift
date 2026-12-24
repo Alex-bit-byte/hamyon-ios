@@ -112,6 +112,8 @@ struct CategoriesManager: View {
                     ForEach(book.children(of: category.id)) { child in categoryRow(child, isChild: true) }
                     Button { editing = CategoryEditorRequest(category: nil, parent: category, kind: kind) } label: {
                         Label("Подкатегория", systemImage: "plus").font(.app(.subheadline))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Palette.accent)
@@ -161,6 +163,15 @@ struct CategoryForm: View {
     @Environment(Store.self) private var store
     private let close = SheetCloser()
     @State private var draft = Category(name: "", icon: "square.grid.2x2.fill", color: 0)
+    /// Chosen by hand: the name no longer changes it.
+    @State private var iconPicked = false
+
+    private var pickedIcon: Binding<String> {
+        Binding(get: { draft.icon }, set: { draft.icon = $0; iconPicked = true })
+    }
+
+    /// What a new category has until its name says more.
+    private var plainIcon: String { request.parent?.icon ?? "square.grid.2x2.fill" }
     @State private var confirmingDelete = false
 
     var body: some View {
@@ -171,6 +182,7 @@ struct CategoryForm: View {
                         IconBadge(icon: draft.icon, tint: AppColors.color(draft.color), size: 44, filled: true)
                         TextField("Название", text: $draft.name)
                     }
+                    IconSuggestions(name: draft.name, tint: AppColors.color(draft.color), selection: pickedIcon)
                     if request.category?.parentID == nil, request.parent == nil {
                         Picker("Вид", selection: $draft.kind) {
                             ForEach(CategoryKind.allCases) { Text($0.title).tag($0) }
@@ -179,7 +191,7 @@ struct CategoryForm: View {
                     Toggle("Скрыть из выбора и графиков", isOn: $draft.hidden)
                 }
                 .cardRows()
-                Section("Значок") { IconChoice(selection: $draft.icon, tint: AppColors.color(draft.color)) }.cardRows()
+                Section("Значок") { IconChoice(selection: pickedIcon, tint: AppColors.color(draft.color)) }.cardRows()
                 Section("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
                 if let category = request.category {
                     Section {
@@ -213,13 +225,18 @@ struct CategoryForm: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+            // A new category gets its icon from the name by itself; an existing one only offers.
+            .onChange(of: draft.name) { _, name in
+                guard request.category == nil, !iconPicked else { return }
+                draft.icon = CategoryIcons.best(for: name) ?? plainIcon
+            }
             .onAppear {
                 if let category = request.category {
                     draft = category
                 } else if let parent = request.parent {
-                    draft = Category(name: "", parentID: parent.id, kind: parent.kind, icon: parent.icon, color: parent.color)
+                    draft = Category(name: "", parentID: parent.id, kind: parent.kind, icon: plainIcon, color: parent.color)
                 } else {
-                    draft = Category(name: "", kind: request.kind, icon: "square.grid.2x2.fill", color: store.book.categories.count)
+                    draft = Category(name: "", kind: request.kind, icon: plainIcon, color: store.book.categories.count)
                 }
             }
         }

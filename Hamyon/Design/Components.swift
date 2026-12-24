@@ -392,18 +392,87 @@ struct ColorChoice: View {
 struct IconChoice: View {
     @Binding var selection: String
     let tint: Color
+    /// The subject on show; nil is the one the chosen icon belongs to.
+    @State private var opened: String?
+
+    private var group: CategoryIcons.Group {
+        CategoryIcons.groups.first { $0.id == opened }
+            ?? CategoryIcons.groups.first { $0.icons.contains { $0.symbol == selection } }
+            ?? CategoryIcons.groups[0]
+    }
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 8)], spacing: 8) {
-            ForEach(DefaultData.icons, id: \.self) { icon in
-                Button { selection = icon } label: {
-                    IconBadge(icon: icon, tint: tint, size: 40, filled: selection == icon)
+        let group = group
+        VStack(alignment: .leading, spacing: 12) {
+            ScrollViewReader { reader in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(CategoryIcons.groups) { item in
+                            let on = item.id == group.id
+                            Button { opened = item.id } label: {
+                                Text(item.title)
+                                    .font(.app(.footnote).weight(.semibold))
+                                    .foregroundStyle(on ? .white : .secondary)
+                                    .padding(.horizontal, 12)
+                                    .frame(minHeight: 34)
+                                    .background(on ? Palette.accentStrong : Color.primary.opacity(0.06), in: Capsule())
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(icon)
+                .scrollIndicators(.hidden)
+                .onAppear { reader.scrollTo(group.id, anchor: .center) }
+                .onChange(of: group.id) { _, id in withAnimation { reader.scrollTo(id, anchor: .center) } }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 8)], spacing: 8) {
+                ForEach(group.icons, id: \.symbol) { icon in
+                    IconButton(symbol: icon.symbol, tint: tint, selection: $selection)
+                }
             }
         }
         .padding(.vertical, 4)
+        // An icon put from outside (by the name) brings its own subject into view.
+        .onChange(of: selection) { _, new in
+            if !group.icons.contains(where: { $0.symbol == new }) { opened = nil }
+        }
+    }
+}
+
+/// The icons that fit the name being typed. Nothing when there are none.
+struct IconSuggestions: View {
+    let name: String
+    let tint: Color
+    @Binding var selection: String
+
+    var body: some View {
+        let symbols = CategoryIcons.suggestions(for: name)
+        if !symbols.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Подходят по названию").font(.app(.footnote)).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    ForEach(symbols, id: \.self) { IconButton(symbol: $0, tint: tint, selection: $selection) }
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+}
+
+private struct IconButton: View {
+    let symbol: String
+    let tint: Color
+    @Binding var selection: String
+
+    var body: some View {
+        Button { selection = symbol } label: {
+            IconBadge(icon: symbol, tint: tint, size: 40, filled: selection == symbol)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(CategoryIcons.title(of: symbol))
+        .accessibilityAddTraits(selection == symbol ? .isSelected : [])
     }
 }
 
@@ -677,7 +746,7 @@ struct SegmentedChoice<Value: Hashable>: View {
     }
 
     var body: some View {
-        let colors = AppTheme.shared.shownColor.hero
+        let colors = AppTheme.shared.shownColor.segment
         HStack(spacing: 0) {
             ForEach(options, id: \.value) { option in
                 let on = option.value == selection
@@ -695,9 +764,9 @@ struct SegmentedChoice<Value: Hashable>: View {
                     .background {
                         if on {
                             Capsule()
-                                .fill(LinearGradient(colors: [colors[1], colors[2]], startPoint: .leading, endPoint: .trailing))
+                                .fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
                                 .overlay { Capsule().strokeBorder(.white.opacity(0.18)) }
-                                .shadow(color: colors[1].opacity(0.45), radius: 6, y: 2)
+                                .shadow(color: colors[0].opacity(0.45), radius: 6, y: 2)
                                 .matchedGeometryEffect(id: "chosen", in: space)
                         }
                     }

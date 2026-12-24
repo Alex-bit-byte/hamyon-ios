@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The colour schemes the interface can take: the accent and the tint of the background and cards.
 enum ThemeColor: String, CaseIterable, Identifiable {
-    case teal, green, blue, purple, pink, orange, red, yellow
+    case teal, green, blue, purple, pink, orange, red, yellow, white
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .teal: "Бирюзовый"
         case .red: "Красный"
         case .yellow: "Жёлтый"
+        case .white: "Белый"
         }
     }
 
@@ -29,6 +30,7 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .teal: Color(light: 0x0F9D96, dark: 0x2DD4BF)
         case .red: Color(light: 0xD64A3A, dark: 0xF87171)
         case .yellow: Color(light: 0x956300, dark: 0xF2BC4B)
+        case .white: Color(light: 0x3A4452, dark: 0xAEB8C6)
         }
     }
 
@@ -43,6 +45,7 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .teal: 0x0C857F
         case .red: 0xB83B2C
         case .yellow: 0x956300
+        case .white: 0x4A5563
         }
     }
 
@@ -51,6 +54,8 @@ enum ThemeColor: String, CaseIterable, Identifiable {
     /// The big coloured panel behind the total: from deep to bright, across.
     /// Each shade is picked by hand: a colour mixed with black turns muddy, the warm ones most of all.
     var hero: [Color] {
+        // The white theme's panel is one of the cards: white by day, their dark shade at night.
+        if self == .white { return Array(repeating: Color.cardBackground, count: 3) }
         let hex: [UInt32] = switch self {
         case .teal: [0x06544F, 0x0C857F, 0x1FA399]
         case .green: [0x0F5A39, 0x1F8556, 0x35A56F]
@@ -60,8 +65,20 @@ enum ThemeColor: String, CaseIterable, Identifiable {
         case .orange: [0x9A3D08, 0xC65F14, 0xE07F2C]
         case .red: [0x7D1D16, 0xB83B2C, 0xD65645]
         case .yellow: [0x8C5200, 0xB87500, 0xD69A14]
+        case .white: []
         }
         return hex.map { Color(light: $0, dark: $0) }
+    }
+
+    /// Text and icons on the hero: white on a coloured panel, the usual ink on the white one.
+    var heroInk: Color { self == .white ? .primary : .white }
+
+    /// The month's line on the home screen: the theme's colour, blue on the white theme.
+    var trend: Color { self == .white ? Palette.chart : accent }
+
+    /// The filled choice of a segmented control, with white text on it.
+    var segment: [Color] {
+        self == .white ? [strong, Color(light: 0x667282, dark: 0x667282)] : [hero[1], hero[2]]
     }
 
     // The screens are one neutral ground whatever the colour; the colour lives in accents and the hero.
@@ -249,7 +266,7 @@ private struct ThemePreview: View {
                 .font(.system(size: 8, weight: .semibold))
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
-                .background(.white.opacity(0.16), in: Capsule())
+                .background(option.heroInk.opacity(0.16), in: Capsule())
             }
             Text("Общий баланс").font(.app(size: 8)).opacity(0.8)
             Text(Money.format(248_050, "USD"))
@@ -257,7 +274,7 @@ private struct ThemePreview: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(option.heroInk)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
@@ -274,7 +291,7 @@ private struct ThemePreview: View {
                     if i == 0 { path.move(to: spot) } else { path.addLine(to: spot) }
                 }
             }
-            .stroke(option.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            .stroke(option.trend, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
         .frame(height: 26)
         .padding(.horizontal, 10)

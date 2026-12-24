@@ -62,15 +62,4 @@ enum DefaultData {
         book.isSetUp = true
         return book
     }
-
-    /// Icons offered for categories, goals and accounts.
-    static let icons = [
-        "cart.fill", "basket.fill", "fork.knife", "cup.and.saucer.fill", "house.fill", "key.fill", "bolt.fill",
-        "drop.fill", "flame.fill", "bus.fill", "car.fill", "fuelpump.fill", "airplane", "tram.fill", "bicycle",
-        "bag.fill", "tshirt.fill", "gift.fill", "desktopcomputer", "iphone", "wifi", "tv.fill", "gamecontroller.fill",
-        "book.fill", "graduationcap.fill", "cross.case.fill", "pills.fill", "heart.fill", "figure.run", "pawprint.fill",
-        "leaf.fill", "scissors", "wrench.and.screwdriver.fill", "hammer.fill", "briefcase.fill", "building.columns.fill",
-        "creditcard.fill", "banknote.fill", "percent", "chart.line.uptrend.xyaxis", "star.fill", "flag.fill",
-        "music.note", "ticket.fill", "camera.fill", "sun.max.fill", "moon.fill", "sparkles", "square.grid.2x2.fill",
-    ]
 }

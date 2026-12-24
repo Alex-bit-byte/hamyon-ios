@@ -8,8 +8,8 @@ struct SplitAmount: View {
     let amount: Minor
     let currency: String
     var size: CGFloat = 52
-    var color: Color = .white
-    var minor: Color = .white.opacity(0.75)
+    var color: Color = AppTheme.shared.shownColor.heroInk
+    var minor: Color = AppTheme.shared.shownColor.heroInk.opacity(0.75)
 
     var body: some View {
         let text = Money.format(amount, currency)
@@ -31,6 +31,8 @@ struct HeroBackdrop: View {
         LinearGradient(stops: [.init(color: colors[0], location: 0), .init(color: colors[1], location: 0.55),
                                .init(color: colors[2], location: 1)], startPoint: .leading, endPoint: .trailing)
             .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 30, bottomTrailingRadius: 30, style: .continuous))
+            // The white panel is almost the colour of the screen: a soft shadow gives it an edge.
+            .shadow(color: .black.opacity(AppTheme.shared.shownColor == .white ? 0.1 : 0), radius: 10, y: 3)
     }
 }
 
@@ -99,7 +101,7 @@ struct Trajectory: View {
                     area.addLine(to: CGPoint(x: previous.x, y: size.height))
                     area.addLine(to: CGPoint(x: point(points[0]).x, y: size.height))
                     area.closeSubpath()
-                    let accent = Palette.accent
+                    let accent = AppTheme.shared.shownColor.trend
                     context.fill(area, with: .linearGradient(Gradient(colors: [accent.opacity(0.28), accent.opacity(0)]),
                                                              startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
                     context.stroke(line, with: .color(accent), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
@@ -128,7 +130,7 @@ struct Trajectory: View {
                         .foregroundStyle(Palette.mute)
                         // "сегодня" only when it does not run into the dates at the sides.
                         if x > 70, x < area.size.width - 70 {
-                            Text("сегодня").foregroundStyle(Palette.accent).position(x: x, y: 8)
+                            Text("сегодня").foregroundStyle(AppTheme.shared.shownColor.trend).position(x: x, y: 8)
                         }
                     }
                     .font(.app(size: 11))

@@ -53,8 +53,8 @@ private struct FlyingAmount: View {
                 let scale = 1 + (min(0.4, max(0, right - left) / rest.width) - 1) * part
                 let x = rest.midX + ((left + right) / 2 - rest.midX) * part
                 let y = max(date.midY, rest.midY - scroll.offset)
-                // White on the panel, the usual ink once the panel has faded.
-                let ink = Color.primary.mix(with: .white, by: scroll.visibility)
+                // The panel's ink on it, the usual ink once the panel has faded.
+                let ink = Color.primary.mix(with: AppTheme.shared.shownColor.heroInk, by: scroll.visibility)
                 SplitAmount(amount: amount, currency: currency, color: ink, minor: ink.opacity(0.75))
                     .frame(width: rest.width)
                     .scaleEffect(scale)
@@ -95,14 +95,15 @@ private struct HomeBar: ViewModifier {
     let today: String
 
     func body(content: Content) -> some View {
-        let onPanel = scroll.visibility > 0.5
+        // The white panel needs no white buttons: the usual ones read on it.
+        let onPanel = scroll.visibility > 0.5 && AppTheme.shared.shownColor != .white
         content
             .toolbar {
                 #if os(iOS)
                 ToolbarItem(placement: .topBarLeading) {
                     Text(today)
                         .font(.app(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.primary.mix(with: .white, by: scroll.visibility))
+                        .foregroundStyle(Color.primary.mix(with: AppTheme.shared.shownColor.heroInk, by: scroll.visibility))
                         .fixedSize()
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { scroll.dateFrame = $0 }
                 }
@@ -143,7 +144,7 @@ struct DashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Общий баланс").font(.app(size: 13)).foregroundStyle(.white.opacity(0.82))
+                    Text("Общий баланс").font(.app(size: 13)).foregroundStyle(AppTheme.shared.shownColor.heroInk.opacity(0.82))
                     SplitAmount(amount: book.totalBalance(), currency: book.baseCurrency)
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                             // Taken at rest only; a new size (another sum, a turned screen) is taken at once.
