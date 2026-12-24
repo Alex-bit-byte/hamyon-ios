@@ -1,33 +1,52 @@
 import SwiftUI
 
 #if os(iOS)
-/// How far the search field has scrolled away, 0...1. Apart from the screen, so scrolling redraws only the magnifier.
+/// Where the magnifier is on its way from the search row to the header.
+/// Apart from the screen, so scrolling redraws only the magnifier.
 @Observable private final class SearchScroll {
+    /// 0 beside the search field, 1 in the header.
     var gone: CGFloat = 0
+    /// Its place in the row, which scrolls, and in the header, which does not.
+    var row = CGPoint.zero
+    var bar = CGPoint.zero
 }
 
-/// Takes the place of the search field once it has scrolled under the header.
+private extension CGRect {
+    var middle: CGPoint { CGPoint(x: midX, y: midY) }
+}
+
+/// The field melts away while the magnifier passes over it.
+private struct FadesOnTheWay: ViewModifier {
+    let scroll: SearchScroll
+    func body(content: Content) -> some View { content.opacity(max(0, 1 - scroll.gone * 1.8)) }
+}
+
+/// The round magnifier. It belongs to the header, which is drawn above the list, and stands beside the search field
+/// until the list is scrolled.
 private struct SearchGlass: View {
     let scroll: SearchScroll
-    let searching: Bool
     let action: () -> Void
 
+    static let size: CGFloat = 42
+
     var body: some View {
-        let shown = searching ? 0 : scroll.gone
+        // An arc, to the side first and then up, so it does not run over the title.
+        let gone = scroll.row == .zero ? 1 : scroll.gone
+        let across = (1 - gone) * (1 - gone), up = 1 - gone * gone
         Button(action: action) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(Palette.accent)
-                .frame(width: 42, height: 35)
-                .glassEffect(.regular.interactive(), in: Capsule())
-                .contentShape(Capsule())
+                .foregroundStyle(Color.primary)
+                .frame(width: Self.size, height: Self.size)
+                .glassEffect(.regular.interactive(), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .opacity(shown)
-        .scaleEffect(0.6 + 0.4 * shown)
-        .disabled(shown < 0.5)
+        .offset(x: (scroll.row.x - scroll.bar.x) * across, y: (scroll.row.y - scroll.bar.y) * up)
+        .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).middle } action: { scroll.bar = $0 }
         .accessibilityLabel("Поиск по записям")
-        .accessibilityHidden(shown < 0.5)
+        // Beside the field it would only repeat it.
+        .accessibilityHidden(scroll.gone < 0.5)
     }
 }
 #endif
@@ -40,7 +59,7 @@ struct RecordsView: View {
     @State private var filter = RecordFilter()
     @State private var search = ""
     #if os(iOS)
-    @State private var searching = false
+    @FocusState private var searching: Bool
     @State private var searchScroll = SearchScroll()
     #endif
     @State private var editingFilter = false
@@ -73,159 +92,210 @@ struct RecordsView: View {
         let records = records
         let allDays = book.groupedByDay(records)
         let days = showingCalendar && selectedDay != nil ? allDays.filter { $0.day == selectedDay } : allDays
-        List {
-            #if os(macOS)
-            // The system search field leaves a gap on the first layout, so the Mac gets its own, in the list.
-            Section {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField(searchPrompt, text: $search)
-                        .textFieldStyle(.plain)
-                    if !search.isEmpty {
-                        Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Очистить поиск")
+        ScrollViewReader { list in
+            List {
+                #if os(macOS)
+                // The system search field leaves a gap on the first layout, so the Mac gets its own, in the list.
+                ListSection {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Palette.note)
+                        TextField(searchPrompt, text: $search)
+                            .textFieldStyle(.plain)
+                        if !search.isEmpty {
+                            Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.note) }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Очистить поиск")
+                        }
                     }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Color.cardBackground, in: Capsule())
-                .overlay { Capsule().strokeBorder(Color.cardStroke) }
-                .frame(maxWidth: 380)
-                .frame(maxWidth: .infinity)
-                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-            }
-            #endif
-            if showsAmountHint {
-                Section {
-                    Button { paywall = .amountSearch } label: {
-                        Label("Поиск по сумме — по подписке", systemImage: "lock.fill")
-                    }
-                    .foregroundStyle(Palette.accent)
-                }
-                .cardRows()
-            }
-            Section {
-                PeriodBar(period: $period)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.cardBackground, in: Capsule())
+                    .overlay { Capsule().strokeBorder(Color.cardStroke) }
+                    .frame(maxWidth: 380)
+                    .frame(maxWidth: .infinity)
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-            }
-            Section {
-                summary(records)
-            }
-            .cardRows()
-            if showingCalendar {
-                Section {
-                    MonthCalendar(month: period.anchor, records: records, book: book, selected: $selectedDay)
                 }
-                .cardRows()
-            }
-            // Under the calendar, on every device, so the month stays in one place with or without records.
-            if days.isEmpty {
-                Section {
-                    EmptyHint(
-                        title: book.records.isEmpty ? "Записей пока нет" : "Ничего не найдено",
-                        message: book.records.isEmpty
-                            ? "Каждая трата и каждый доход попадают сюда, по дням."
-                            : "В этом периоде нет записей, подходящих под поиск и фильтр.",
-                        icon: book.records.isEmpty ? "square.and.pencil" : "magnifyingglass",
-                        actionTitle: book.records.isEmpty ? "Новая запись" : nil,
-                        action: book.records.isEmpty ? { router.newRecord() } : nil
-                    )
-                }
-                .cardRows()
-            }
-            ForEach(days, id: \.day) { day in
-                Section {
-                    ForEach(day.records) { record in
-                        Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book) }
-                            .buttonStyle(.plain)
-                            .contextMenu { menu(for: record) }
-                            .swipeActions(edge: .trailing) {
-                                // Not a destructive role: the list would take the row away before the answer,
-                                // and with the record still in the data the next swipe crashed it.
-                                Button { deleting = record } label: { Label("Удалить", systemImage: "trash") }
-                                    .tint(Palette.expense)
-                                Button { store.duplicate(record: record.id) } label: { Label("Копия", systemImage: "plus.square.on.square") }
-                                    .tint(Palette.balance)
-                            }
+                #endif
+                if showsAmountHint {
+                    ListSection {
+                        Button { paywall = .amountSearch } label: {
+                            Label("Поиск по сумме — по подписке", systemImage: "lock.fill")
+                        }
+                        .foregroundStyle(Palette.accent)
                     }
-                } header: {
-                    HStack {
-                        Text(day.day.dayTitle)
-                        Spacer()
-                        let net = book.net(day.records)
-                        if net != 0 { Text(Money.format(net, book.baseCurrency, sign: true)).monospacedDigit() }
-                    }
-                    .font(.app(.subheadline).weight(.semibold))
+                    .cardRows()
+                }
+                ListSection {
+                    #if os(iOS)
+                    searchRow
+                    #endif
+                    PeriodBar(period: $period)
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                }
+                ListSection {
+                    summary(records)
                 }
                 .cardRows()
-            }
-        }
-        .appListStyle()
-        #if os(iOS)
-        .searchable(text: $search, isPresented: $searching, prompt: searchPrompt)
-        .scrollDismissesKeyboard(.immediately)
-        // The field is about 52 points tall: the magnifier grows as it goes under the header.
-        .onScrollGeometryChange(for: CGFloat.self) { min(1, max(0, ($0.contentOffset.y + $0.contentInsets.top) / 52)) } action: { _, gone in
-            searchScroll.gone = gone
-        }
-        #endif
-        .screenTitle("Записи", ownCenter: true)
-        #if os(iOS)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                SearchGlass(scroll: searchScroll, searching: searching) { searching = true }
-            }
-            .sharedBackgroundVisibility(.hidden)
-        }
-        #endif
-        .toolbar {
-            ToolbarItem(placement: .automatic) {
-                Button {
-                    showingCalendar.toggle()
-                    selectedDay = nil
-                    // The calendar shows one month.
-                    if showingCalendar, period.mode != .month { period = Period(mode: .month, anchor: .now) }
-                } label: {
-                    Label(showingCalendar ? "Списком" : "Календарь", systemImage: showingCalendar ? "list.bullet" : "calendar")
+                if showingCalendar {
+                    ListSection {
+                        MonthCalendar(month: period.anchor, records: records, book: book, selected: $selectedDay)
+                    }
+                    .cardRows()
+                }
+                // Under the calendar, on every device, so the month stays in one place with or without records.
+                if days.isEmpty {
+                    ListSection {
+                        EmptyHint(
+                            title: book.records.isEmpty ? "Записей пока нет" : "Ничего не найдено",
+                            message: book.records.isEmpty
+                                ? "Каждая трата и каждый доход попадают сюда, по дням."
+                                : "В этом периоде нет записей, подходящих под поиск и фильтр.",
+                            icon: book.records.isEmpty ? "square.and.pencil" : "magnifyingglass",
+                            actionTitle: book.records.isEmpty ? "Новая запись" : nil,
+                            action: book.records.isEmpty ? { router.newRecord() } : nil
+                        )
+                    }
+                    .cardRows()
+                }
+                ForEach(days, id: \.day) { day in
+                    ListSection {
+                        ForEach(day.records) { record in
+                            Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book) }
+                                .buttonStyle(.plain)
+                                .contextMenu { menu(for: record) }
+                                .swipeActions(edge: .trailing) {
+                                    // Not a destructive role: the list would take the row away before the answer,
+                                    // and with the record still in the data the next swipe crashed it.
+                                    Button { deleting = record } label: { Label("Удалить", systemImage: "trash") }
+                                        .tint(Palette.expense)
+                                    Button { store.duplicate(record: record.id) } label: { Label("Копия", systemImage: "plus.square.on.square") }
+                                        .tint(Palette.balance)
+                                }
+                        }
+                    } header: {
+                        HStack {
+                            Text(day.day.dayTitle)
+                            Spacer()
+                            let net = book.net(day.records)
+                            if net != 0 { Text(Money.format(net, book.baseCurrency, sign: true)).monospacedDigit() }
+                        }
+                        .font(.app(.subheadline).weight(.semibold))
+                    }
+                    .cardRows()
                 }
             }
-            ToolbarItem(placement: .automatic) {
-                Button { editingFilter = true } label: {
-                    Label("Фильтр", systemImage: filter.isNarrowed ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+            .appListStyle()
+            #if os(iOS)
+            .contentMargins(.top, 0, for: .scrollContent)
+            .scrollDismissesKeyboard(.immediately)
+            // The row is about 52 points tall: by the time it is under the header the magnifier is in its place there.
+            .onScrollGeometryChange(for: CGFloat.self) { min(1, max(0, ($0.contentOffset.y + $0.contentInsets.top) / 52)) } action: { _, gone in
+                searchScroll.gone = gone
+            }
+            #endif
+            .screenTitle("Записи", ownCenter: true)
+            #if os(iOS)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    SearchGlass(scroll: searchScroll) {
+                        guard searchScroll.gone > 0 else { searching = true; return }
+                        withAnimation { list.scrollTo(Self.searchID, anchor: .top) }
+                        // The field exists again only once the list is back at the top.
+                        Task { try? await Task.sleep(for: .milliseconds(400)); searching = true }
+                    }
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .automatic) {
+                    Button {
+                        showingCalendar.toggle()
+                        selectedDay = nil
+                        // The calendar shows one month.
+                        if showingCalendar, period.mode != .month { period = Period(mode: .month, anchor: .now) }
+                    } label: {
+                        Label(showingCalendar ? "Списком" : "Календарь", systemImage: showingCalendar ? "list.bullet" : "calendar")
+                    }
+                }
+                ToolbarItem(placement: .automatic) {
+                    Button { editingFilter = true } label: {
+                        Label("Фильтр", systemImage: filter.isNarrowed ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    }
                 }
             }
-        }
-        .addRecordButton()
-        .onChange(of: period) { selectedDay = nil }
-        .paywall($paywall)
-        .entryPanel(isPresented: $editingFilter, height: 680) {
-            FilterForm(filter: $filter).appAppearance()
-        }
-        .appDialog(item: $deleting, title: { _ in "Удалить запись?" }, message: { "Баланс счёта пересчитается." + book.deletionNote(for: [$0.id]) }) { record in
-            [DialogChoice(title: "Удалить", icon: "trash") { store.delete(record: record.id) }]
+            .addRecordButton()
+            .onChange(of: period) { selectedDay = nil }
+            .paywall($paywall)
+            .entryPanel(isPresented: $editingFilter, height: 680) {
+                FilterForm(filter: $filter).appAppearance()
+            }
+            .appDialog(item: $deleting, title: { _ in "Удалить запись?" }, message: { "Баланс счёта пересчитается." + book.deletionNote(for: [$0.id]) }) { record in
+                [DialogChoice(title: "Удалить", icon: "trash") { store.delete(record: record.id) }]
+            }
         }
     }
+
+    #if os(iOS)
+    private static let searchID = "search"
+
+    /// The field, with room on its left for the magnifier that the header draws there.
+    private var searchRow: some View {
+        HStack(spacing: 10) {
+            Color.clear
+                .frame(width: SearchGlass.size, height: SearchGlass.size)
+                .contentShape(Circle())
+                .onTapGesture { searching = true }
+                .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).middle } action: { searchScroll.row = $0 }
+                .accessibilityHidden(true)
+            HStack(spacing: 8) {
+                TextField(searchPrompt, text: $search)
+                    .textFieldStyle(.plain)
+                    .focused($searching)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .accessibilityAddTraits(.isSearchField)
+                if searching || !search.isEmpty {
+                    Button { search = ""; searching = false } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.note)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Закрыть поиск")
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: SearchGlass.size)
+            .background(Color.primary.opacity(0.07), in: Capsule())
+            .modifier(FadesOnTheWay(scroll: searchScroll))
+            .contentShape(Capsule())
+            .onTapGesture { searching = true }
+        }
+        .id(Self.searchID)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 10, trailing: 0))
+    }
+    #endif
 
     private func summary(_ records: [Record]) -> some View {
         let income = records.filter { $0.type == .income }.reduce(Minor(0)) { $0 + book.inBase($1) }
         let expense = records.filter { $0.type == .expense }.reduce(Minor(0)) { $0 + book.inBase($1) }
         return HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Доходы").font(.app(.caption)).foregroundStyle(.secondary)
+                Text("Доходы").font(.app(.caption)).foregroundStyle(Palette.note)
                 MoneyText(amount: income, currency: book.baseCurrency, type: .income)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Расходы").font(.app(.caption)).foregroundStyle(.secondary)
+                Text("Расходы").font(.app(.caption)).foregroundStyle(Palette.note)
                 MoneyText(amount: expense, currency: book.baseCurrency, type: .expense)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("Итого").font(.app(.caption)).foregroundStyle(.secondary)
+                Text("Итого").font(.app(.caption)).foregroundStyle(Palette.note)
                 MoneyText(amount: income - expense, currency: book.baseCurrency)
             }
         }
@@ -250,7 +320,7 @@ struct FilterForm: View {
     var body: some View {
         FormChrome {
             Form {
-                Section("Тип") {
+                ListSection("Тип") {
                     ForEach(RecordType.allCases) { type in
                         toggleRow(type.title, icon: type.icon, tint: type.tint, on: draft.types.contains(type)) {
                             draft.types.formSymmetricDifference([type])
@@ -258,7 +328,7 @@ struct FilterForm: View {
                     }
                 }
                 .cardRows()
-                Section("Счета") {
+                ListSection("Счета") {
                     ForEach(book.sortedAccounts(includeArchived: true)) { account in
                         toggleRow(account.name, icon: account.kind.icon, tint: AppColors.color(account.color), on: draft.accountIDs.contains(account.id)) {
                             draft.accountIDs.formSymmetricDifference([account.id])
@@ -266,7 +336,7 @@ struct FilterForm: View {
                     }
                 }
                 .cardRows()
-                Section("Категории") {
+                ListSection("Категории") {
                     ForEach(book.topCategories(.expense) + book.topCategories(.income)) { category in
                         toggleRow(category.name, icon: category.icon, tint: AppColors.color(category.color), on: draft.categoryIDs.contains(category.id)) {
                             draft.categoryIDs.formSymmetricDifference([category.id])
@@ -275,7 +345,7 @@ struct FilterForm: View {
                 }
                 .cardRows()
                 if !book.labels.isEmpty {
-                    Section("Метки") {
+                    ListSection("Метки") {
                         ForEach(book.labels) { label in
                             toggleRow(label.name, icon: "tag.fill", tint: AppColors.color(label.color), on: draft.labelIDs.contains(label.id)) {
                                 draft.labelIDs.formSymmetricDifference([label.id])
@@ -304,7 +374,7 @@ struct FilterForm: View {
                 Text(title).foregroundStyle(.primary)
                 Spacer()
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(on ? Palette.accent : Color.secondary)
+                    .foregroundStyle(on ? Palette.accent : Palette.note)
             }
             .contentShape(Rectangle())
         }
@@ -331,7 +401,7 @@ struct MonthCalendar: View {
         let totals = dailyTotals()
         VStack(spacing: 6) {
             LazyVGrid(columns: columns, spacing: 5) {
-                ForEach(weekdays, id: \.self) { Text($0).font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary) }
+                ForEach(weekdays, id: \.self) { Text($0).font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note) }
                 // Blanks get negative ids, so they never clash with the days in the same grid.
                 ForEach(-firstWeekday..<0, id: \.self) { _ in Color.clear.frame(height: 66) }
                 ForEach(0..<dayCount, id: \.self) { offset in

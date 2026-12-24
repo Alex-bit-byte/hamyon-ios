@@ -269,12 +269,12 @@ struct RecordSteps: View {
             Spacer()
             if type == .expense, step == .from, let category = book.category(form.draft.categoryID) {
                 IconBadge(icon: category.icon, tint: AppColors.color(category.color), size: 26)
-                Text(category.name).foregroundStyle(.secondary).lineLimit(1)
+                Text(category.name).foregroundStyle(Palette.note).lineLimit(1)
             }
             if (type == .income && step == .category) || (type == .transfer && step == .to),
                let account = book.account(form.draft.accountID) {
                 IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 26)
-                Text(account.name + (type == .transfer ? " →" : "")).foregroundStyle(.secondary).lineLimit(1)
+                Text(account.name + (type == .transfer ? " →" : "")).foregroundStyle(Palette.note).lineLimit(1)
             }
         }
         .padding(.horizontal, 14)
@@ -291,7 +291,7 @@ struct RecordSteps: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
                             IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 30)
-                            Text(account.name).font(.app(size: 13, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(account.name).font(.app(size: 13, weight: .semibold)).foregroundStyle(Palette.note).lineLimit(1)
                         }
                         Text(Money.format(balance, account.currency))
                             .font(.app(size: 17, weight: .bold).monospacedDigit())
@@ -352,7 +352,7 @@ struct RecordSteps: View {
 
     private func field(_ title: String, text: Binding<String>, prompt: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.app(.caption)).foregroundStyle(.secondary)
+            Text(title).font(.app(.caption)).foregroundStyle(Palette.note)
             TextField("", text: text, prompt: Text(prompt))
                 .amountOnly(text)
                 .font(.app(size: 20, weight: .bold).monospacedDigit())
@@ -375,7 +375,7 @@ struct RecordSteps: View {
                         HStack {
                             Text("Подробности")
                             Spacer()
-                            Image(systemName: details ? "chevron.up" : "chevron.down").foregroundStyle(.secondary)
+                            Image(systemName: details ? "chevron.up" : "chevron.down").foregroundStyle(Palette.note)
                         }
                         .contentShape(Rectangle())
                     }

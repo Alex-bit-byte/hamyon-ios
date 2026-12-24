@@ -36,7 +36,9 @@ enum Palette {
     static let loan = Color(light: 0xC48A1E, dark: 0xC48A1E)
     static let expense = Color(light: 0xDC5845, dark: 0xDC5845)
     static let saving = Color(light: 0x3F7F92, dark: 0x7FC4D6)
-    /// Muted captions and inactive tabs.
+    /// Explanations, captions and other second-rank text: darker than the system grey, to read easily.
+    static let note = Color(light: 0x48515F, dark: 0xBCC5D2)
+    /// Empty amounts, outlines and inactive marks.
     static let mute = Color(light: 0x737E8F, dark: 0x8C97A8)
     /// The savings entry button: a clearer blue than the muted savings tint.
     static let savingsButton = Color(light: 0x2F6FB0, dark: 0x7DB4E8)
@@ -108,6 +110,35 @@ struct AppList<Content: View>: View {
     }
 }
 
+/// A section of a list with readable header and footer: the system draws them in a pale grey.
+struct ListSection<Header: View, Footer: View, Content: View>: View {
+    let content: Content
+    let header: Header
+    let footer: Footer
+
+    init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header = { EmptyView() }, @ViewBuilder footer: () -> Footer = { EmptyView() }) {
+        self.content = content()
+        self.header = header()
+        self.footer = footer()
+    }
+
+    var body: some View {
+        // An absent header or footer must stay a plain EmptyView, or the list leaves room for it.
+        switch (Header.self == EmptyView.self, Footer.self == EmptyView.self) {
+        case (true, true): Section { content }
+        case (true, false): Section { content } footer: { footer.foregroundStyle(Palette.note) }
+        case (false, true): Section { content } header: { header.foregroundStyle(Palette.note) }
+        case (false, false): Section { content } header: { header.foregroundStyle(Palette.note) } footer: { footer.foregroundStyle(Palette.note) }
+        }
+    }
+}
+
+extension ListSection where Header == Text, Footer == EmptyView {
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { Text(title) })
+    }
+}
+
 /// A section of an `AppList`: a plain `Section` on the iPhone, a rounded card with lines between its rows on the Mac.
 struct AppSection<Header: View, Footer: View, Content: View>: View {
     let header: Header
@@ -125,7 +156,7 @@ struct AppSection<Header: View, Footer: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             header
                 .font(.app(.subheadline).weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.note)
                 .padding(.horizontal, 6)
             VStack(spacing: 0) {
                 Group(subviews: content) { rows in
@@ -144,17 +175,11 @@ struct AppSection<Header: View, Footer: View, Content: View>: View {
             .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.cardStroke) }
             footer
                 .font(.app(.footnote))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.note)
                 .padding(.horizontal, 6)
         }
         #else
-        Section {
-            content
-        } header: {
-            header
-        } footer: {
-            footer
-        }
+        ListSection { content } header: { header } footer: { footer }
         #endif
     }
 }
@@ -240,7 +265,7 @@ struct AmountLine: View {
 
     var body: some View {
         HStack {
-            Text(title).foregroundStyle(.secondary)
+            Text(title).foregroundStyle(Palette.note)
             Spacer()
             AmountText(amount: amount, tint: tint)
         }

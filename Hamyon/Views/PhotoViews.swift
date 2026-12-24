@@ -63,7 +63,7 @@ struct PhotoAttachments: View {
                 .foregroundStyle(Palette.accent)
             } else if room > 0 && PhotoStore.isFull {
                 Text("Фото занимают \(Self.megabytes(PhotoStore.totalBytes())) МБ — это предел. Удалите старые фото в «Настройки → Данные», чтобы добавить новые.")
-                    .font(.app(.footnote)).foregroundStyle(.secondary)
+                    .font(.app(.footnote)).foregroundStyle(Palette.note)
             } else if room > 0, inline {
                 HStack(spacing: 8) {
                     #if os(iOS)
@@ -86,7 +86,7 @@ struct PhotoAttachments: View {
                 }
                 #endif
             } else {
-                Text("Фото: \(names.count) из \(Record.maxPhotos). Больше к записи не прикрепить.").font(.app(.footnote)).foregroundStyle(.secondary)
+                Text("Фото: \(names.count) из \(Record.maxPhotos). Больше к записи не прикрепить.").font(.app(.footnote)).foregroundStyle(Palette.note)
             }
         }
         .onChange(of: picked) { _, items in
@@ -151,7 +151,7 @@ struct PhotoThumb: View {
             } else {
                 ZStack {
                     Color.secondary.opacity(0.15)
-                    Image(systemName: "photo").foregroundStyle(.secondary)
+                    Image(systemName: "photo").foregroundStyle(Palette.note)
                 }
             }
         }

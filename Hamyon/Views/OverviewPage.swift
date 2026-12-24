@@ -37,7 +37,7 @@ struct YearOverview: View {
             // The year and the column titles stay at the top while the months scroll under them.
             let table = OverviewTable(months: months)
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                Section {
+                ListSection {
                     table.rows
                     if hasMore || more > 0 { moreButtons(hasMore: hasMore).padding(.top, 16) }
                     footnote.padding(.top, 16)
@@ -61,7 +61,7 @@ struct YearOverview: View {
 
     private var footnote: some View {
         Text("Свободные деньги: доходы минус долги, кредиты и бюджет. Пока в месяце нет дохода, они не считаются. Кредиты включают платежи по графику вперёд.")
-            .font(.app(.footnote)).foregroundStyle(.secondary)
+            .font(.app(.footnote)).foregroundStyle(Palette.note)
     }
 
     /// The cards run from January; bring the current month into view.
@@ -218,7 +218,7 @@ private struct OverviewTable {
     private func head(_ title: String, leading: Bool = false) -> AnyView {
         AnyView(Text(title)
             .font(.app(.subheadline).weight(.bold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.note)
             .lineLimit(2)
             .multilineTextAlignment(leading ? .leading : .trailing)
             .frame(maxWidth: .infinity, alignment: leading ? .leading : .trailing))

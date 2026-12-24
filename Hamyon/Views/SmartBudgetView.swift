@@ -22,20 +22,20 @@ struct SmartBudgetView: View {
         FormChrome {
             Form {
                 if advice.items.isEmpty {
-                    Section {
+                    ListSection {
                         EmptyHint(title: "Пока мало данных",
                                   message: "Нужен хотя бы один полный месяц записей о расходах с категориями. Рекомендация появится после него.",
                                   icon: "calendar.badge.clock")
                     }
                     .cardRows()
                 } else {
-                    Section {
+                    ListSection {
                         SegmentedChoice("Режим", selection: $mode, options: BudgetMode.allCases.map { ($0, $0.title) })
                     } footer: {
                         Text("\(mode.hint) \(basis(advice.months))")
                     }
                     .cardRows()
-                    Section {
+                    ListSection {
                         ForEach(advice.items) { item in row(item) }
                     } footer: {
                         Text(mode == .usual
@@ -45,14 +45,14 @@ struct SmartBudgetView: View {
                     .cardRows()
                     let overlapping = book.budgetsOverlapping(chosen(advice))
                     if !overlapping.isEmpty {
-                        Section {
+                        ListSection {
                             ForEach(overlapping) { old in
                                 Toggle(isOn: Binding(get: { replaced(old) },
                                                      set: { _ in if kept.contains(old.id) { kept.remove(old.id) } else { kept.insert(old.id) } })) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(old.budget.name)
                                         Text("\(Money.format(old.budget.amount, book.baseCurrency))\(old.whollyReplaced ? "" : " · есть категории вне списка")")
-                                            .font(.app(.caption)).foregroundStyle(.secondary)
+                                            .font(.app(.caption)).foregroundStyle(Palette.note)
                                     }
                                 }
                                 .tint(Palette.accent)
@@ -64,7 +64,7 @@ struct SmartBudgetView: View {
                         }
                         .cardRows()
                     }
-                    Section { totals(advice) }.cardRows()
+                    ListSection { totals(advice) }.cardRows()
                 }
             }
             .onChange(of: mode) { typed = [:] }
@@ -128,7 +128,7 @@ struct SmartBudgetView: View {
             } label: {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
                     .font(.app(.title3))
-                    .foregroundStyle(on ? Palette.accent : Color.secondary)
+                    .foregroundStyle(on ? Palette.accent : Palette.note)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(item.name): \(on ? "выбрано" : "не выбрано")")
@@ -136,7 +136,7 @@ struct SmartBudgetView: View {
                       tint: category.map { AppColors.color($0.color) } ?? .secondary, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).lineLimit(1)
-                Text(subtitle(item)).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(2)
+                Text(subtitle(item)).font(.app(.caption)).foregroundStyle(Palette.note).lineLimit(2)
             }
             Spacer(minLength: 4)
             if mode != .usual {
@@ -206,7 +206,7 @@ struct SmartBudgetView: View {
 
     private func line(_ title: String, _ amount: Minor, tint: Color) -> some View {
         HStack {
-            Text(title).foregroundStyle(.secondary)
+            Text(title).foregroundStyle(Palette.note)
             Spacer()
             Text(Money.format(amount, book.baseCurrency)).fontWeight(.semibold).monospacedDigit().foregroundStyle(tint)
         }

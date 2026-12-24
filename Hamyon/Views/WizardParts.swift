@@ -109,7 +109,7 @@ struct WizardQuestion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(text).font(.app(size: 20, weight: .bold))
-            if let hint { Text(hint).font(.app(size: 13, weight: .semibold)).foregroundStyle(.secondary) }
+            if let hint { Text(hint).font(.app(size: 13, weight: .semibold)).foregroundStyle(Palette.note) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)
@@ -131,7 +131,7 @@ struct WizardSummary: View {
                     IconBadge(icon: icon.0, tint: AppColors.color(icon.1), size: 26)
                 }
             }
-            if !note.isEmpty { Text(note).foregroundStyle(.secondary).lineLimit(1) }
+            if !note.isEmpty { Text(note).foregroundStyle(Palette.note).lineLimit(1) }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -404,7 +404,7 @@ struct CategoryTiles: View {
                             .background(on ? tint : tint.opacity(0.18), in: Circle())
                             .overlay { if on { Circle().strokeBorder(Palette.accent, lineWidth: 2) } }
                             .overlay(alignment: .bottomTrailing) {
-                                if locked { Image(systemName: "lock.fill").font(.app(size: 11)).foregroundStyle(.secondary) }
+                                if locked { Image(systemName: "lock.fill").font(.app(size: 11)).foregroundStyle(Palette.note) }
                             }
                         Text(child.name)
                             .font(.app(size: 11, weight: .semibold))
@@ -454,7 +454,7 @@ struct AccountTiles: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
                             IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 30)
-                            Text(account.name).font(.app(size: 13, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(account.name).font(.app(size: 13, weight: .semibold)).foregroundStyle(Palette.note).lineLimit(1)
                         }
                         Text(Money.format(balance, account.currency))
                             .font(.app(size: 17, weight: .bold).monospacedDigit())
@@ -485,9 +485,9 @@ struct WizardResult: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.app(size: 13, weight: .semibold)).foregroundStyle(.secondary)
+            Text(title).font(.app(size: 13, weight: .semibold)).foregroundStyle(Palette.note)
             Text(value).font(.app(size: 24, weight: .bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
-            Text(note).font(.app(size: 13)).foregroundStyle(.secondary)
+            Text(note).font(.app(size: 13)).foregroundStyle(Palette.note)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -502,7 +502,7 @@ struct WizardCaption: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).font(.app(size: 13, weight: .bold)).foregroundStyle(.secondary).padding(.horizontal, 4)
+        Text(text).font(.app(size: 13, weight: .bold)).foregroundStyle(Palette.note).padding(.horizontal, 4)
     }
 }
 
@@ -515,7 +515,7 @@ struct WizardChecklist: View {
 
     var body: some View {
         List {
-            Section {
+            ListSection {
                 ForEach(rows, id: \.id) { row in
                     checkRow(row.title, icon: row.icon, tint: row.tint, on: selection.contains(row.id)) { toggle(&selection, row.id) }
                 }

@@ -78,9 +78,9 @@ struct BudgetWizard: View {
                         if draft.period == .month,
                            let typical = book.typicalSpending(categoryIDs: draft.categoryIDs, accountIDs: draft.accountIDs, labelIDs: draft.labelIDs) {
                             HStack(spacing: 6) {
-                                Image(systemName: "lightbulb").foregroundStyle(.secondary)
+                                Image(systemName: "lightbulb").foregroundStyle(Palette.note)
                                 Text("Обычно около \(Money.format(typical, book.baseCurrency)) в месяц")
-                                    .font(.app(size: 13)).foregroundStyle(.secondary)
+                                    .font(.app(size: 13)).foregroundStyle(Palette.note)
                                 Button("Подставить") { amountText = Money.editable(BudgetAdvice.roundedUp(typical)) }
                                     .font(.app(size: 13, weight: .semibold)).buttonStyle(.plain).foregroundStyle(Palette.accent)
                             }
@@ -223,7 +223,7 @@ struct PlannedWizard: View {
                             HStack {
                                 Text("Подробности")
                                 Spacer()
-                                Image(systemName: more ? "chevron.up" : "chevron.down").foregroundStyle(.secondary)
+                                Image(systemName: more ? "chevron.up" : "chevron.down").foregroundStyle(Palette.note)
                             }
                             .contentShape(Rectangle())
                         }
@@ -408,7 +408,7 @@ struct GoalWizard: View {
                             HStack {
                                 Text("Цвет и заметка")
                                 Spacer()
-                                Image(systemName: more ? "chevron.up" : "chevron.down").foregroundStyle(.secondary)
+                                Image(systemName: more ? "chevron.up" : "chevron.down").foregroundStyle(Palette.note)
                             }
                             .contentShape(Rectangle())
                         }
@@ -645,7 +645,7 @@ struct LoanWizard: View {
                                 HStack {
                                     Text("У банка другая сумма?")
                                     Spacer()
-                                    Text("Указать").foregroundStyle(.secondary)
+                                    Text("Указать").foregroundStyle(Palette.note)
                                 }
                                 .contentShape(Rectangle())
                             }
@@ -680,7 +680,7 @@ struct LoanWizard: View {
                     if pastCount > 0 || paid > 0 {
                         VStack(alignment: .leading, spacing: 6) {
                             Stepper("Уже выплачено платежей: \(paid)", value: Binding(get: { paid }, set: { paidByHand = $0 }), in: 0...max(1, term))
-                            Text("В записи они не попадут.").font(.app(.footnote)).foregroundStyle(.secondary)
+                            Text("В записи они не попадут.").font(.app(.footnote)).foregroundStyle(Palette.note)
                         }
                         .card(padding: 14)
                     }

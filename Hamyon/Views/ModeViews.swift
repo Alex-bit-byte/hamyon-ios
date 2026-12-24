@@ -21,7 +21,7 @@ struct ModeCards: View {
                             ForEach(mode.points, id: \.self) { Text($0) }
                         }
                         .font(.app(.subheadline))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.note)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
@@ -73,7 +73,7 @@ struct ModeSettings: View {
                 }
                 Text(settings.isSimple ? "Включённые разделы появятся во вкладке «Планы». Режим меняет только вид, данные остаются на месте."
                                        : "Режим меняет только вид, данные остаются на месте.")
-                    .font(.app(.footnote)).foregroundStyle(.secondary).padding(.horizontal, 4)
+                    .font(.app(.footnote)).foregroundStyle(Palette.note).padding(.horizontal, 4)
             }
             .padding(16)
             .frame(maxWidth: 720)
@@ -114,7 +114,7 @@ struct MonthSpendingCard: View {
                         .font(.app(.headline)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 }
                 if parts.isEmpty {
-                    Text("Трат пока нет").font(.app(.subheadline)).foregroundStyle(.secondary)
+                    Text("Трат пока нет").font(.app(.subheadline)).foregroundStyle(Palette.note)
                 } else {
                     GeometryReader { area in
                         let width = area.size.width - CGFloat(parts.count - 1) * 3
@@ -132,7 +132,7 @@ struct MonthSpendingCard: View {
                             Circle().fill(part.color).frame(width: 9, height: 9)
                             Text(part.name).lineLimit(1)
                             Spacer()
-                            Text(Money.format(part.amount, book.baseCurrency)).monospacedDigit().foregroundStyle(.secondary)
+                            Text(Money.format(part.amount, book.baseCurrency)).monospacedDigit().foregroundStyle(Palette.note)
                         }
                         .font(.app(.subheadline))
                     }

@@ -101,7 +101,7 @@ struct RecordForm: View {
 
     private var classicForm: some View {
             Form {
-                Section {
+                ListSection {
                     SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
                     // Switching between expense, income and transfer keeps the keypad open.
                     .inputZone()
@@ -120,7 +120,7 @@ struct RecordForm: View {
                         currencyRow
                         if paidInOtherCurrency {
                             HStack {
-                                Text("Списано со счёта").foregroundStyle(.secondary)
+                                Text("Списано со счёта").foregroundStyle(Palette.note)
                                 Spacer()
                                 TextField("", text: $debitedText, prompt: Text(suggestedDebit))
                                     .amountOnly($debitedText)
@@ -131,14 +131,14 @@ struct RecordForm: View {
                                     .keyboardType(.decimalPad)
                                     #endif
                                     .accessibilityLabel("Списано со счёта")
-                                Text(CurrencyCatalog.symbol(fromCurrency)).foregroundStyle(.secondary)
+                                Text(CurrencyCatalog.symbol(fromCurrency)).foregroundStyle(Palette.note)
                             }
                         }
                     }
                     if crossCurrency {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Пришло на \(book.account(draft.toAccountID)?.name ?? "счёт")")
-                                .font(.app(.subheadline)).foregroundStyle(.secondary)
+                                .font(.app(.subheadline)).foregroundStyle(Palette.note)
                             TextField(suggestedToAmount, text: $toAmountText)
                                 .amountOnly($toAmountText)
                                 .font(.app(.title2).weight(.bold).monospacedDigit())
@@ -150,7 +150,7 @@ struct RecordForm: View {
                 }
                 .cardRows()
 
-                Section {
+                ListSection {
                     Picker(selection: $draft.accountID) {
                         ForEach(accounts) { account in
                             Text("\(account.name) · \(CurrencyCatalog.symbol(account.currency))").tag(account.id)
@@ -183,7 +183,7 @@ struct RecordForm: View {
                 }
                 .cardRows()
 
-                if showsDetails { Section {
+                if showsDetails { ListSection {
                     DisclosureGroup("Подробности", isExpanded: $showingDetails) {
                         TextField("Получатель или плательщик", text: $draft.payee)
                         TextField("Заметка", text: $draft.note, axis: .vertical)
@@ -202,7 +202,7 @@ struct RecordForm: View {
                 }
                 .cardRows() }
 
-                Section {
+                ListSection {
                     PhotoAttachments(names: photoNames, viewing: $viewingPhoto, takingPhoto: $takingPhoto,
                                      onAdded: { addedPhotos.append($0) }, onLimit: { paywall = .photos })
                 } header: {
@@ -211,7 +211,7 @@ struct RecordForm: View {
                 .cardRows()
 
                 if !isNew {
-                    Section {
+                    ListSection {
                         Button {
                             if save(closeAfter: false) { store.duplicate(record: draft.id); close() }
                         } label: {
@@ -274,7 +274,7 @@ struct RecordForm: View {
             if paidInOtherCurrency {
                 Text("по курсу приложения, можно исправить ниже")
                     .font(.app(.caption))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.note)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }
@@ -497,10 +497,10 @@ struct LabelPicker: View {
 
     var body: some View {
         Form {
-            Section {
+            ListSection {
                 let labels = store.book.labels.filter { !$0.archived || selection.contains($0.id) }
                 if labels.isEmpty {
-                    Text("Меток пока нет. Создайте первую ниже.").foregroundStyle(.secondary)
+                    Text("Меток пока нет. Создайте первую ниже.").foregroundStyle(Palette.note)
                 }
                 ForEach(labels) { label in
                     Button { toggle(label.id) } label: {
@@ -520,7 +520,7 @@ struct LabelPicker: View {
                 Text("К записи можно добавить до \(Record.maxLabels) меток.")
             }
             .cardRows()
-            Section("Новая метка") {
+            ListSection("Новая метка") {
                 HStack {
                     TextField("Название", text: $newName)
                         .onSubmit(addLabel)

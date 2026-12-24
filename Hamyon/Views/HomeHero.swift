@@ -127,7 +127,7 @@ struct Trajectory: View {
                             Spacer()
                             Text((AppCalendar.current.date(byAdding: .day, value: -1, to: range.end) ?? range.end).formatted(style))
                         }
-                        .foregroundStyle(Palette.mute)
+                        .foregroundStyle(Palette.note)
                         // "сегодня" only when it does not run into the dates at the sides.
                         if x > 70, x < area.size.width - 70 {
                             Text("сегодня").foregroundStyle(AppTheme.shared.shownColor.trend).position(x: x, y: 8)
@@ -168,7 +168,7 @@ struct ForecastStrip: View {
     /// Without cents: it is an estimate.
     private func cell(_ title: String, _ amount: Minor, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.app(size: 13, weight: .semibold)).foregroundStyle(Palette.mute)
+            Text(title).font(.app(size: 13, weight: .semibold)).foregroundStyle(Palette.note)
             Text("≈ " + Money.format(amount / 100 * 100, book.baseCurrency))
                 .font(.app(size: 20, weight: .heavy)).monospacedDigit().foregroundStyle(tint)
                 .lineLimit(1).minimumScaleFactor(0.6)

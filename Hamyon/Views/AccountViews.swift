@@ -25,21 +25,21 @@ struct AccountDetailView: View {
         let days = book.groupedByDay(records)
         let balances = book.runningBalances(of: accountID)
         return List {
-            Section {
+            ListSection {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 10) {
                         IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 40)
                         VStack(alignment: .leading) {
-                            Text(account.kind.title).font(.app(.subheadline)).foregroundStyle(.secondary)
+                            Text(account.kind.title).font(.app(.subheadline)).foregroundStyle(Palette.note)
                             if account.excludedFromStats {
-                                Label("Не входит в статистику", systemImage: "eye.slash").font(.app(.caption)).foregroundStyle(.secondary)
+                                Label("Не входит в статистику", systemImage: "eye.slash").font(.app(.caption)).foregroundStyle(Palette.note)
                             }
                         }
                     }
                     HeroAmount(caption: "Баланс", amount: book.balance(of: accountID), currency: account.currency)
                     if account.currency != book.baseCurrency {
                         Text("≈ \(Money.format(book.toBase(book.balance(of: accountID), account.currency), book.baseCurrency))")
-                            .font(.app(.subheadline)).foregroundStyle(.secondary)
+                            .font(.app(.subheadline)).foregroundStyle(Palette.note)
                     }
                 }
                 .contentShape(Rectangle())
@@ -48,20 +48,20 @@ struct AccountDetailView: View {
                 .accessibilityHint("Изменить счёт")
             }
             .cardRows()
-            Section {
+            ListSection {
                 PeriodBar(period: $period)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             }
             if days.isEmpty {
-                Section {
+                ListSection {
                     EmptyHint(title: "Нет записей", message: "За этот период по счёту ничего не было.", icon: "tray",
                               actionTitle: "Новая запись") { router.newRecord(accountID: accountID) }
                 }
                 .cardRows()
             }
             ForEach(days, id: \.day) { day in
-                Section(day.day.dayTitle) {
+                ListSection(day.day.dayTitle) {
                     ForEach(day.records) { record in
                         Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book, accountID: accountID, balanceAfter: balances[record.id]) }
                             .buttonStyle(.plain)
@@ -105,7 +105,7 @@ struct AccountForm: View {
     var body: some View {
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Карта Алиф»"))
                         .accessibilityLabel("Название")
                         .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
@@ -124,7 +124,7 @@ struct AccountForm: View {
                     }
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     AmountInput(title: account == nil ? "Начальный баланс" : "Баланс", text: $balanceText,
                                 tint: balanceNegative ? Palette.expense : Palette.income, currency: draft.currency,
                                 keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
@@ -135,11 +135,11 @@ struct AccountForm: View {
                     if account != nil { Text("Здесь остаток со всеми записями. Если поменять, разница уйдёт в начальный баланс, новая запись не создаётся.") }
                 }
                 .cardRows()
-                Section("Цвет") {
+                ListSection("Цвет") {
                     ColorChoice(selection: $draft.color)
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     Toggle("Не учитывать в статистике", isOn: $draft.excludedFromStats)
                     if account != nil {
                         Toggle("В архиве", isOn: $draft.archived)
@@ -149,7 +149,7 @@ struct AccountForm: View {
                 }
                 .cardRows()
                 if let account {
-                    Section {
+                    ListSection {
                         Button(role: .destructive) { confirmingDelete = true } label: {
                             Label("Удалить счёт", systemImage: "trash").foregroundStyle(Palette.expense)
                         }

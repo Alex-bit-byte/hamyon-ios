@@ -132,7 +132,7 @@ struct PlanningView: View {
                 IconBadge(icon: item.icon, tint: item.tint, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title).font(.app(.headline))
-                    Text(item.subtitle).font(.app(.footnote)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(item.subtitle).font(.app(.footnote)).foregroundStyle(Palette.note).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right").font(.app(.footnote).weight(.bold)).foregroundStyle(.tertiary)
@@ -226,17 +226,17 @@ struct BudgetSummary: View {
                         }
                     }
                     if categories.count > 4 {
-                        Text("+\(categories.count - 4)").font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
+                        Text("+\(categories.count - 4)").font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note)
                     }
                 }
                 Text(budget.name).font(.rowTitle).lineLimit(1)
                 Spacer()
-                Text(budget.period.title).font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
+                Text(budget.period.title).font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note)
             }
             ProgressBar(value: status.progress, warnAt: Double(budget.alertPercent) / 100)
             HStack {
                 Text("\(Money.format(status.spent, currency)) из \(Money.format(status.limit, currency))")
-                    .font(.app(.footnote)).foregroundStyle(.secondary).monospacedDigit()
+                    .font(.app(.footnote)).foregroundStyle(Palette.note).monospacedDigit()
                 Spacer()
                 if status.planned > 0, status.freeAfterPlanned >= 0 {
                     Text("Свободно \(Money.format(status.freeAfterPlanned, currency)) после плановых")
@@ -265,7 +265,7 @@ struct BudgetsView: View {
         let book = store.book
         List {
             if !AppSettings.shared.hidesLocked {
-                Section {
+                ListSection {
                     Button {
                         if Entitlements.shared.isPlus { advising = true } else { paywall = .smartBudget }
                     } label: {
@@ -273,11 +273,11 @@ struct BudgetsView: View {
                             IconBadge(icon: "wand.and.stars", tint: Palette.accent, size: 36)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Бюджет по моим тратам").font(.app(.headline)).foregroundStyle(.primary)
-                                Text("Лимиты по расходам за последние месяцы").font(.app(.caption)).foregroundStyle(.secondary)
+                                Text("Лимиты по расходам за последние месяцы").font(.app(.caption)).foregroundStyle(Palette.note)
                             }
                             Spacer(minLength: 0)
                             Image(systemName: Entitlements.shared.isPlus ? "chevron.right" : "lock.fill")
-                                .font(.app(.footnote).weight(.semibold)).foregroundStyle(.secondary)
+                                .font(.app(.footnote).weight(.semibold)).foregroundStyle(Palette.note)
                         }
                         .contentShape(Rectangle())
                     }
@@ -286,14 +286,14 @@ struct BudgetsView: View {
                 .cardRows()
             }
             if book.budgets.isEmpty {
-                Section {
+                ListSection {
                     EmptyHint(title: "Бюджетов нет", message: "Бюджет — это лимит трат по категориям, счетам или меткам на неделю, месяц, год или свои даты.",
                               icon: "gauge.with.dots.needle.33percent", actionTitle: "Создать бюджет") { Entitlements.shared.attempt(.budgets, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
                 .cardRows()
             }
             ForEach(book.budgets) { budget in
-                Section {
+                ListSection {
                     NavigationLink(value: budget.id) {
                         BudgetSummary(budget: budget, status: book.status(of: budget), currency: book.baseCurrency, categories: book.budgetCategories(budget))
                     }
@@ -337,7 +337,7 @@ struct BudgetDetailView: View {
             let status = book.status(of: budget, at: anchor)
             let records = book.records(of: budget, in: status.range)
             List {
-                Section {
+                ListSection {
                     VStack(alignment: .leading, spacing: 14) {
                         if budget.period != .once {
                             HStack {
@@ -366,7 +366,7 @@ struct BudgetDetailView: View {
                 }
                 .cardRows()
                 if status.range.contains(.now) {
-                    Section {
+                    ListSection {
                         AmountLine(title: "Обычные траты до конца, в среднем", amount: Money.double(status.usual))
                         AmountLine(title: "Ожидается всего", amount: Money.double(status.predicted), tint: Palette.loan)
                         AmountLine(title: "Ожидаемый остаток", amount: Money.double(status.expectedBalance),
@@ -378,8 +378,8 @@ struct BudgetDetailView: View {
                     }
                     .cardRows()
                 }
-                Section("Записи") {
-                    if records.isEmpty { Text("В этом периоде трат по бюджету нет").foregroundStyle(.secondary) }
+                ListSection("Записи") {
+                    if records.isEmpty { Text("В этом периоде трат по бюджету нет").foregroundStyle(Palette.note) }
                     ForEach(records) { record in
                         Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book) }.buttonStyle(.plain)
                     }
@@ -430,7 +430,7 @@ struct BudgetForm: View {
     var body: some View {
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Еда и кафе»"))
                         .accessibilityLabel("Название")
                         .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
@@ -447,7 +447,7 @@ struct BudgetForm: View {
                        let typical = book.typicalSpending(categoryIDs: draft.categoryIDs, accountIDs: draft.accountIDs, labelIDs: draft.labelIDs) {
                         HStack {
                             Label("Обычно около \(Money.format(typical, book.baseCurrency)) в месяц", systemImage: "lightbulb")
-                                .font(.app(.subheadline)).foregroundStyle(.secondary)
+                                .font(.app(.subheadline)).foregroundStyle(Palette.note)
                             Spacer(minLength: 4)
                             Button("Подставить") { amountText = Money.editable(BudgetAdvice.roundedUp(typical)) }
                                 .font(.app(.subheadline).weight(.semibold))
@@ -457,7 +457,7 @@ struct BudgetForm: View {
                     }
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     ForEach(book.topCategories(.expense)) { category in
                         categoryRow(category, indented: false)
                         // Subcategories open under a category once it, or one of them, is chosen.
@@ -475,7 +475,7 @@ struct BudgetForm: View {
                     Text("Ничего не выбрано — в бюджет идут все расходы. Можно отметить несколько категорий. Отмеченная категория считается со всеми подкатегориями; чтобы считать только часть, отметьте нужные подкатегории.")
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     ForEach(book.sortedAccounts()) { account in
                         checkRow(account.name, icon: account.kind.icon, tint: AppColors.color(account.color), on: draft.accountIDs.contains(account.id)) {
                             toggle(&draft.accountIDs, account.id)
@@ -488,7 +488,7 @@ struct BudgetForm: View {
                 }
                 .cardRows()
                 if !book.labels.isEmpty {
-                    Section("Метки") {
+                    ListSection("Метки") {
                         ForEach(book.labels) { label in
                             checkRow(label.name, icon: "tag.fill", tint: AppColors.color(label.color), on: draft.labelIDs.contains(label.id)) {
                                 toggle(&draft.labelIDs, label.id)
@@ -497,9 +497,9 @@ struct BudgetForm: View {
                     }
                     .cardRows()
                 }
-                Section("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                ListSection("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
                 if let budget {
-                    Section {
+                    ListSection {
                         Button(role: .destructive) { confirmingDelete = true } label: {
                             Label("Удалить бюджет", systemImage: "trash").foregroundStyle(Palette.expense)
                         }
@@ -560,7 +560,7 @@ func checkRow(_ title: String, icon: String, tint: Color, on: Bool, indented: Bo
             IconBadge(icon: icon, tint: tint, size: indented ? 24 : 28)
             Text(title).foregroundStyle(.primary).font(indented ? .app(.subheadline) : .app(.body))
             Spacer()
-            Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Palette.accent : Color.secondary)
+            Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Palette.accent : Palette.note)
         }
         .padding(.leading, indented ? 28 : 0)
         .contentShape(Rectangle())
@@ -586,7 +586,7 @@ struct PlannedRow: View {
                 Text(payment.name).font(.rowTitle).lineLimit(1)
                 Text("\(date.dayTitle) · \(payment.autoConfirm ? "автоматически" : "по подтверждению")")
                     .font(.rowDetail)
-                    .foregroundStyle(overdue ? Palette.expense : .secondary)
+                    .foregroundStyle(overdue ? Palette.expense : Palette.note)
             }
             Spacer()
             MoneyText(amount: payment.amount, currency: book.currency(of: payment.accountID), type: payment.type)
@@ -631,7 +631,7 @@ struct PaymentConfirmView: View {
                         Text(payment.autoConfirm
                              ? "Платёж запишется сам в день оплаты. Можно записать сейчас или пропустить этот раз."
                              : "Запишите платёж, когда он оплачен, или пропустите этот раз.")
-                            .font(.app(.footnote)).foregroundStyle(.secondary)
+                            .font(.app(.footnote)).foregroundStyle(Palette.note)
                         Button { store.confirm(planned: payment.id); finish("Записано") } label: {
                             Label("Записать", systemImage: "checkmark").frame(maxWidth: .infinity)
                         }
@@ -677,7 +677,7 @@ struct PlannedPaymentsView: View {
         let dueIDs = Set(book.duePayments().map(\.id))
         List {
             if book.planned.isEmpty {
-                Section {
+                ListSection {
                     EmptyHint(title: "Плановых платежей нет",
                               message: "Повторяющиеся траты и доходы по графику: приложение напомнит о них или запишет само.",
                               icon: "calendar.badge.plus", actionTitle: "Добавить платёж") { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } }
@@ -691,11 +691,11 @@ struct PlannedPaymentsView: View {
                     let count = book.occurrences(of: payment, in: DateRange(start: Date.now.startOfDay, end: monthEnd.end)).count
                     return sum + Minor(count) * book.toBase(payment.amount, book.currency(of: payment.accountID))
                 }
-                Section {
+                ListSection {
                     AmountLine(title: "Плановых трат до конца месяца", amount: Money.double(thisMonth), tint: Palette.expense)
                 }
                 .cardRows()
-                Section("Предстоящие") {
+                ListSection("Предстоящие") {
                     ForEach(active, id: \.0.id) { payment, date in
                         VStack(alignment: .leading, spacing: 10) {
                             Button { editing = PlannedEditorRequest(payment: payment) } label: {
@@ -732,11 +732,11 @@ struct PlannedPaymentsView: View {
                 .cardRows()
             }
             if !finished.isEmpty {
-                Section("Завершённые") {
+                ListSection("Завершённые") {
                     ForEach(finished) { payment in
                         Button { editing = PlannedEditorRequest(payment: payment) } label: {
                             HStack {
-                                Text(payment.name).foregroundStyle(.secondary)
+                                Text(payment.name).foregroundStyle(Palette.note)
                                 Spacer()
                                 MoneyText(amount: payment.amount, currency: book.currency(of: payment.accountID), type: payment.type)
                             }
@@ -787,7 +787,7 @@ struct PlannedForm: View {
     var body: some View {
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Аренда»"))
                         .accessibilityLabel("Название")
@@ -795,7 +795,7 @@ struct PlannedForm: View {
                     AmountInput(title: "Сумма", text: $amountText, tint: draft.type.tint, currency: book.currency(of: draft.accountID), keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     Picker("Счёт", selection: $draft.accountID) {
                         ForEach(book.sortedAccounts()) { Text($0.name).tag($0.id) }
                     }
@@ -816,7 +816,7 @@ struct PlannedForm: View {
                     TextField("Получатель", text: $draft.payee)
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     DatePicker("Первый платёж", selection: $draft.startDate, displayedComponents: .date)
                     Picker("Повтор", selection: $draft.repeatUnit) {
                         ForEach(RepeatUnit.allCases) { Text($0.title).tag($0) }
@@ -847,7 +847,7 @@ struct PlannedForm: View {
                          : "В день платежа он появится в «Планах» с кнопками «Записать» и «Пропустить». Платёж на 31-е в коротком месяце приходится на последний день.")
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     TextField("Заметка", text: $draft.note, axis: .vertical)
                     PickerLink { LabelPicker(selection: $draft.labelIDs) } label: {
                         PickerRow(title: "Метки", value: draft.labelIDs.compactMap { book.label($0)?.name }.joined(separator: ", ").nilIfEmpty ?? "Нет", icon: "tag")
@@ -856,7 +856,7 @@ struct PlannedForm: View {
                 .cardRows()
                 if let payment {
                     if let current = book.planned.first(where: { $0.id == payment.id }), let last = book.lastHandled(of: current) {
-                        Section {
+                        ListSection {
                             Button {
                                 store.undoLast(planned: payment.id)
                                 draft.handled = store.book.planned.first(where: { $0.id == payment.id })?.handled ?? draft.handled
@@ -870,7 +870,7 @@ struct PlannedForm: View {
                         }
                         .cardRows()
                     }
-                    Section {
+                    ListSection {
                         Button(role: .destructive) { confirmingDelete = true } label: {
                             Label("Удалить платёж", systemImage: "trash").foregroundStyle(Palette.expense)
                         }
@@ -969,7 +969,7 @@ private struct AmountRow: View {
 
     var body: some View {
         HStack {
-            Text(title).foregroundStyle(.secondary)
+            Text(title).foregroundStyle(Palette.note)
             Spacer()
             Text(value).fontWeight(bold ? .bold : .semibold).monospacedDigit().foregroundStyle(tint)
         }

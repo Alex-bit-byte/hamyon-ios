@@ -53,16 +53,25 @@ extension View {
 private struct AppDialogModifier<Item: Identifiable>: ViewModifier {
     @Binding var item: Item?
     let content: (Item) -> DialogContent
+    @State private var chosen: DialogChoice?
 
     func body(content body: Content) -> some View {
-        body.sheet(item: $item) { value in
-            DialogSheet(content: content(value)).appAppearance()
+        // The choice runs once the dialog is gone. Run at once, it could take away the screen under the dialog
+        // (a wipe, a deleted goal), and the dialog hung over the next screen as a white box.
+        // So `item` is already nil in the choice's action: it must capture what it needs.
+        body.sheet(item: $item) {
+            let choice = chosen
+            chosen = nil
+            choice?.action()
+        } content: { value in
+            DialogSheet(content: content(value)) { chosen = $0 }.appAppearance()
         }
     }
 }
 
 private struct MacDialogSheet: View {
     let content: DialogContent
+    let choose: (DialogChoice) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var height: CGFloat = 380
 
@@ -71,13 +80,13 @@ private struct MacDialogSheet: View {
             Text(content.title).font(.app(.title2).weight(.bold))
             if let message = content.message {
                 Text(message)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.note)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 10) {
                 ForEach(content.choices) { choice in
                     button(choice.title, icon: choice.icon, fill: choice.kind == .destructive ? Palette.expense : Palette.accent, text: .white) {
-                        choice.action()
+                        choose(choice)
                     }
                 }
                 button("Отмена", icon: nil, fill: Color.cardBackground, text: .primary, stroke: Color.cardStroke) {}
@@ -121,30 +130,72 @@ private struct MacDialogSheet: View {
     }
 }
 
-/// The phone version is built like the other sheets of the app: "Отмена" and the title in the bar,
-/// the message as plain text and each choice as a coloured row.
+/// The content of a small sheet: on the iPhone the sheet is exactly as tall as what is in it,
+/// with no empty strip at the top or the bottom. Goes inside the sheet's NavigationStack.
+struct FittedSheet<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var inside: CGFloat = 130
+    @State private var bar: CGFloat = 70
+
+    /// The home indicator's strip, taken from the screen: inside a rising sheet it reads zero until the end,
+    /// and the sheet would drop by it with a jerk. On the iPad the sheet stands clear of the strip.
+    private var home: CGFloat {
+        #if os(iOS)
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return 0 }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.safeAreaInsets.bottom ?? 0
+        #else
+        return 0
+        #endif
+    }
+
+    var body: some View {
+        #if os(macOS)
+        ScrollView { content }.background { AppBackground() }
+        #else
+        ScrollView {
+            content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { inside = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        // While the sheet rises the list still ends above the home indicator's strip: cut there or blurred by
+        // the system's edge effect, the last button was covered by a pale box for a quarter of a second.
+        .scrollClipDisabled()
+        .scrollEdgeEffectHidden(true, for: .bottom)
+        // The last button may stand on the home indicator's strip: the content brings its own bottom padding.
+        .ignoresSafeArea(.container, edges: .bottom)
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
+        // The sheet itself is painted: a background of the content reached the bottom strip only once the sheet stood still.
+        .presentationBackground { AppBackground() }
+        .presentationDetents([.height(bar + inside - home)])
+        #endif
+    }
+}
+
+/// The phone version: "Отмена" and the title in the bar as in the other sheets of the app, right under it
+/// the message and the choices. The sheet is exactly as tall as they are.
 private struct PhoneDialogSheet: View {
     let content: DialogContent
+    let choose: (DialogChoice) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            Form {
-                if let message = content.message {
-                    // Plain words with no card behind them: on a card they looked like a field to type in.
-                    Section {
+            FittedSheet {
+                VStack(spacing: 10) {
+                    if let message = content.message {
+                        // Plain words with no card behind them: on a card they looked like a field to type in.
                         Text(message)
                             .font(.app(.subheadline))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.note)
                             .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity)
-                            .listRowBackground(Color.clear)
+                            .padding(.horizontal, 8)
+                            .padding(.bottom, 6)
                     }
-                }
-                ForEach(content.choices) { choice in
-                    Section {
+                    ForEach(content.choices) { choice in
                         Button {
-                            choice.action()
+                            choose(choice)
                             dismiss()
                         } label: {
                             HStack(spacing: 8) {
@@ -153,18 +204,17 @@ private struct PhoneDialogSheet: View {
                             }
                             .font(.app(.body).weight(.semibold))
                             .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(choice.kind == .destructive ? Palette.expense : Palette.accentStrong, in: Capsule())
+                            .contentShape(Capsule())
                         }
-                        .listRowBackground(choice.kind == .destructive ? Palette.expense : Palette.accent)
+                        .buttonStyle(.plain)
                     }
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 6)
+                .padding(.bottom, 20)
             }
-            .formStyle(.grouped)
-            #if os(iOS)
-            .listSectionSpacing(10)
-            #endif
-            .scrollContentBackground(.hidden)
-            .background { AppBackground() }
             .navigationTitle(content.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -175,25 +225,18 @@ private struct PhoneDialogSheet: View {
                 }
             }
         }
-        .presentationDetents([.height(height)])
-    }
-
-    /// Bar, the message (about 22 points per line of text) and a row of about 56 points per choice.
-    private var height: CGFloat {
-        let lines = content.message.map { ceil(Double($0.count) / 34) } ?? 0
-        let message = content.message == nil ? 0 : 40 + 22 * CGFloat(lines)
-        return 78 + message + CGFloat(content.choices.count) * 62
     }
 }
 
 private struct DialogSheet: View {
     let content: DialogContent
+    let choose: (DialogChoice) -> Void
 
     var body: some View {
         #if os(macOS)
-        MacDialogSheet(content: content)
+        MacDialogSheet(content: content, choose: choose)
         #else
-        PhoneDialogSheet(content: content)
+        PhoneDialogSheet(content: content, choose: choose)
         #endif
     }
 }

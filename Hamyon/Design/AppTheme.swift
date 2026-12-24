@@ -164,7 +164,7 @@ struct SettingsTile: View {
             Text(title).font(.app(.title3).weight(.semibold))
             Text(subtitle)
                 .font(.app(.footnote))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.note)
                 .lineLimit(2)
         }
         // One fixed size for every tile, however long the line under the title is.
@@ -183,7 +183,7 @@ struct ThemeForm: View {
     var body: some View {
         @Bindable var theme = theme
         Form {
-            Section("Цвет") {
+            ListSection("Цвет") {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 12)], spacing: 14) {
                     ForEach(ThemeColor.allCases) { option in
                         let allowed = Entitlements.shared.allows(color: option)
@@ -195,7 +195,7 @@ struct ThemeForm: View {
                                 ThemePreview(option: option)
                                     .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(chosen ? option.accent : Color.cardStroke, lineWidth: chosen ? 3 : 1) }
                                 HStack(spacing: 5) {
-                                    if !allowed { Image(systemName: "lock.fill").foregroundStyle(.secondary) }
+                                    if !allowed { Image(systemName: "lock.fill").foregroundStyle(Palette.note) }
                                     if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(option.accent) }
                                     Text(option.title)
                                 }
@@ -214,7 +214,7 @@ struct ThemeForm: View {
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))
             .listRowBackground(Color.clear)
-            Section("Режим") {
+            ListSection("Режим") {
                 SegmentedChoice("Режим", selection: Binding(
                     get: { theme.appearance },
                     set: { new in
@@ -301,7 +301,7 @@ private struct ThemePreview: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 3) {
                 Image(systemName: icon).foregroundStyle(option.accent)
-                Text(name).foregroundStyle(.secondary)
+                Text(name).foregroundStyle(Palette.note)
             }
             .font(.app(size: 8, weight: .semibold))
             .lineLimit(1)

@@ -5,24 +5,29 @@ import SwiftUI
 struct PaywallView: View {
     let feature: PlusFeature
     @Environment(\.dismiss) private var dismiss
+    @State private var wave = 0
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Image(systemName: feature.icon)
-                            .font(.app(.title).weight(.bold))
-                            .foregroundStyle(Palette.accent)
-                            .frame(width: 56, height: 56)
-                            .background(Palette.accent.opacity(0.16), in: Circle())
-                        Text("Hamyon Плюс").font(.app(.title).weight(.bold))
-                        Text(feature.title).font(.app(.headline))
-                        Text(feature.message).foregroundStyle(.secondary)
+                        HStack(spacing: 14) {
+                            Image(systemName: feature.icon)
+                                .font(.app(.title2).weight(.bold))
+                                .foregroundStyle(Palette.accent)
+                                .frame(width: 52, height: 52)
+                                .background(Palette.accent.opacity(0.16), in: Circle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                PlusTitle(font: .app(.title2).weight(.bold), wave: wave)
+                                Text(feature.title).font(.app(.headline))
+                            }
+                        }
+                        Text(feature.message).foregroundStyle(Palette.note)
                     }
-                    PlusBento()
+                    PlusStory(first: feature) { wave += 1 }
                     Text("Уведомления, валюты, страховочные копии и резервная копия данных остаются бесплатными. Если подписка закончится, ничего не удалится: просто нельзя будет добавлять новое сверх лимита.")
-                        .font(.app(.footnote)).foregroundStyle(.secondary)
+                        .font(.app(.footnote)).foregroundStyle(Palette.note)
                     #if DEBUG
                     Button {
                         Entitlements.shared.isPlus = true
@@ -34,7 +39,7 @@ struct PaywallView: View {
                     .controlSize(.large)
                     .tint(Palette.accentStrong)
                     #else
-                    Text("Подписка появится в ближайшем обновлении.").font(.app(.footnote)).foregroundStyle(.secondary)
+                    Text("Подписка появится в ближайшем обновлении.").font(.app(.footnote)).foregroundStyle(Palette.note)
                     #endif
                     Button("Не сейчас") { dismiss() }
                         .frame(maxWidth: .infinity)
@@ -88,7 +93,7 @@ private struct PlusLock: ViewModifier {
                         VStack(spacing: 8) {
                             Image(systemName: "lock.fill").font(.app(.title2).weight(.bold))
                             Text(feature.title).font(.app(.headline))
-                            Text("Доступно по подписке").font(.app(.footnote)).foregroundStyle(.secondary)
+                            Text("Доступно по подписке").font(.app(.footnote)).foregroundStyle(Palette.note)
                         }
                         .padding(.horizontal, 22)
                         .padding(.vertical, 16)

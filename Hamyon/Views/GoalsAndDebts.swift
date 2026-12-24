@@ -23,10 +23,10 @@ struct GoalSummary: View {
                 Text(goal.name).font(.rowTitle).lineLimit(1)
                 if done {
                     Text("Достигнута · \(Money.format(goal.target, currency))")
-                        .font(.app(.footnote)).foregroundStyle(.secondary).monospacedDigit()
+                        .font(.app(.footnote)).foregroundStyle(Palette.note).monospacedDigit()
                 } else {
                     Text("\(Money.format(goal.saved, currency)) из \(Money.format(goal.target, currency))")
-                        .font(.app(.footnote)).foregroundStyle(.secondary).monospacedDigit()
+                        .font(.app(.footnote)).foregroundStyle(Palette.note).monospacedDigit()
                     if let monthly = Book.monthlyNeeded(for: goal), goal.state == .active {
                         Text("Откладывать \(Money.format(monthly, currency)) в месяц").font(.app(.caption)).foregroundStyle(Palette.savingsButton)
                     }
@@ -58,7 +58,7 @@ struct GoalsView: View {
         let book = store.book
         List {
             if book.goals.isEmpty {
-                Section {
+                ListSection {
                     EmptyHint(title: "Целей нет", message: "Машина, отпуск, подушка безопасности: задайте сумму и дату, приложение посчитает, сколько откладывать.",
                               icon: "flag", actionTitle: "Новая цель") { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } }
                 }
@@ -67,7 +67,7 @@ struct GoalsView: View {
             ForEach(GoalState.allCases) { state in
                 let goals = book.goals.filter { $0.state == state }
                 if !goals.isEmpty {
-                    Section(state.title) {
+                    ListSection(state.title) {
                         ForEach(goals) { goal in
                             VStack(spacing: 10) {
                                 Button { editing = GoalEditorRequest(goal: goal) } label: {
@@ -168,7 +168,7 @@ struct GoalDeposit: View {
     var body: some View {
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     if !withdrawOnly {
                         SegmentedChoice("Действие", selection: $withdrawing, options: [(false, "Внести"), (true, "Снять")])
                     }
@@ -188,7 +188,7 @@ struct GoalDeposit: View {
                 }
                 .cardRows()
                 if withdrawOnly {
-                    Section {
+                    ListSection {
                         Button { store.completeGoal(goal.id, accountID: accountID); close() } label: {
                             Label("Снять полностью", systemImage: "checkmark.circle")
                                 .frame(maxWidth: .infinity)
@@ -198,7 +198,7 @@ struct GoalDeposit: View {
                     }
                     .cardRows()
                 }
-                Section { GoalSummary(goal: goal, currency: store.book.baseCurrency) }.cardRows()
+                ListSection { GoalSummary(goal: goal, currency: store.book.baseCurrency) }.cardRows()
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -241,7 +241,7 @@ struct GoalForm: View {
         let currency = store.book.baseCurrency
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Отпуск»"))
                         .accessibilityLabel("Название")
                         .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
@@ -268,11 +268,11 @@ struct GoalForm: View {
                     }
                 }
                 .cardRows()
-                Section("Значок") { IconChoice(selection: $draft.icon, tint: AppColors.color(draft.color)) }.cardRows()
-                Section("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
-                Section { TextField("Заметка", text: $draft.note, axis: .vertical) }.cardRows()
+                ListSection("Значок") { IconChoice(selection: $draft.icon, tint: AppColors.color(draft.color)) }.cardRows()
+                ListSection("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                ListSection { TextField("Заметка", text: $draft.note, axis: .vertical) }.cardRows()
                 if let goal {
-                    Section {
+                    ListSection {
                         Button(role: .destructive) { confirmingDelete = true } label: {
                             Label("Удалить цель", systemImage: "trash").foregroundStyle(Palette.expense)
                         }
@@ -335,7 +335,7 @@ struct DebtsView: View {
         let book = store.book
         List {
             if book.debts.isEmpty {
-                Section {
+                ListSection {
                     EmptyHint(title: "Долгов нет", message: "Отмечайте, кому дали в долг и у кого взяли. Возвраты уменьшают остаток.",
                               icon: "person.2.fill", actionTitle: "Новый долг") { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
@@ -344,7 +344,7 @@ struct DebtsView: View {
             ForEach(DebtDirection.allCases) { direction in
                 let active = book.debts.filter { $0.direction == direction && $0.state == .active }
                 if !active.isEmpty {
-                    Section {
+                    ListSection {
                         ForEach(active) { debt in
                             NavigationLink { DebtDetailView(debtID: debt.id) } label: { DebtRow(debt: debt, book: book) }
                                 .deleteSwipe { deleting = debt }
@@ -362,7 +362,7 @@ struct DebtsView: View {
             }
             let closed = book.debts.filter { $0.state != .active }
             if !closed.isEmpty {
-                Section("Закрытые") {
+                ListSection("Закрытые") {
                     ForEach(closed) { debt in
                         NavigationLink { DebtDetailView(debtID: debt.id) } label: { DebtRow(debt: debt, book: book) }
                             .deleteSwipe { deleting = debt }
@@ -406,12 +406,12 @@ struct DebtRow: View {
                     }
                 }
                 .font(.app(.footnote))
-                .foregroundStyle(overdue ? Palette.expense : .secondary)
+                .foregroundStyle(overdue ? Palette.expense : Palette.note)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 3) {
                 Text(Money.format(book.remaining(debt), currency)).fontWeight(.semibold).monospacedDigit()
-                Text("из \(Money.format(debt.amount, currency))").font(.app(.caption)).foregroundStyle(.secondary)
+                Text("из \(Money.format(debt.amount, currency))").font(.app(.caption)).foregroundStyle(Palette.note)
             }
         }
         .accessibilityElement(children: .combine)
@@ -437,21 +437,21 @@ struct DebtDetailView: View {
         if let debt = book.debts.first(where: { $0.id == debtID }) {
             let currency = book.currency(of: debt.accountID)
             List {
-                Section {
+                ListSection {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(debt.direction == .lent ? "\(debt.person) должен вам" : "Вы должны: \(debt.person)")
-                            .font(.app(.subheadline).weight(.semibold)).foregroundStyle(.secondary)
+                            .font(.app(.subheadline).weight(.semibold)).foregroundStyle(Palette.note)
                         HeroAmount(caption: "Осталось", amount: book.remaining(debt), currency: currency)
                         ProgressBar(value: debt.amount > 0 ? Double(book.repaid(debt)) / Double(debt.amount) : 0, warnAt: 2, tint: Palette.income)
                         AmountLine(title: "Сумма долга", amount: Money.double(debt.amount))
                         AmountLine(title: "Возвращено", amount: Money.double(book.repaid(debt)), tint: Palette.income)
-                        if let due = debt.dueDate { HStack { Text("Срок").foregroundStyle(.secondary); Spacer(); Text(due.shortDate) } }
-                        if !debt.note.isEmpty { Text(debt.note).foregroundStyle(.secondary) }
+                        if let due = debt.dueDate { HStack { Text("Срок").foregroundStyle(Palette.note); Spacer(); Text(due.shortDate) } }
+                        if !debt.note.isEmpty { Text(debt.note).foregroundStyle(Palette.note) }
                     }
                 }
                 .cardRows()
                 if debt.state == .active {
-                    Section {
+                    ListSection {
                         Button { repaying = true } label: { Label(debt.direction == .lent ? "Получить часть долга" : "Вернуть часть долга", systemImage: "arrow.uturn.backward.circle") }
                         if debt.direction == .lent {
                             Button { confirming = .forgive } label: { Label("Простить долг", systemImage: "heart") }
@@ -460,20 +460,20 @@ struct DebtDetailView: View {
                     }
                     .cardRows()
                 } else {
-                    Section {
+                    ListSection {
                         Button { store.setState(.active, debt: debt.id) } label: { Label("Открыть снова", systemImage: "arrow.counterclockwise") }
                     }
                     .cardRows()
                 }
-                Section("Возвраты") {
+                ListSection("Возвраты") {
                     let repayments = book.repayments(of: debt)
-                    if repayments.isEmpty { Text("Пока ничего не вернули").foregroundStyle(.secondary) }
+                    if repayments.isEmpty { Text("Пока ничего не вернули").foregroundStyle(Palette.note) }
                     ForEach(repayments) { record in
                         Button { router.edit(record) } label: { RecordRow(record: record, book: book) }.buttonStyle(.plain)
                     }
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     Button(role: .destructive) { confirming = .delete } label: {
                         Label("Удалить долг", systemImage: "trash").foregroundStyle(Palette.expense)
                     }
@@ -529,7 +529,7 @@ struct DebtForm: View {
         let book = store.book
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     SegmentedChoice("Направление", selection: $draft.direction, options: DebtDirection.allCases.map { ($0, $0.verb) })
                     .disabled(debt != nil)
                     TextField(draft.direction == .lent ? "Кому" : "У кого", text: $draft.person)
@@ -603,7 +603,7 @@ struct RepaymentForm: View {
         let book = store.book
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     AmountInput(title: debt.direction == .lent ? "Сколько получили" : "Сколько вернули", text: $amountText, tint: Book.repaymentType(debt.direction).tint,
                                 currency: book.currency(of: accountID), keypadShown: $keypadShown)
                     Picker(debt.direction == .lent ? "На счёт" : "Со счёта", selection: $accountID) {
@@ -615,7 +615,7 @@ struct RepaymentForm: View {
                          + ". Часть можно вносить сколько угодно раз, каждый раз с нужного счёта.")
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     Button(debt.direction == .lent ? "Получили всё" : "Вернули всё") { amountText = Money.editable(book.remaining(debt)) }
                 }
                 .cardRows()

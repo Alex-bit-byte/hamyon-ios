@@ -12,7 +12,7 @@ struct AboutView: View {
 
     var body: some View {
         List {
-            Section {
+            ListSection {
                 AmountLineText(title: "Версия", value: version)
                 AmountLineText(title: "Данные", value: "только на этом устройстве")
                 AmountLineText(title: "Аккаунт и реклама", value: "не нужны")
@@ -39,7 +39,7 @@ struct AccountsManager: View {
         let active = book.sortedAccounts()
         let archived = book.accounts.filter(\.archived)
         List {
-            Section {
+            ListSection {
                 ForEach(active) { account in row(account, book: book) }
                     .onMove { from, to in
                         var ids = active.map(\.id)
@@ -51,7 +51,7 @@ struct AccountsManager: View {
             }
             .cardRows()
             if !archived.isEmpty {
-                Section("Архив") {
+                ListSection("Архив") {
                     ForEach(archived) { account in row(account, book: book) }
                 }
                 .cardRows()
@@ -76,7 +76,7 @@ struct AccountsManager: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(account.name).foregroundStyle(.primary)
                     Text(account.kind.title + (account.excludedFromStats ? " · вне статистики" : ""))
-                        .font(.app(.footnote)).foregroundStyle(.secondary)
+                        .font(.app(.footnote)).foregroundStyle(Palette.note)
                 }
                 Spacer()
                 MoneyText(amount: book.balance(of: account.id), currency: account.currency)
@@ -102,12 +102,12 @@ struct CategoriesManager: View {
     var body: some View {
         let book = store.book
         List {
-            Section {
+            ListSection {
                 SegmentedChoice("Вид", selection: $kind, options: CategoryKind.allCases.map { ($0, $0.title) })
             }
             .listRowBackground(Color.clear)
             ForEach(book.topCategories(kind)) { category in
-                Section {
+                ListSection {
                     categoryRow(category, isChild: false)
                     ForEach(book.children(of: category.id)) { child in categoryRow(child, isChild: true) }
                     Button { editing = CategoryEditorRequest(category: nil, parent: category, kind: kind) } label: {
@@ -177,7 +177,7 @@ struct CategoryForm: View {
     var body: some View {
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     HStack(spacing: 12) {
                         IconBadge(icon: draft.icon, tint: AppColors.color(draft.color), size: 44, filled: true)
                         TextField("Название", text: $draft.name)
@@ -191,10 +191,10 @@ struct CategoryForm: View {
                     Toggle("Скрыть из выбора и графиков", isOn: $draft.hidden)
                 }
                 .cardRows()
-                Section("Значок") { IconChoice(selection: pickedIcon, tint: AppColors.color(draft.color)) }.cardRows()
-                Section("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                ListSection("Значок") { IconChoice(selection: pickedIcon, tint: AppColors.color(draft.color)) }.cardRows()
+                ListSection("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
                 if let category = request.category {
-                    Section {
+                    ListSection {
                         Button(role: .destructive) { confirmingDelete = true } label: {
                             Label("Удалить категорию", systemImage: "trash").foregroundStyle(Palette.expense)
                         }
@@ -253,7 +253,7 @@ struct LabelsManager: View {
     var body: some View {
         let book = store.book
         List {
-            Section {
+            ListSection {
                 HStack {
                     TextField("Новая метка", text: $newName).onSubmit(add)
                     Button("Добавить", action: add).disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -263,14 +263,14 @@ struct LabelsManager: View {
             }
             .cardRows()
             if !book.labels.isEmpty {
-                Section {
+                ListSection {
                     ForEach(book.labels) { label in
                         Button { editing = label } label: {
                             HStack {
                                 Circle().fill(AppColors.color(label.color)).frame(width: 14, height: 14)
                                 Text(label.name).foregroundStyle(label.archived ? .secondary : .primary)
                                 Spacer()
-                                Text("\(book.records.filter { $0.labelIDs.contains(label.id) }.count)").foregroundStyle(.secondary)
+                                Text("\(book.records.filter { $0.labelIDs.contains(label.id) }.count)").foregroundStyle(Palette.note)
                             }
                             .contentShape(Rectangle())
                         }
@@ -304,13 +304,13 @@ struct LabelForm: View {
     var body: some View {
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     TextField("Название", text: $draft.name)
                     Toggle("В архиве (не предлагать)", isOn: $draft.archived)
                 }
                 .cardRows()
-                Section("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
-                Section {
+                ListSection("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                ListSection {
                     Button(role: .destructive) { confirmingDelete = true } label: {
                         Label("Удалить метку", systemImage: "trash").foregroundStyle(Palette.expense)
                     }
@@ -344,20 +344,20 @@ struct TemplatesManager: View {
         let book = store.book
         List {
             if book.templates.isEmpty {
-                Section {
+                ListSection {
                     EmptyHint(title: "Шаблонов нет", message: "Шаблон заполняет запись за вас: кофе каждое утро, проезд, обед. Выбирается в форме новой записи.",
                               icon: "doc.on.doc", actionTitle: "Создать шаблон") { editing = TemplateEditorRequest(template: nil) }
                 }
                 .cardRows()
             } else {
-                Section {
+                ListSection {
                     ForEach(book.templates) { template in
                         HStack(spacing: 12) {
                             let category = book.category(template.categoryID)
                             IconBadge(icon: category?.icon ?? template.type.icon, tint: category.map { AppColors.color($0.color) } ?? template.type.tint)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(template.name)
-                                Text(category?.name ?? template.type.title).font(.app(.footnote)).foregroundStyle(.secondary)
+                                Text(category?.name ?? template.type.title).font(.app(.footnote)).foregroundStyle(Palette.note)
                             }
                             Spacer()
                             if template.amount > 0 {
@@ -411,7 +411,7 @@ struct TemplateForm: View {
         let book = store.book
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     TextField(expenseOnly ? "Название" : "Название шаблона", text: $draft.name)
                     if !expenseOnly {
                         SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
@@ -504,25 +504,25 @@ struct CurrenciesManager: View {
     var body: some View {
         let book = store.book
         List {
-            Section {
+            ListSection {
                 HStack {
                     Text("\(book.baseCurrency) · \(CurrencyCatalog.name(book.baseCurrency))").font(.app(.body).weight(.semibold))
                     Spacer()
-                    Text("Основная").foregroundStyle(.secondary)
+                    Text("Основная").foregroundStyle(Palette.note)
                 }
             } footer: {
                 Text("Общий баланс, статистика и бюджеты считаются в основной валюте.")
             }
             .cardRows()
             let others = book.currencies.filter { $0.code != book.baseCurrency }
-            Section {
+            ListSection {
                 ForEach(others) { currency in
                     Button { editing = CurrencyEditorRequest(code: currency.code) } label: {
                         HStack {
                             Text("\(currency.code) · \(CurrencyCatalog.name(currency.code))").foregroundStyle(.primary)
                             Spacer()
                             Text("1 = \(currency.rate.formatted(.number.precision(.significantDigits(1...6)).locale(Locale(identifier: "ru_RU")))) \(CurrencyCatalog.symbol(book.baseCurrency))")
-                                .foregroundStyle(.secondary).monospacedDigit()
+                                .foregroundStyle(Palette.note).monospacedDigit()
                         }
                         .contentShape(Rectangle())
                     }
@@ -541,10 +541,10 @@ struct CurrenciesManager: View {
                 Text("Курс — сколько основной валюты стоит одна единица.")
             }
             .cardRows()
-            Section {
+            ListSection {
                 Button(action: update) { Label("Обновить курсы из интернета", systemImage: "arrow.clockwise") }
                     .disabled(loading)
-                if let status { Text(status).font(.app(.footnote)).foregroundStyle(.secondary) }
+                if let status { Text(status).font(.app(.footnote)).foregroundStyle(Palette.note) }
             } footer: {
                 Text(ratesNote)
             }
@@ -604,7 +604,7 @@ struct CurrencyForm: View {
         let used = book.accounts.contains { $0.currency == code }
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     HStack {
                         Text("1 \(code) =")
                         TextField("", text: $rateText, prompt: Text("Курс"))
@@ -626,15 +626,15 @@ struct CurrencyForm: View {
                     if let problem { Text(problem).foregroundStyle(Palette.expense) }
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     Button(action: take) { Label("Взять курс из интернета", systemImage: "arrow.down.circle") }
                         .disabled(loading)
-                    if let status { Text(status).font(.app(.footnote)).foregroundStyle(.secondary) }
+                    if let status { Text(status).font(.app(.footnote)).foregroundStyle(Palette.note) }
                 } footer: {
                     Text(ratesNote)
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     Button { confirmingBase = true } label: {
                         Label("Сделать основной валютой", systemImage: "arrow.triangle.2.circlepath")
                     }
@@ -644,7 +644,7 @@ struct CurrencyForm: View {
                 }
                 .cardRows()
                 if book.currencies.contains(where: { $0.code == code }) {
-                    Section {
+                    ListSection {
                         Button(role: .destructive) { store.delete(currency: code); close() } label: {
                             Label("Удалить валюту", systemImage: "trash").foregroundStyle(Palette.expense)
                         }
@@ -699,7 +699,6 @@ struct DataManager: View {
     @State private var confirmingRestore: Data?
     @State private var resetting = false
     @State private var choosingMonth = false
-    @State private var confirmingEraseAll = false
     @State private var confirmingPhotoDelete = false
     @State private var snapshots: [Store.Snapshot] = []
     @State private var photoBytes = 0
@@ -712,13 +711,13 @@ struct DataManager: View {
     var body: some View {
         let book = store.book
         List {
-            Section {
+            ListSection {
                 AmountLineText(title: "Записей", value: "\(book.records.count)")
                 AmountLineText(title: "Счетов", value: "\(book.accounts.count)")
                 AmountLineText(title: "Хранятся", value: "только на этом устройстве")
             }
             .cardRows()
-            Section {
+            ListSection {
                 Button {
                     do {
                         backup = BackupDocument(data: try store.backupData())
@@ -735,7 +734,7 @@ struct DataManager: View {
             }
             .cardRows()
             if !snapshots.isEmpty {
-                Section {
+                ListSection {
                     ForEach(snapshots) { snapshot in
                         Button {
                             if let data = try? Data(contentsOf: snapshot.url), (try? Store.decode(data)) != nil {
@@ -749,7 +748,7 @@ struct DataManager: View {
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 Text(ByteCountFormatter.string(fromByteCount: Int64(snapshot.bytes), countStyle: .file))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Palette.note)
                             }
                             .contentShape(Rectangle())
                         }
@@ -763,7 +762,7 @@ struct DataManager: View {
                 .cardRows()
             }
             if !AppSettings.shared.hidesLocked {
-                Section {
+                ListSection {
                     Button {
                         if Entitlements.shared.isPlus {
                             csv = CSVDocument(text: CSVExport.records(book))
@@ -778,7 +777,7 @@ struct DataManager: View {
                 .cardRows()
             }
             if photoBytes > 0 {
-                Section {
+                ListSection {
                     AmountLineText(title: "Занимают", value: "\(photoBytes / 1_048_576) МБ из \(Entitlements.shared.photoLimitBytes / 1_048_576)")
                     Button(role: .destructive) { confirmingPhotoDelete = true } label: { Label("Удалить все фото…", systemImage: "photo.badge.minus") }
                 } header: {
@@ -788,7 +787,7 @@ struct DataManager: View {
                 }
                 .cardRows()
             }
-            Section {
+            ListSection {
                 Button(role: .destructive) { resetting = true } label: { Label("Сброс данных…", systemImage: "trash") }
             } footer: {
                 Text("Можно стереть всё или только записи одного месяца. Сначала лучше сохранить резервную копию.")
@@ -822,7 +821,7 @@ struct DataManager: View {
         .appDialog(isPresented: Binding(get: { confirmingRestore != nil }, set: { if !$0 { confirmingRestore = nil } }),
                    title: "Заменить данные копией?",
                    message: "Всё, что сейчас в приложении, заменится данными из файла.",
-                   choices: [DialogChoice(title: "Заменить", icon: "arrow.triangle.2.circlepath") {
+                   choices: [DialogChoice(title: "Заменить", icon: "arrow.triangle.2.circlepath") { [confirmingRestore] in
                        guard let data = confirmingRestore else { return }
                        do { try store.restore(from: data); message = "Копия загружена." } catch { message = "Не удалось загрузить: \(error.localizedDescription)" }
                    }])
@@ -834,19 +833,15 @@ struct DataManager: View {
         .onChange(of: book) { snapshots = store.snapshots() }
         .appDialog(isPresented: $resetting,
                    title: "Сброс данных",
-                   message: "Что стереть? Это нельзя отменить.",
+                   message: "«Стереть всё» удалит счета, записи, бюджеты, цели и долги, и приложение начнётся с самого начала. Это нельзя отменить.",
                    choices: resetChoices(book))
         .entryPanel(isPresented: $choosingMonth, height: 560) {
             MonthPickerForm { monthToErase = $0 }.appAppearance()
         }
-        .appDialog(isPresented: $confirmingEraseAll,
-                   title: "Стереть все данные?",
-                   message: "Счета, записи, бюджеты, цели и долги удалятся, приложение начнётся с первой настройки.",
-                   choices: [DialogChoice(title: "Стереть всё", icon: "trash") { store.eraseAll(); AppTheme.shared.reset() }])
         .appDialog(isPresented: Binding(get: { monthToErase != nil }, set: { if !$0 { monthToErase = nil } }),
                    title: "Стереть записи за \(monthToErase.map(Self.monthTitle) ?? "")?",
                    message: "Удалятся только записи этого месяца. Счета и остальное останется." + eraseNote(book),
-                   choices: [DialogChoice(title: "Стереть записи", icon: "trash") {
+                   choices: [DialogChoice(title: "Стереть записи", icon: "trash") { [monthToErase] in
                        guard let month = monthToErase else { return }
                        let count = store.eraseRecords(inMonthOf: month)
                        message = "Удалено записей: \(count)."
@@ -874,7 +869,8 @@ extension DataManager {
         if !book.records.isEmpty {
             choices.append(DialogChoice(title: "Выбрать месяц…", icon: "calendar", kind: .primary) { choosingMonth = true })
         }
-        choices.append(DialogChoice(title: "Стереть всё", icon: "trash") { confirmingEraseAll = true })
+        // This menu is the confirmation: a second one had the same button in the same place and looked like a missed tap.
+        choices.append(DialogChoice(title: "Стереть всё", icon: "trash") { store.eraseAll(); AppTheme.shared.reset() })
         return choices
     }
 }
@@ -891,13 +887,13 @@ struct MonthPickerForm: View {
         let months = counts.keys.sorted(by: >)
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     ForEach(months, id: \.self) { month in
                         Button { onPick(month); close() } label: {
                             HStack {
                                 Text(DataManager.monthTitle(month).prefix(1).uppercased() + DataManager.monthTitle(month).dropFirst()).foregroundStyle(.primary)
                                 Spacer()
-                                Text("\(counts[month]?.count ?? 0)").foregroundStyle(.secondary).monospacedDigit()
+                                Text("\(counts[month]?.count ?? 0)").foregroundStyle(Palette.note).monospacedDigit()
                             }
                             .contentShape(Rectangle())
                         }
@@ -926,7 +922,7 @@ struct AmountLineText: View {
 
     var body: some View {
         HStack {
-            Text(title).foregroundStyle(.secondary)
+            Text(title).foregroundStyle(Palette.note)
             Spacer()
             Text(value)
         }
@@ -959,7 +955,7 @@ struct RemindersForm: View {
     var body: some View {
         @Bindable var settings = ReminderSettings.shared
         Form {
-            Section {
+            ListSection {
                 Toggle("Плановые платежи: накануне в 10:00 и в день в 9:00", isOn: $settings.payments)
                 Toggle("Сроки долгов: накануне и в день", isOn: $settings.debts)
                 Toggle("Платежи по кредитам: накануне и в день", isOn: $settings.loans)
@@ -969,7 +965,7 @@ struct RemindersForm: View {
             }
             .cardRows()
             if allowed == false {
-                Section {
+                ListSection {
                     Label("Уведомления для Hamyon запрещены в настройках системы. Разрешите их, чтобы напоминания приходили.",
                           systemImage: "bell.slash")
                         .foregroundStyle(Palette.expense)

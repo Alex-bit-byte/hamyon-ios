@@ -304,10 +304,10 @@ struct AccountTile: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 26)
-                Text(account.name).font(.adaptive(.app(size: 13), mac: .app(size: 15))).foregroundStyle(.secondary).lineLimit(1)
+                Text(account.name).font(.adaptive(.app(size: 13), mac: .app(size: 15))).foregroundStyle(Palette.note).lineLimit(1)
                 Spacer(minLength: 0)
                 if account.excludedFromStats {
-                    Image(systemName: "eye.slash").font(.app(.caption)).foregroundStyle(.secondary)
+                    Image(systemName: "eye.slash").font(.app(.caption)).foregroundStyle(Palette.note)
                         .accessibilityLabel("Не в статистике")
                 }
             }
@@ -393,7 +393,7 @@ struct WidgetCard: View {
                 Text(Money.format(now, book.baseCurrency)).font(.app(.title2).weight(.bold).monospacedDigit())
                 ChangeBadge(current: now, previous: previous)
             }
-            Text("С начала месяца").font(.app(.caption)).foregroundStyle(.secondary)
+            Text("С начала месяца").font(.app(.caption)).foregroundStyle(Palette.note)
             if let forecast = book.forecast(to: month.range) {
                 Text("К концу месяца останется ≈ \(Money.format(forecast.end, book.baseCurrency))")
                     .font(.app(.subheadline).weight(.semibold))
@@ -401,7 +401,7 @@ struct WidgetCard: View {
                 if forecast.daysLeft > 0, forecast.savings > 0 {
                     Text("Можно отложить на цели ≈ \(Money.format(forecast.savings, book.baseCurrency))")
                         .font(.app(.caption))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.note)
                 }
             }
             BalanceChart(points: points).frame(height: 140)
@@ -438,7 +438,7 @@ struct WidgetCard: View {
             FlowLine(title: "Пришло", amount: income, total: max(income, expense), tint: Palette.income, currency: book.baseCurrency)
             FlowLine(title: "Ушло", amount: expense, total: max(income, expense), tint: Palette.expense, currency: book.baseCurrency)
             HStack {
-                Text("Разница").foregroundStyle(.secondary)
+                Text("Разница").foregroundStyle(Palette.note)
                 Spacer()
                 MoneyText(amount: income - expense, currency: book.baseCurrency)
             }
@@ -517,7 +517,7 @@ struct FlowLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).foregroundStyle(.secondary)
+                Text(title).foregroundStyle(Palette.note)
                 Spacer()
                 Text(Money.format(amount, currency)).fontWeight(.semibold).monospacedDigit()
             }
@@ -542,12 +542,12 @@ struct BalanceChart: View {
         .chartYAxis {
             AxisMarks { value in
                 AxisGridLine()
-                AxisValueLabel { if let number = value.as(Double.self) { Text(Money.compact(Minor(number * 100))) } }
+                AxisValueLabel { if let number = value.as(Double.self) { Text(Money.compact(Minor(number * 100))).foregroundStyle(Palette.note) } }
             }
         }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) {
-                AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Locale(identifier: "ru_RU")))
+                AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Locale(identifier: "ru_RU"))).foregroundStyle(Palette.note)
             }
         }
         .accessibilityLabel("График баланса")
@@ -583,7 +583,7 @@ struct SpendingDonut: View {
         }
         .chartBackground { _ in
             VStack(spacing: 2) {
-                Text("Всего").font(.app(.caption)).foregroundStyle(.secondary)
+                Text("Всего").font(.app(.caption)).foregroundStyle(Palette.note)
                 Text(Money.format(total, currency)).font(.app(.subheadline).weight(.bold).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 30)
             }
@@ -598,14 +598,14 @@ struct SpendingDonut: View {
                     IconBadge(icon: share.category?.icon ?? "questionmark", tint: share.category.map { AppColors.color($0.color) } ?? .gray, size: 26)
                     Text(share.category?.name ?? "Без категории").lineLimit(1)
                     Spacer(minLength: 6)
-                    Text(share.share > 0 && share.share < 0.01 ? "<1 %" : "\(Int((share.share * 100).rounded())) %").font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
+                    Text(share.share > 0 && share.share < 0.01 ? "<1 %" : "\(Int((share.share * 100).rounded())) %").font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note)
                     Text(Money.format(share.amount, currency)).fontWeight(.semibold).monospacedDigit().lineLimit(1)
                 }
                 .font(.app(.subheadline))
             }
             if rest > 0 {
                 HStack {
-                    Text("Остальное").foregroundStyle(.secondary)
+                    Text("Остальное").foregroundStyle(Palette.note)
                     Spacer()
                     Text(Money.format(rest, currency)).fontWeight(.semibold).monospacedDigit()
                 }
@@ -624,7 +624,7 @@ struct WidgetSettings: View {
     var body: some View {
         FormChrome {
             List {
-                Section("На главной") {
+                ListSection("На главной") {
                     ForEach(widgets) { widget in
                         HStack {
                             Label(widget.title, systemImage: widget.icon)
@@ -641,7 +641,7 @@ struct WidgetSettings: View {
                 .cardRows()
                 let hidden = DashboardWidget.allCases.filter { !widgets.contains($0) }
                 if !hidden.isEmpty {
-                    Section("Можно добавить") {
+                    ListSection("Можно добавить") {
                         ForEach(hidden) { widget in
                             Button { widgets.append(widget) } label: {
                                 HStack {

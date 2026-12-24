@@ -260,7 +260,7 @@ private struct TemplatePicker: View {
         NavigationStack {
             List {
                 if store.book.templates.isEmpty {
-                    Text("Шаблонов пока нет. Создайте их в настройках, раздел «Шаблоны».").foregroundStyle(.secondary)
+                    Text("Шаблонов пока нет. Создайте их в настройках, раздел «Шаблоны».").foregroundStyle(Palette.note)
                 }
                 ForEach(store.book.templates) { template in
                     Button(template.name) { pick(template) }.foregroundStyle(.primary)
@@ -289,7 +289,7 @@ struct QuickAccessSettings: View {
 
     var body: some View {
         Form {
-            Section {
+            ListSection {
                 HStack(spacing: 22) {
                     ForEach(settings.quickActions) { QuickButton(action: $0) }
                 }
@@ -302,7 +302,7 @@ struct QuickAccessSettings: View {
                 Text("Зажмите «+» и проведите пальцем к нужной кнопке. Обычное нажатие по-прежнему открывает расход.")
             }
             .cardRows()
-            Section("Кнопки") {
+            ListSection("Кнопки") {
                 ForEach(0..<QuickAction.slots, id: \.self) { index in
                     let current = settings.quickActions[index]
                     Menu {
@@ -318,7 +318,7 @@ struct QuickAccessSettings: View {
                         HStack {
                             PickerRow(title: "Кнопка \(index + 1)", value: current.longTitle, icon: current.icon,
                                       tint: current.color)
-                            Image(systemName: "chevron.up.chevron.down").font(.app(.caption)).foregroundStyle(.secondary)
+                            Image(systemName: "chevron.up.chevron.down").font(.app(.caption)).foregroundStyle(Palette.note)
                         }
                     }
                     .tint(Color.primary)

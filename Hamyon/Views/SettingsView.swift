@@ -15,7 +15,7 @@ struct SettingsView: View {
         let book = store.book
         let app = AppSettings.shared
         List {
-            Section {
+            ListSection {
                 row("Режим", "switch.2", AppColors.color(0), detail: app.mode.title) { ModeSettings() }
                 row("Общие", "slider.horizontal.3", AppColors.color(1)) { GeneralSettings() }
                 if !app.isSimple {
@@ -28,7 +28,7 @@ struct SettingsView: View {
                 #endif
             }
             .cardRows()
-            Section {
+            ListSection {
                 row("Счета", "wallet.bifold.fill", AppColors.color(0), detail: "\(book.accounts.count)") { AccountsManager() }
                 row("Валюты", "dollarsign.arrow.circlepath", AppColors.color(4), detail: book.baseCurrency) { CurrenciesManager() }
                 row("Категории", "square.grid.2x2.fill", AppColors.color(1), detail: "\(book.categories.filter { $0.parentID == nil }.count)") { CategoriesManager() }
@@ -38,7 +38,7 @@ struct SettingsView: View {
                 }
             }
             .cardRows()
-            Section {
+            ListSection {
                 row("Уведомления", "bell.badge.fill", AppColors.color(5), detail: remindersLine) { RemindersForm() }
                 row("Безопасность", "lock.fill", AppColors.color(7), detail: AppSettings.shared.requireUnlock ? "Включена" : "Выключена") { SecuritySettings() }
                 row("Данные", "externaldrive.fill", AppColors.color(9)) { DataManager() }
@@ -46,7 +46,7 @@ struct SettingsView: View {
             }
             .cardRows()
             #if DEBUG
-            Section {
+            ListSection {
                 @Bindable var entitlements = Entitlements.shared
                 Toggle(isOn: $entitlements.isPlus) { label("Hamyon Плюс", "star.fill", AppColors.color(8)) }
             } header: {
@@ -75,7 +75,7 @@ struct SettingsView: View {
             IconBadge(icon: icon, tint: tint, size: 30)
             Text(title)
             Spacer()
-            if let detail { Text(detail).foregroundStyle(.secondary) }
+            if let detail { Text(detail).foregroundStyle(Palette.note) }
         }
         .contentShape(Rectangle())
     }
@@ -86,13 +86,13 @@ struct GeneralSettings: View {
     var body: some View {
         @Bindable var settings = AppSettings.shared
         Form {
-            Section {
+            ListSection {
                 Toggle("Копейки в суммах", isOn: $settings.showDecimals)
             } footer: {
                 Text("Выключите, чтобы суммы показывались целыми: 1 500 вместо 1 500,50. Данные не меняются.")
             }
             .cardRows()
-            Section {
+            ListSection {
                 Picker("Статистика", selection: $settings.statisticsPeriod) {
                     ForEach(AppSettings.periodChoices) { Text($0.title).tag($0) }
                 }
@@ -121,7 +121,7 @@ struct SecuritySettings: View {
     var body: some View {
         @Bindable var settings = AppSettings.shared
         Form {
-            Section {
+            ListSection {
                 Toggle("Требовать вход при запуске", isOn: Binding(
                     get: { settings.requireUnlock },
                     set: { enable in
@@ -182,18 +182,18 @@ struct NotificationsView: View {
     var body: some View {
         let notices = inbox.list
         List {
-            Section {
+            ListSection {
                 NavigationLink { RemindersForm() } label: { Label("Настроить уведомления", systemImage: "gearshape") }
             }
             .cardRows()
             if notices.isEmpty {
-                Section {
+                ListSection {
                     EmptyHint(title: "Пока ничего", message: "Напоминания появятся здесь в назначенный день и время. Смахните влево, чтобы убрать.", icon: "bell")
                 }
                 .cardRows()
             } else {
                 ForEach(days(of: notices), id: \.day) { group in
-                    Section {
+                    ListSection {
                         ForEach(group.notices, id: \.id) { notice in
                             Button { router.open(notice.target) } label: {
                                 HStack(alignment: .top, spacing: 12) {
@@ -202,11 +202,11 @@ struct NotificationsView: View {
                                         .frame(width: 22)
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(notice.title).fontWeight(.semibold).foregroundStyle(.primary)
-                                        Text(notice.body).font(.app(.subheadline)).foregroundStyle(.secondary)
+                                        Text(notice.body).font(.app(.subheadline)).foregroundStyle(Palette.note)
                                     }
                                     Spacer(minLength: 8)
                                     Text(notice.date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "ru_RU"))))
-                                        .font(.app(.caption)).foregroundStyle(.secondary)
+                                        .font(.app(.caption)).foregroundStyle(Palette.note)
                                 }
                                 .padding(.vertical, 2)
                                 .contentShape(Rectangle())

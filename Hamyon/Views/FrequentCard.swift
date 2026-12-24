@@ -54,9 +54,6 @@ struct FrequentPanelsHost: ViewModifier {
             .entryPanel(item: $panels.editing, height: 640) { TemplateForm(template: $0.template, expenseOnly: true).appAppearance() }
             .entryPanel(item: $panels.choosing, height: 430) { expense in
                 FrequentAmount(expense: expense) { other(expense) }.appAppearance()
-                    #if os(iOS)
-                    .presentationDetents([.height(350), .large])
-                    #endif
             }
             .appDialog(item: $panels.deleting, title: { "Убрать «\($0.name)»?" }, message: { _ in "Удалится шаблон этой траты. Записи останутся." },
                        choices: { expense in
@@ -125,7 +122,7 @@ struct FrequentTiles: View {
         VStack(spacing: 3) {
             badge().padding(.bottom, 2)
             Text(name).font(.app(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75).frame(minHeight: 18)
-            Text(detail).font(.app(size: 12).monospacedDigit()).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
+            Text(detail).font(.app(size: 12).monospacedDigit()).foregroundStyle(Palette.note).lineLimit(1).minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, minHeight: 82)
         .padding(.horizontal, 6)
@@ -216,13 +213,13 @@ private struct FrequentAmount: View {
     var body: some View {
         let currency = store.book.currency(of: expense.accountID)
         FormChrome {
-            ScrollView {
+            FittedSheet {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 12) {
                         IconBadge(icon: expense.icon, tint: AppColors.color(expense.color), size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Сколько потратили?").font(.app(size: 18, weight: .bold))
-                            Text("\(store.book.account(expense.accountID)?.name ?? ""), сегодня").font(.app(size: 13)).foregroundStyle(.secondary)
+                            Text("\(store.book.account(expense.accountID)?.name ?? ""), сегодня").font(.app(size: 13)).foregroundStyle(Palette.note)
                         }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
@@ -245,9 +242,10 @@ private struct FrequentAmount: View {
                     }
                     Button(action: other) { PrimaryLabel(title: "Другая сумма") }.buttonStyle(.plain)
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 20)
             }
-            .background { AppBackground() }
             .formChrome(expense.name) {
                 Button("Отмена") { close() }
             } confirm: {

@@ -102,7 +102,7 @@ struct RecordRow: View {
             IconBadge(icon: icon, tint: tint, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.rowTitle).lineLimit(1)
-                Text(subtitle).font(.rowDetail).foregroundStyle(.secondary).lineLimit(1)
+                Text(subtitle).font(.rowDetail).foregroundStyle(Palette.note).lineLimit(1)
                 if !labels.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(labels) { label in
@@ -122,11 +122,11 @@ struct RecordRow: View {
                 if let balanceAfter {
                     Text("остаток \(Money.format(balanceAfter, shownCurrency))")
                         .font(.rowCaption).monospacedDigit()
-                        .foregroundStyle(balanceAfter < 0 ? Palette.expense : Color.secondary)
+                        .foregroundStyle(balanceAfter < 0 ? Palette.expense : Palette.note)
                 } else if let original = record.originalAmount, let code = record.originalCurrency {
-                    Text(Money.format(original, code)).font(.rowCaption).foregroundStyle(.secondary)
+                    Text(Money.format(original, code)).font(.rowCaption).foregroundStyle(Palette.note)
                 } else {
-                    Text(record.date.formatted(.dateTime.hour().minute())).font(.rowCaption).foregroundStyle(.tertiary)
+                    Text(record.date.formatted(.dateTime.hour().minute())).font(.rowCaption).foregroundStyle(Palette.note)
                 }
                 if !record.photoNames.isEmpty {
                     Image(systemName: "paperclip").font(.app(.caption2)).foregroundStyle(.tertiary)
@@ -208,7 +208,7 @@ struct PeriodBar: View {
             } label: {
                 HStack(spacing: 6) {
                     Text(period.title).font(.app(.headline))
-                    Image(systemName: "chevron.down").font(.app(.caption).weight(.bold)).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.down").font(.app(.caption).weight(.bold)).foregroundStyle(Palette.note)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
@@ -227,7 +227,6 @@ struct PeriodBar: View {
         .sheet(isPresented: $choosingDates) {
             CustomPeriodForm(period: $period)
                 .appAppearance()
-                .presentationDetents([.medium, .large])
         }
     }
 }
@@ -241,13 +240,19 @@ private struct CustomPeriodForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                DatePicker("С", selection: $start, displayedComponents: .date)
-                DatePicker("По", selection: $end, in: start..., displayedComponents: .date)
+            FittedSheet {
+                VStack(spacing: 10) {
+                    DatePicker("С", selection: $start, displayedComponents: .date)
+                    Divider()
+                    DatePicker("По", selection: $end, in: start..., displayedComponents: .date)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background { AppBackground() }
             .navigationTitle("Свой период")
             .inlineTitle()
             .toolbar {
@@ -310,7 +315,7 @@ struct PickerRow: View {
             IconBadge(icon: icon, tint: tint, size: 30)
             Text(title)
             Spacer()
-            Text(value).foregroundStyle(.secondary).lineLimit(1)
+            Text(value).foregroundStyle(Palette.note).lineLimit(1)
         }
         .contentShape(Rectangle())
     }
@@ -326,7 +331,7 @@ struct HeroAmount: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(caption).font(.adaptive(.app(.subheadline).weight(.semibold), mac: .app(size: 15, weight: .semibold))).foregroundStyle(.secondary)
+            Text(caption).font(.adaptive(.app(.subheadline).weight(.semibold), mac: .app(size: 15, weight: .semibold))).foregroundStyle(Palette.note)
             HStack(spacing: 10) {
                 Text(Money.format(amount, currency))
                     .font(.app(size: 34, weight: .bold).monospacedDigit())
@@ -349,7 +354,7 @@ struct PrivacyEye: View {
         Button { privacy.hidden.toggle() } label: {
             Image(systemName: privacy.hidden ? "eye.slash" : "eye")
                 .font(.app(size: 14, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.note)
                 .frame(width: 28, height: 28)
                 .background(Color.cardBackground, in: Circle())
                 .overlay { Circle().strokeBorder(Color.cardStroke) }
@@ -412,7 +417,7 @@ struct IconChoice: View {
                             Button { opened = item.id } label: {
                                 Text(item.title)
                                     .font(.app(.footnote).weight(.semibold))
-                                    .foregroundStyle(on ? .white : .secondary)
+                                    .foregroundStyle(on ? .white : Palette.note)
                                     .padding(.horizontal, 12)
                                     .frame(minHeight: 34)
                                     .background(on ? Palette.accentStrong : Color.primary.opacity(0.06), in: Capsule())
@@ -451,7 +456,7 @@ struct IconSuggestions: View {
         let symbols = CategoryIcons.suggestions(for: name)
         if !symbols.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Подходят по названию").font(.app(.footnote)).foregroundStyle(.secondary)
+                Text("Подходят по названию").font(.app(.footnote)).foregroundStyle(Palette.note)
                 HStack(spacing: 8) {
                     ForEach(symbols, id: \.self) { IconButton(symbol: $0, tint: tint, selection: $selection) }
                 }
@@ -488,7 +493,7 @@ struct EmptyHint: View {
         VStack(spacing: 10) {
             Image(systemName: icon).font(.app(size: 34, weight: .semibold)).foregroundStyle(Palette.accent)
             Text(title).font(.app(.headline))
-            Text(message).font(.app(.subheadline)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(message).font(.app(.subheadline)).foregroundStyle(Palette.note).multilineTextAlignment(.center)
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
                     .buttonStyle(.borderedProminent)
@@ -756,7 +761,7 @@ struct SegmentedChoice<Value: Hashable>: View {
                         if locked(option.value) { Image(systemName: "lock.fill").font(.app(.caption2)) }
                     }
                     .font(.app(size: 14, weight: on ? .bold : .semibold))
-                    .foregroundStyle(on ? .white : .secondary)
+                    .foregroundStyle(on ? .white : Palette.note)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .padding(.horizontal, 6)

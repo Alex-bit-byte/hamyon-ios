@@ -13,7 +13,11 @@ import AppKit
     /// UI tests and demos start straight on the main screen.
     @AppStorage("introSeen") private var introSeen = false
     @State private var introFinished = false
+    /// The arrow on the currency page leads back to the welcome page it was reached from.
+    @State private var replayingIntro = false
+    @State private var introPage = IntroView.lastPage
     @State private var showingSplash = !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
+        || ProcessInfo.processInfo.arguments.contains("-HamyonSplash")
 
     private static func makeStore() -> Store {
         #if DEBUG
@@ -48,8 +52,13 @@ import AppKit
 
     /// The welcome pages come once, before the first-run screen; tests skip them (`-HamyonIntro` forces them).
     private var showIntro: Bool {
+        if replayingIntro { return true }
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-HamyonIntro") { return !introFinished }
+        #if DEBUG
+        // The demo book is set up from the start, so this is after «Стереть всё»: begin anew, as the real app does.
+        if DemoData.requested { return !introFinished }
+        #endif
         return !introSeen && !args.contains("-HamyonInMemory")
     }
 
@@ -65,12 +74,13 @@ import AppKit
                 } else if store.book.isSetUp {
                     RootView()
                 } else if showIntro {
-                    IntroView {
+                    IntroView(start: replayingIntro ? introPage : nil) { page in
+                        introPage = page
                         introSeen = true
-                        withAnimation(.easeInOut(duration: 0.3)) { introFinished = true }
+                        withAnimation(.easeInOut(duration: 0.3)) { introFinished = true; replayingIntro = false }
                     }
                 } else {
-                    OnboardingView()
+                    OnboardingView { withAnimation(.easeInOut(duration: 0.3)) { replayingIntro = true } }
                 }
                 if lock.locked { LockScreen(lock: lock) }
                 if showingSplash {
@@ -81,6 +91,7 @@ import AppKit
             // The Mac window toolbar sits above the content, so hide it while the splash is shown.
             .toolbar(showingSplash ? .hidden : .automatic, for: .windowToolbar)
             #endif
+            .onChange(of: store.book.isSetUp) { _, done in if done { introFinished = false } }
             .onChange(of: scenePhase) { _, phase in
                 // Already when the app stops being in front: by the time it is in the background
                 // the system has taken its picture for the app switcher.

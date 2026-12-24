@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 /// First launch: pick the main currency; the app then makes a cash account and the starting categories.
 struct OnboardingView: View {
+    /// Back to the welcome pages.
+    let onBack: () -> Void
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @State private var base = "TJS"
@@ -24,12 +26,12 @@ struct OnboardingView: View {
                 VStack(spacing: 8) {
                     Text("Что вам нужно?").font(.app(size: 28, weight: .bold))
                     Text("Режим можно сменить в любой момент в настройках.")
-                        .font(.app(.subheadline)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(.app(.subheadline)).foregroundStyle(Palette.note).multilineTextAlignment(.center)
                 }
                 ModeCards(selection: $mode)
             }
             .padding(24)
-            .padding(.top, 24)
+            .padding(.top, 36)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
         }
@@ -53,9 +55,7 @@ struct OnboardingView: View {
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
-                if choosingMode {
-                    Button("Назад") { withAnimation { choosingMode = false } }.frame(maxWidth: .infinity)
-                } else {
+                if !choosingMode {
                     Button("Загрузить резервную копию…") { restoring = true }.frame(maxWidth: .infinity)
                 }
             }
@@ -65,6 +65,11 @@ struct OnboardingView: View {
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
             .background(.bar)
+        }
+        .overlay(alignment: .topLeading) {
+            BackArrow {
+                if choosingMode { withAnimation { choosingMode = false } } else { onBack() }
+            }
         }
         .background { AppBackground() }
         .fileImporter(isPresented: $restoring, allowedContentTypes: [.json]) { result in
@@ -92,7 +97,7 @@ struct OnboardingView: View {
                     Text("Hamyon").font(.app(size: 36, weight: .bold))
                     Text("Все счета, траты и планы в одном месте. Данные хранятся только на этом устройстве.")
                         .font(.app(size: 13))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.note)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
@@ -100,13 +105,13 @@ struct OnboardingView: View {
                     Text("Основная валюта").headingFont()
                     Text("В ней считаются общий баланс, статистика и бюджеты. Её можно сменить позже в «Настройки → Валюты», там же добавляются другие валюты.")
                         .font(.app(.subheadline))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.note)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
                         ForEach(CurrencyCatalog.all) { entry in
                             Button { base = entry.code } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("\(entry.code) · \(entry.symbol)").font(.app(.headline))
-                                    Text(entry.name).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
+                                    Text(entry.name).font(.app(.caption)).foregroundStyle(Palette.note).lineLimit(1)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(12)

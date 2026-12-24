@@ -78,7 +78,7 @@ struct ShoppingView: View {
                     Text(list.name).font(.app(.headline))
                     let about = total > 0 && list.items.contains { !$0.done }
                         ? line(of: list) + " · около " + Money.format(total, book.baseCurrency) : line(of: list)
-                    Text(about).font(.app(.footnote)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(about).font(.app(.footnote)).foregroundStyle(Palette.note).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right").font(.app(.footnote).weight(.bold)).foregroundStyle(.tertiary)
@@ -110,14 +110,14 @@ private struct NewShoppingList: View {
         FormChrome {
             Form {
                 if !recent.isEmpty {
-                    Section("Вы вводили") {
+                    ListSection("Вы вводили") {
                         ForEach(recent, id: \.self) { title in
                             Button(title) { create(title) }.foregroundStyle(.primary)
                         }
                     }
                     .cardRows()
                 }
-                Section {
+                ListSection {
                     TextField("Своё название", text: $name)
                         .focused($focused)
                         .submitLabel(.done)
@@ -185,12 +185,12 @@ struct ShoppingListView: View {
         let done = list.items.filter(\.done)
         let open = list.items.filter { !$0.done }
         return List {
-            Section {
+            ListSection {
                 Button { staples = true } label: {
                     HStack {
                         Text("Постоянные покупки").font(.app(.body).weight(.semibold)).foregroundStyle(Palette.accent)
                         Spacer()
-                        if !list.staples.isEmpty { Text("\(list.staples.count)").font(.app(.footnote)).foregroundStyle(.secondary) }
+                        if !list.staples.isEmpty { Text("\(list.staples.count)").font(.app(.footnote)).foregroundStyle(Palette.note) }
                         Image(systemName: "chevron.right").font(.app(.footnote).weight(.bold)).foregroundStyle(.tertiary)
                     }
                 }
@@ -198,10 +198,10 @@ struct ShoppingListView: View {
             }
             .cardRows()
             if !open.isEmpty {
-                Section { rows(open, tint, book) }.cardRows()
+                ListSection { rows(open, tint, book) }.cardRows()
             }
             if !done.isEmpty {
-                Section("В корзине · \(done.count)") { rows(done, tint, book) }.cardRows()
+                ListSection("В корзине · \(done.count)") { rows(done, tint, book) }.cardRows()
             }
         }
         .appListStyle()
@@ -251,7 +251,7 @@ struct ShoppingListView: View {
                             .font(.app(.body).weight(.semibold))
                             .strikethrough(item.done)
                             .foregroundStyle(item.done ? Color.secondary : Color.primary)
-                        if !item.quantity.isEmpty { Text(item.quantity).font(.app(.footnote)).foregroundStyle(.secondary) }
+                        if !item.quantity.isEmpty { Text(item.quantity).font(.app(.footnote)).foregroundStyle(Palette.note) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -358,7 +358,7 @@ private struct PriceField: View {
                 .keyboardType(.decimalPad)
                 #endif
                 .font(.app(.body))
-            if !text.isEmpty { Text(currency).font(.app(.footnote)).foregroundStyle(.secondary) }
+            if !text.isEmpty { Text(currency).font(.app(.footnote)).foregroundStyle(Palette.note) }
         }
         .padding(.horizontal, 10)
         .frame(width: 100, height: 40)
@@ -384,12 +384,16 @@ private struct RenameShoppingList: View {
 
     var body: some View {
         FormChrome {
-            Form {
-                Section { TextField("Название", text: $name) }.cardRows()
+            FittedSheet {
+                TextField("Название", text: $name)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 54)
+                    .background(Color.cardBackground, in: Capsule())
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 24)
             }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background { AppBackground() }
             .formChrome("Переименовать") {
                 Button("Отмена") { close() }
             } confirm: {
@@ -398,7 +402,9 @@ private struct RenameShoppingList: View {
             }
             .onAppear { name = current }
         }
+        #if os(macOS)
         .presentationDetents([.height(260)])
+        #endif
     }
 }
 
@@ -415,7 +421,7 @@ struct ShoppingItemSheet: View {
     var body: some View {
         FormChrome {
             Form {
-                Section {
+                ListSection {
                     TextField("Название", text: $name)
                     TextField("Количество", text: $quantity)
                     TextField("Цена за всё", text: $price)
@@ -425,7 +431,7 @@ struct ShoppingItemSheet: View {
                         .onChange(of: price) { _, new in let clean = Money.sanitize(new); if clean != new { price = clean } }
                 }
                 .cardRows()
-                Section {
+                ListSection {
                     Button(role: .destructive) { onDelete(); close() } label: {
                         Label("Удалить товар", systemImage: "trash").foregroundStyle(Palette.expense)
                     }
@@ -490,9 +496,9 @@ private struct StaplesSheet: View {
         return FormChrome {
             List {
                 if list.staples.isEmpty {
-                    Section { Text("Добавьте сюда то, что берёте всегда: потом весь набор попадает в список одним нажатием.").foregroundStyle(.secondary) }.cardRows()
+                    ListSection { Text("Добавьте сюда то, что берёте всегда: потом весь набор попадает в список одним нажатием.").foregroundStyle(Palette.note) }.cardRows()
                 } else {
-                    Section {
+                    ListSection {
                         ForEach(list.staples) { item in
                             stapleRow(item, picked: picked(item), inList: inList.contains(item.name.lowercased()), tint: tint,
                                       onPick: { flip(item) }, onEdit: { editing = item })
@@ -501,7 +507,7 @@ private struct StaplesSheet: View {
                     .cardRows()
                 }
                 if !frequent.isEmpty {
-                    Section("Часто берёте") {
+                    ListSection("Часто берёте") {
                         ForEach(frequent) { item in
                             stapleRow(item, picked: flipped.contains(item.name.lowercased()), inList: false, tint: tint,
                                       onPick: { flip(item) }, onEdit: { flip(item) })
@@ -510,13 +516,13 @@ private struct StaplesSheet: View {
                     .cardRows()
                 }
                 if fresh > 0 {
-                    Section {
+                    ListSection {
                         Button("Запомнить товары из списка · \(fresh)") { change { $0.keeping($0.items) } }
                             .foregroundStyle(Palette.accent)
                     }
                     .cardRows()
                 }
-                Section {
+                ListSection {
                     TextField("Добавить в постоянные", text: $typed)
                         .submitLabel(.done)
                         .onSubmit { keep(typed) }
@@ -557,11 +563,11 @@ private struct StaplesSheet: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name).font(.app(.body).weight(.semibold))
                         let note = [item.quantity.isEmpty ? nil : item.quantity, inList ? "уже в списке" : nil].compactMap { $0 }.joined(separator: " · ")
-                        if !note.isEmpty { Text(note).font(.app(.footnote)).foregroundStyle(.secondary) }
+                        if !note.isEmpty { Text(note).font(.app(.footnote)).foregroundStyle(Palette.note) }
                     }
                     Spacer()
                     if let price = item.price {
-                        Text(Money.format(price, store.book.baseCurrency)).font(.app(.body)).foregroundStyle(.secondary)
+                        Text(Money.format(price, store.book.baseCurrency)).font(.app(.body)).foregroundStyle(Palette.note)
                     }
                 }
                 .contentShape(Rectangle())
