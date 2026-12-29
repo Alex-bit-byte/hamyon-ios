@@ -234,5 +234,9 @@ struct CloudSyncTests {
         mac.store.delete(record: record.id)
         await mac.sync.sync()
         #expect(await cloud.photos.isEmpty)
+        PhotoStore.directory = one
+        await phone.sync.sync()
+        #expect(phone.store.book.records.isEmpty)
+        #expect(!PhotoStore.exists("a.jpg"))
     }
 }

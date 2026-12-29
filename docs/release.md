@@ -19,7 +19,7 @@
 - [ ] Аргумент `-HamyonInMemory` в выпускной сборке отключает замок (`AppLock`), оставить его только в Debug.
 - [ ] Включить iCloud, когда появится платный аккаунт: в Xcode у цели `Hamyon` добавить iCloud → CloudKit и контейнер `iCloud.com.azizov.hamyon`, вписать его в `ICloudDrive.containerID` (`CloudDrive.swift`), проверить обмен на двух устройствах, затем в CloudKit Console перенести схему (`Book`, `Photo`) в Production. Без права iCloud приложение с заполненным `containerID` упадёт при запуске. Политика на сайте уже описывает iCloud: если выпуск будет без него, убрать iCloud со страниц `site/`.
 - [ ] Google Диск: приложение зарегистрировано (проект Hamyon в [Google Cloud Console](https://console.cloud.google.com), Google Drive API, доступ `.../auth/drive.appdata`, клиент iOS `com.azizov.hamyon`), Client ID вписан в `GoogleAccount.registeredClient`. Это не секрет. Осталось:
-  1. Проверить обмен на двух отдельных устройствах и на Mac.
+  1. Проверить обмен на настоящем iPhone, выход и удаление данных с Диска.
   2. Для выпуска перевести в In production (Audience → Publish app). В режиме Testing входят только аккаунты из списка Test users, и вход [действует 7 дней](https://developers.google.com/identity/protocols/oauth2#expiration). До этого в Branding указать адреса главной и `/privacy` и подтвердить домен в [Search Console](https://search.google.com/search-console). Доступ `drive.appdata` [нечувствительный](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
   3. Для Android добавить в тот же проект своего клиента.
 - [ ] Минимальная macOS: в проекте стоит 26.6.2, решить, нужна ли такая.

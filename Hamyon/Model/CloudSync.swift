@@ -334,6 +334,8 @@ final class CloudSync {
             }
             // The book first: a device that remembers more than it has would take the difference for its own edits.
             store.flush()
+            // The files of the records another device deleted: nothing else would ever remove them here.
+            PhotoStore.delete(Array(Set(before.records.flatMap(\.photoNames)).subtracting(merged.records.flatMap(\.photoNames))))
             remember(file, tag: tag, account: account, cloud)
             settled[cloud] = merged == remote ? store.book : nil
             return true
