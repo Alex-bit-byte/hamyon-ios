@@ -41,17 +41,17 @@ struct IntroView: View {
         let text: String
     }
 
-    private let pages: [Page] = [
-        Page(id: 0, scene: .hello, title: "Hamyon", text: "Все ваши деньги, траты и планы в одном месте."),
-        Page(id: 1, scene: .accounts, title: "Все счета рядом", text: "Наличные, карты и вклады в разных валютах. Общий баланс считается сам."),
-        Page(id: 2, scene: .records, title: "Запись за пару касаний", text: "Сумма, категория, готово. Можно приложить фото чека."),
-        Page(id: 3, scene: .budget, title: "Бюджет под контролем", text: "Задайте лимит и сразу видьте, сколько ещё можно потратить."),
-        Page(id: 4, scene: .plans, title: "Платежи без сюрпризов", text: "Напомним заранее о счетах, кредитах и долгах."),
-        Page(id: 5, scene: .goals, title: "Копите на мечту", text: "Откладывайте понемногу и смотрите, как цель приближается."),
-        Page(id: 6, scene: .statistics, title: "Куда уходят деньги", text: "Понятные графики по категориям и месяцам."),
-        Page(id: 7, scene: .privacy, title: "Данные только ваши", text: "Мы их не видим, не собираем и никому не передаём."),
-        Page(id: 8, scene: nil, title: "Hamyon Плюс", text: "Больше возможностей, когда они понадобятся."),
-    ]
+    private var pages: [Page] { [
+        Page(id: 0, scene: .hello, title: "Hamyon", text: tr("Все ваши деньги, траты и планы в одном месте.")),
+        Page(id: 1, scene: .accounts, title: tr("Все счета рядом"), text: tr("Наличные, карты и вклады в разных валютах. Общий баланс считается сам.")),
+        Page(id: 2, scene: .records, title: tr("Запись за пару касаний"), text: tr("Сумма, категория, готово. Можно приложить фото чека.")),
+        Page(id: 3, scene: .budget, title: tr("Бюджет под контролем"), text: tr("Задайте лимит и сразу видьте, сколько ещё можно потратить.")),
+        Page(id: 4, scene: .plans, title: tr("Платежи без сюрпризов"), text: tr("Напомним заранее о счетах, кредитах и долгах.")),
+        Page(id: 5, scene: .goals, title: tr("Копите на мечту"), text: tr("Откладывайте понемногу и смотрите, как цель приближается.")),
+        Page(id: 6, scene: .statistics, title: tr("Куда уходят деньги"), text: tr("Понятные графики по категориям и месяцам.")),
+        Page(id: 7, scene: .privacy, title: tr("Данные только ваши"), text: tr("Мы их не видим, не собираем и никому не передаём.")),
+        Page(id: 8, scene: nil, title: tr("Hamyon Плюс"), text: tr("Больше возможностей, когда они понадобятся.")),
+    ] }
 
     private var last: Bool { page == pages.count - 1 }
 
@@ -108,7 +108,7 @@ struct IntroView: View {
                     .padding(.bottom, 14)
             }
             Button { last ? onFinish(page) : move(to: page + 1) } label: {
-                PrimaryLabel(title: last ? "Продолжить бесплатно" : "Дальше")
+                PrimaryLabel(title: last ? tr("Продолжить бесплатно") : tr("Дальше"))
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.defaultAction)
@@ -118,7 +118,7 @@ struct IntroView: View {
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .topLeading) {
-            if page > 0 { BackArrow { move(to: page - 1) }.transition(.opacity) }
+            if page > 0 { BackArrow { move(to: page - 1) }.transition(.opacity) } else { LanguageMenu() }
         }
         .opacity(cleared ? 0 : 1)
         .disabled(bridge != nil)

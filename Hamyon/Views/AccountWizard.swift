@@ -17,14 +17,14 @@ private extension AccountKind {
 
     var nameIdeas: [String] {
         switch self {
-        case .cash: ["Наличные", "Кошелёк"]
-        case .current: ["Текущий счёт", "Зарплатный счёт"]
-        case .card: ["Карта", "Зарплатная карта"]
-        case .savings: ["Копилка", "Сбережения", "Депозит"]
-        case .credit: ["Кредитная карта"]
-        case .loan: ["Кредит", "Рассрочка"]
-        case .investment: ["Инвестиции", "Брокерский счёт"]
-        case .other: ["Другой счёт"]
+        case .cash: [tr("Наличные"), tr("Кошелёк")]
+        case .current: [tr("Текущий счёт"), tr("Зарплатный счёт")]
+        case .card: [tr("Карта"), tr("Зарплатная карта")]
+        case .savings: [tr("Копилка"), tr("Сбережения"), tr("Депозит")]
+        case .credit: [tr("Кредитная карта")]
+        case .loan: [tr("Кредит"), tr("Рассрочка")]
+        case .investment: [tr("Инвестиции"), tr("Брокерский счёт")]
+        case .other: [tr("Другой счёт")]
         }
     }
 }
@@ -48,44 +48,44 @@ private struct AccountWizard: View {
 
     var body: some View {
         let icons = [(draft.kind.icon, draft.color)]
-        WizardScreen(firstTitle: "Новый счёт", title: "Счёт", count: 3, saveTitle: "Создать счёт",
+        WizardScreen(firstTitle: tr("Новый счёт"), title: tr("Счёт"), count: 3, saveTitle: tr("Создать счёт"),
                      dirty: !draft.name.isEmpty || !balanceText.isEmpty,
-                     problemTitle: "Проверьте счёт",
+                     problemTitle: tr("Проверьте счёт"),
                      problem: { step in
-                         if step == 1, draft.name.trimmingCharacters(in: .whitespaces).isEmpty { return "Введите название счёта." }
-                         if step == 2, !balanceText.isEmpty, Money.parse(balanceText) == nil { return "Баланс введён неверно." }
+                         if step == 1, draft.name.trimmingCharacters(in: .whitespaces).isEmpty { return tr("Введите название счёта.") }
+                         if step == 2, !balanceText.isEmpty, Money.parse(balanceText) == nil { return tr("Баланс введён неверно.") }
                          return nil
                      },
                      onSave: save) { step in
             switch step {
             case 0:
                 WizardPage {
-                    WizardQuestion("Что это за счёт?")
+                    WizardQuestion(tr("Что это за счёт?"))
                     kindTiles
                 }
             case 1:
                 WizardPageWithSummary {
                     WizardSummary(text: draft.kind.title, icons: icons)
                 } content: {
-                    WizardQuestion("Как назвать?")
+                    WizardQuestion(tr("Как назвать?"))
                     TextField("Название", text: $draft.name, prompt: Text("Например, «\(draft.kind.nameIdeas[0])»")).accessibilityLabel("Название").card(padding: 14)
                     let ideas = draft.kind.nameIdeas
                     WizardChips(titles: ideas, selected: ideas.firstIndex(of: draft.name) ?? -1) { draft.name = ideas[$0] }
-                    WizardCaption("Валюта")
+                    WizardCaption(tr("Валюта"))
                     currencyChips
-                    WizardCaption("Цвет")
+                    WizardCaption(tr("Цвет"))
                     ColorChoice(selection: $draft.color).card(padding: 14)
                     Toggle("Не учитывать в статистике", isOn: $draft.excludedFromStats).card(padding: 14)
                 }
             default:
                 VStack(spacing: 10) {
                     WizardSummary(text: draft.name, icons: icons, note: draft.currency).padding(.horizontal, 16)
-                    WizardQuestion(draft.kind.isDebt ? "Сколько вы должны?" : "Сколько на счёте?",
-                                   hint: "Остаток до первой записи. Можно оставить ноль.")
+                    WizardQuestion(draft.kind.isDebt ? tr("Сколько вы должны?") : tr("Сколько на счёте?"),
+                                   hint: tr("Остаток до первой записи. Можно оставить ноль."))
                         .padding(.horizontal, 12)
                     WizardAmount(text: $balanceText, currency: draft.currency, tint: negative ? Palette.expense : .primary) {
                         if !draft.kind.isDebt {
-                            WizardChips(titles: ["Баланс отрицательный"], selected: negative ? 0 : -1) { _ in negative.toggle() }
+                            WizardChips(titles: [tr("Баланс отрицательный")], selected: negative ? 0 : -1) { _ in negative.toggle() }
                         }
                     }
                 }

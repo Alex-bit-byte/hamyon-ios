@@ -14,7 +14,7 @@ final class HamyonUITests: XCTestCase {
     /// A clean app past the first screen: base currency TJS, one cash account.
     private func launchFresh() {
         app = XCUIApplication()
-        app.launchArguments = ["-HamyonInMemory", "-HamyonPro", "-HamyonClassicForm"]
+        app.launchArguments = ["-HamyonInMemory", "-HamyonPro"]
         app.launch()
         let start = app.buttons["Начать"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
@@ -25,7 +25,7 @@ final class HamyonUITests: XCTestCase {
     /// The app with three months of sample data.
     private func launchDemo() {
         app = XCUIApplication()
-        app.launchArguments = ["-HamyonInMemory", "-HamyonDemo", "-HamyonPro", "-HamyonClassicForm"]
+        app.launchArguments = ["-HamyonInMemory", "-HamyonDemo", "-HamyonPro"]
         app.launch()
         XCTAssertTrue(app.buttons["Новая запись"].waitForExistence(timeout: 5))
     }
@@ -91,25 +91,25 @@ final class HamyonUITests: XCTestCase {
         for _ in 0..<5 where !(element.exists && element.isHittable) { app.swipeUp() }
     }
 
-    /// Adds an expense on the cash account from the home screen.
-    private func addExpense(_ amount: String, category: String, subcategory: String? = nil) {
+    /// The first two steps of a new expense: the amount and the category. Stops on the account, the last step.
+    private func startExpense(_ amount: String, category: String, subcategory: String? = nil) {
         app.buttons["Новая запись"].tap()
         typeOnKeypad(amount)
-        button(containing: "Категория").tap()
-        app.buttons[category].tap()
-        if let subcategory {
-            XCTAssertTrue(app.buttons[subcategory].waitForExistence(timeout: 3))
-            app.buttons[subcategory].tap()
+        next()
+        for name in [category, subcategory].compactMap({ $0 }) {
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 3), name)
+            app.buttons[name].tap()
         }
-        XCTAssertTrue(button(containing: subcategory ?? category).waitForExistence(timeout: 3))
-        save()
+        next()
+        XCTAssertTrue(app.staticTexts["Откуда"].waitForExistence(timeout: 3))
     }
 
     // MARK: F01 Record an expense
 
     func testF01H1_addExpenseUpdatesBalance() {
         launchFresh()
-        addExpense("450", category: "Продукты", subcategory: "Рынок")
+        startExpense("450", category: "Продукты", subcategory: "Рынок")
+        next("Сохранить")
         XCTAssertTrue(button(containing: "Рынок").waitForExistence(timeout: 3), "запись видна в последних")
         XCTAssertTrue(button(containing: "Наличные").label.contains("450"), "баланс Наличных уменьшился")
     }
@@ -117,7 +117,7 @@ final class HamyonUITests: XCTestCase {
     func testF01E1_zeroAmountIsRefused() {
         launchFresh()
         app.buttons["Новая запись"].tap()
-        save()
+        next()
         XCTAssertTrue(app.alerts["Проверьте запись"].waitForExistence(timeout: 3))
         app.alerts.buttons["Понятно"].tap()
         app.navigationBars.buttons["Отмена"].tap()
@@ -126,29 +126,23 @@ final class HamyonUITests: XCTestCase {
 
     func testF01E3_longNoteWithEmojiIsSaved() {
         launchFresh()
-        app.buttons["Новая запись"].tap()
-        typeOnKeypad("12")
-        app.buttons["Готово"].tap()
-        button(containing: "Категория").tap()
-        app.buttons["Прочее"].tap()
-        let details = app.buttons["Подробности"].exists ? app.buttons["Подробности"] : app.staticTexts["Подробности"]
-        details.tap()
+        startExpense("12", category: "Прочее")
+        scroll(to: app.buttons["Подробности"])
+        app.buttons["Подробности"].tap()
         let note = app.textFields["Заметка"].exists ? app.textFields["Заметка"] : app.textViews["Заметка"]
         XCTAssertTrue(note.waitForExistence(timeout: 3))
         note.tap()
         let long = "Ёлка 🎄 и подарки для всей семьи, " + String(repeating: "очень длинная заметка ", count: 8)
         note.typeText(long)
-        save()
+        next("Сохранить")
         XCTAssertTrue(button(containing: "Ёлка 🎄").waitForExistence(timeout: 3))
     }
 
     func testF01E4_doubleTapOnSaveMakesOneRecord() {
         launchFresh()
-        app.buttons["Новая запись"].tap()
-        typeOnKeypad("7")
-        button(containing: "Категория").tap()
-        app.buttons["Прочее"].tap()
-        let save = app.navigationBars.buttons["Сохранить"].firstMatch
+        startExpense("7", category: "Прочее")
+        let save = app.buttons["Сохранить"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
         save.tap()
         if save.exists && save.isHittable { save.tap() }
         XCTAssertTrue(button(containing: "Прочее").waitForExistence(timeout: 3))
@@ -160,7 +154,17 @@ final class HamyonUITests: XCTestCase {
         launchFresh()
         app.buttons["Новая запись"].tap()
         typeOnKeypad("99")
+        // The amount alone is not worth a question, a chosen category is.
         app.navigationBars.buttons["Отмена"].tap()
+        XCTAssertTrue(app.navigationBars.buttons["Отмена"].waitForNonExistence(timeout: 3))
+        XCTAssertFalse(text(containing: "Выйти без сохранения?").exists)
+        startExpense("99", category: "Прочее")
+        app.navigationBars.buttons["Назад"].tap()
+        app.navigationBars.buttons["Назад"].tap()
+        app.navigationBars.buttons["Отмена"].tap()
+        XCTAssertTrue(app.buttons["Выйти"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["Выйти"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Выйти"].firstMatch.waitForNonExistence(timeout: 3))
         tab("Записи")
         XCTAssertTrue(text(containing: "Записей пока нет").waitForExistence(timeout: 3))
     }
@@ -172,7 +176,10 @@ final class HamyonUITests: XCTestCase {
         app.buttons["Новая запись"].tap()
         app.buttons["Перевод"].tap()
         typeOnKeypad("5")
-        save()
+        next()
+        next()
+        XCTAssertTrue(app.staticTexts["Куда"].waitForExistence(timeout: 3))
+        next("Сохранить")
         XCTAssertTrue(app.alerts["Проверьте запись"].waitForExistence(timeout: 3))
     }
 
@@ -364,7 +371,10 @@ final class HamyonUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Новая запись"].exists)
         app.buttons["Новая запись"].tap()
         XCTAssertTrue(app.buttons["Стереть"].waitForExistence(timeout: 3), "клавиша стирания подписана")
-        XCTAssertTrue(button(containing: "Сумма").exists, "поле суммы подписано")
+        let amount = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Сумма")).firstMatch
+        XCTAssertTrue(amount.waitForExistence(timeout: 3), "сумма подписана")
+        typeOnKeypad("7")
+        XCTAssertTrue((amount.value as? String)?.contains("7") == true, "сумма читается вслух")
     }
 
     /// Every row of the settings opens its own screen, and Home brings the user back.
@@ -416,8 +426,8 @@ final class HamyonUITests: XCTestCase {
         launchFresh()
         app.buttons["Новая запись"].tap()
         typeOnKeypad("50")
-        app.buttons["Готово"].tap()
-        save()
+        next()
+        next()
         let alert = app.alerts["Проверьте запись"]
         XCTAssertTrue(alert.waitForExistence(timeout: 3))
         XCTAssertTrue(alert.staticTexts["Выберите категорию."].exists)
@@ -443,6 +453,28 @@ final class HamyonUITests: XCTestCase {
         XCTAssertTrue(text(containing: "Категория").waitForExistence(timeout: 3))
         next()
         XCTAssertTrue(app.alerts["Проверьте платёж"].waitForExistence(timeout: 3))
+    }
+
+    /// Going back from the category fills the form anew only once: what was typed before stays.
+    func testF05E2_aPaymentKeepsItsEditsAfterTheCategoryIsChosen() {
+        launchDemo()
+        tab("Планы")
+        button(containing: "Платежи").tap()
+        let row = button(containing: "Аренда квартиры")
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap()
+        let name = app.textFields["Название"]
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap()
+        name.typeText("7")
+        button(containing: "Категория").tap()
+        // The picker opens on the subcategories of the current choice.
+        let repairs = app.buttons["Ремонт"]
+        XCTAssertTrue(repairs.waitForExistence(timeout: 3))
+        repairs.tap()
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        XCTAssertTrue((name.value as? String)?.contains("7") == true, "\(String(describing: name.value))")
+        XCTAssertTrue(button(containing: "Ремонт").exists)
     }
 
     func testF05E1_confirmedPaymentCanBeTakenBack() {
@@ -505,7 +537,7 @@ final class HamyonUITests: XCTestCase {
 
         button(containing: "Магазин у дома, разная").tap()
         app.buttons["Другая сумма"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 4), "the record form with its keypad")
+        XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 4), "the amount step of a new record")
         app.buttons["Отмена"].firstMatch.tap()
 
         let add = app.buttons["Добавить свою трату"].firstMatch
@@ -550,20 +582,43 @@ final class HamyonUITests: XCTestCase {
     }
 
     /// A new record step by step: the amount, the category, the account.
-    @MainActor func testStepByStepExpense() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-HamyonInMemory", "-HamyonDemo", "-HamyonPro"]
-        app.launch()
+    /// An income asks the account before the category, and a step back keeps what was entered.
+    func testF01H2_incomeStepsAndTheWayBack() {
+        launchFresh()
         app.buttons["Новая запись"].tap()
-        XCTAssertTrue(app.buttons["4"].waitForExistence(timeout: 5))
-        app.buttons["4"].tap()
-        app.buttons["5"].tap()
-        app.buttons["Далее"].tap()
-        XCTAssertTrue(app.buttons["Продукты"].waitForExistence(timeout: 3))
-        app.buttons["Продукты"].tap()
-        app.buttons["Далее"].tap()
-        XCTAssertTrue(app.buttons["Сохранить"].waitForExistence(timeout: 3))
-        app.buttons["Сохранить"].tap()
-        XCTAssertTrue(app.buttons["Новая запись"].waitForExistence(timeout: 5))
+        app.buttons["Доход"].firstMatch.tap()
+        typeOnKeypad("300")
+        next()
+        XCTAssertTrue(app.staticTexts["На какой счёт"].waitForExistence(timeout: 3))
+        app.navigationBars.buttons["Назад"].tap()
+        XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 3))
+        typeOnKeypad("5")
+        next()
+        next()
+        XCTAssertTrue(app.buttons["Зарплата"].waitForExistence(timeout: 3))
+        app.buttons["Зарплата"].tap()
+        next("Сохранить")
+        XCTAssertTrue(button(containing: "Зарплата").waitForExistence(timeout: 3))
+        let cash = button(containing: "Наличные").label.filter { !$0.isWhitespace }
+        XCTAssertTrue(cash.contains("3005"), cash)
+    }
+
+    /// An existing record opens in one form, not in steps.
+    func testF01H3_editingARecord() {
+        launchFresh()
+        startExpense("450", category: "Прочее")
+        next("Сохранить")
+        let row = button(containing: "Прочее")
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Сохранить"].waitForExistence(timeout: 3))
+        button(containing: "Категория").tap()
+        XCTAssertTrue(app.buttons["Транспорт"].waitForExistence(timeout: 3))
+        app.buttons["Транспорт"].tap()
+        let whole = app.buttons["Вся категория"]
+        if whole.waitForExistence(timeout: 2) { whole.tap() }
+        save()
+        XCTAssertTrue(button(containing: "Транспорт").waitForExistence(timeout: 3))
+        XCTAssertEqual(count(buttonsContaining: "Прочее"), 0)
     }
 }

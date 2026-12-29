@@ -89,7 +89,7 @@ private struct MacDialogSheet: View {
                         choose(choice)
                     }
                 }
-                button("Отмена", icon: nil, fill: Color.cardBackground, text: .primary, stroke: Color.cardStroke) {}
+                button(tr("Отмена"), icon: nil, fill: Color.cardBackground, text: .primary, stroke: Color.cardStroke) {}
                     .keyboardShortcut(.cancelAction)
             }
             .padding(.top, 6)

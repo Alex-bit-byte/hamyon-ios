@@ -28,7 +28,10 @@ enum WidgetFeed {
         func money(_ value: Minor) -> String { Money.format(value, currency, masked: masked) }
 
         snapshot.isSetUp = true
+        snapshot.language = Language.shared.current.rawValue
         snapshot.currency = CurrencyCatalog.symbol(currency)
+        snapshot.day = now.startOfDay
+        snapshot.zero = money(0)
         snapshot.balance = money(book.totalBalance())
 
         let today = now.startOfDay
@@ -38,16 +41,16 @@ enum WidgetFeed {
                       let end = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
                 return end
             }
-            snapshot.trend = book.totalBalances(before: ends).map(Money.double)
+            snapshot.trend = book.totalBalances(before: ends).map { Money.double($0) }
         }
 
         let month = Period(mode: .month, anchor: now).range
         if let forecast = book.forecast(to: month, now: now) {
             snapshot.forecast = money(forecast.end)
-            snapshot.forecastNote = "к концу месяца"
+            snapshot.forecastNote = tr("к концу месяца")
         } else {
             snapshot.forecast = snapshot.balance
-            snapshot.forecastNote = "сейчас"
+            snapshot.forecastNote = tr("сейчас")
         }
         let todayRange = DateRange(start: today, end: calendar.date(byAdding: .day, value: 1, to: today) ?? today)
         snapshot.spentToday = money(book.total(.expense, in: todayRange))
@@ -60,9 +63,10 @@ enum WidgetFeed {
             .prefix(4)
             .map { date, payment in
                 WidgetSnapshot.Payment(
-                    name: payment.name, when: date.startOfDay < today ? "просрочен" : date.dayTitle.lowercased(),
+                    name: payment.name, when: date.startOfDay < today ? tr("просрочен") : date.dayTitle.lowercased(),
                     amount: money(book.toBase(payment.amount, book.currency(of: payment.accountID))),
-                    overdue: date.startOfDay < today, income: payment.type == .income)
+                    overdue: date.startOfDay < today, income: payment.type == .income,
+                    day: date.startOfDay, dayName: date.dayName.lowercased())
             }
 
         snapshot.budgets = book.budgets.prefix(4).map { budget in
@@ -71,7 +75,7 @@ enum WidgetFeed {
             let left = status.remaining
             return WidgetSnapshot.Budget(
                 name: budget.name, share: share,
-                left: left >= 0 ? "осталось \(money(left))" : "превышено на \(money(-left))",
+                left: left >= 0 ? tr("осталось \(money(left))") : tr("превышено на \(money(-left))"),
                 color: budget.color, over: left < 0)
         }
         return snapshot

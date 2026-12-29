@@ -102,11 +102,11 @@ struct YearOverview: View {
 
     private var yearBar: some View {
         HStack {
-            CircleIconButton(icon: "chevron.left", label: "Предыдущий год") { year -= 1; more = 0 }
+            CircleIconButton(icon: "chevron.left", label: tr("Предыдущий год")) { year -= 1; more = 0 }
             Spacer()
             Text(String(year)).font(.app(.headline)).monospacedDigit()
             Spacer()
-            CircleIconButton(icon: "chevron.right", label: "Следующий год") { year += 1; more = 0 }
+            CircleIconButton(icon: "chevron.right", label: tr("Следующий год")) { year += 1; more = 0 }
         }
     }
 }
@@ -114,9 +114,9 @@ struct YearOverview: View {
 private func amount(_ value: Minor) -> Double { Money.double(value) }
 
 private func monthTitle(_ date: Date) -> String {
-    let month = date.formatted(.dateTime.month(.wide).locale(Locale(identifier: "ru_RU")))
+    let month = date.formatted(.dateTime.month(.wide).locale(Language.shared.locale))
     let year = AppCalendar.current.component(.year, from: date) % 100
-    return month.prefix(1).uppercased() + month.dropFirst() + String(format: " %02d г.", year)
+    return month.prefix(1).uppercased() + month.dropFirst() + " " + tr("\(String(format: "%02d", year)) г.")
 }
 
 private struct MonthCard: View {
@@ -126,11 +126,11 @@ private struct MonthCard: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(monthTitle(month.start)).font(.app(.title3).weight(.semibold))
             Divider()
-            AmountLine(title: "Доходы", amount: amount(month.income), tint: Palette.income)
-            AmountLine(title: "Долги", amount: amount(month.debts), tint: Palette.loan)
-            AmountLine(title: "Кредиты", amount: amount(month.loans), tint: Palette.loan)
-            AmountLine(title: "Бюджет", amount: amount(month.budget), tint: Palette.expense)
-            AmountLine(title: "Свободные деньги", amount: amount(month.free ?? 0), tint: (month.free ?? 0) < 0 ? Palette.expense : Palette.balance)
+            AmountLine(title: tr("Доходы"), amount: amount(month.income), tint: Palette.income)
+            AmountLine(title: tr("Долги"), amount: amount(month.debts), tint: Palette.loan)
+            AmountLine(title: tr("Кредиты"), amount: amount(month.loans), tint: Palette.loan)
+            AmountLine(title: tr("Бюджет"), amount: amount(month.budget), tint: Palette.expense)
+            AmountLine(title: tr("Свободные деньги"), amount: amount(month.free ?? 0), tint: (month.free ?? 0) < 0 ? Palette.expense : Palette.balance)
         }
         .card()
         .overlay {
@@ -149,10 +149,10 @@ private struct TotalsCard: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Итого").font(.app(.title3).weight(.semibold))
             Divider()
-            AmountLine(title: "Доходы", amount: amount(months.reduce(0) { $0 + $1.income }), tint: Palette.income)
-            AmountLine(title: "Долги", amount: amount(months.reduce(0) { $0 + $1.debts }), tint: Palette.loan)
-            AmountLine(title: "Кредиты", amount: amount(months.reduce(0) { $0 + $1.loans }), tint: Palette.loan)
-            AmountLine(title: "Бюджет", amount: amount(months.reduce(0) { $0 + $1.budget }), tint: Palette.expense)
+            AmountLine(title: tr("Доходы"), amount: amount(months.reduce(0) { $0 + $1.income }), tint: Palette.income)
+            AmountLine(title: tr("Долги"), amount: amount(months.reduce(0) { $0 + $1.debts }), tint: Palette.loan)
+            AmountLine(title: tr("Кредиты"), amount: amount(months.reduce(0) { $0 + $1.loans }), tint: Palette.loan)
+            AmountLine(title: tr("Бюджет"), amount: amount(months.reduce(0) { $0 + $1.budget }), tint: Palette.expense)
             HStack {
                 Text("Свободные деньги").font(.app(.body).weight(.bold))
                 Spacer()
@@ -175,7 +175,7 @@ private struct OverviewTable {
     #endif
 
     var header: some View {
-        row([head("Месяц", leading: true)] + ["Доходы", "Долги", "Кредиты", "Бюджет", "Свободные деньги"].map { head($0) })
+        row([head(tr("Месяц"), leading: true)] + [tr("Доходы"), tr("Долги"), tr("Кредиты"), tr("Бюджет"), tr("Свободные деньги")].map { head($0) })
             .background(Palette.accent.opacity(0.12))
     }
 
@@ -245,11 +245,11 @@ enum ScreenTurn {
 
     static func turn() {
         guard let scene else { return }
-        request(scene.interfaceOrientation.isLandscape ? .portrait : .landscapeRight)
+        request(scene.effectiveGeometry.interfaceOrientation.isLandscape ? .portrait : .landscapeRight)
     }
 
     static func portrait() {
-        guard let scene, scene.interfaceOrientation.isLandscape else { return }
+        guard let scene, scene.effectiveGeometry.interfaceOrientation.isLandscape else { return }
         request(.portrait)
     }
 

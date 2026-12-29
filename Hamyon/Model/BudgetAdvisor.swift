@@ -12,17 +12,17 @@ enum BudgetMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .usual: "Как обычно"
-        case .thrifty: "Экономнее"
-        case .strict: "Строго"
+        case .usual: tr("Как обычно")
+        case .thrifty: tr("Экономнее")
+        case .strict: tr("Строго")
         }
     }
 
     var hint: String {
         switch self {
-        case .usual: "Лимиты по вашим обычным тратам."
-        case .thrifty: "На 10 % меньше там, где траты не обязательные."
-        case .strict: "На 20 % меньше там, где траты не обязательные."
+        case .usual: tr("Лимиты по вашим обычным тратам.")
+        case .thrifty: tr("На 10 % меньше там, где траты не обязательные.")
+        case .strict: tr("На 20 % меньше там, где траты не обязательные.")
         }
     }
 
@@ -71,7 +71,9 @@ struct BudgetAdvice: Equatable {
     let income: Minor
 
     static let restID = UUID.derived("budget-advice/rest")
-    static let restName = "Остальное"
+    static var restName: String { tr("Остальное") }
+    /// It may have been made while the app was in another language.
+    static func isRest(_ name: String) -> Bool { spellings("Остальное").contains(name) }
     /// A category below this share of all spending does not get a budget of its own.
     static let smallShare = 0.03
 
@@ -222,7 +224,7 @@ extension Book {
         items.sort { max($0.planned, $0.typical) > max($1.planned, $1.typical) }
 
         if restTypical > 0 {
-            let existing = budgets.first { $0.period == .month && $0.name == BudgetAdvice.restName }
+            let existing = budgets.first { $0.period == .month && BudgetAdvice.isRest($0.name) }
             items.append(BudgetSuggestion(id: BudgetAdvice.restID, name: BudgetAdvice.restName, categoryIDs: restIDs,
                                           typical: restTypical, planned: 0, existingID: existing?.id,
                                           existingAmount: existing?.amount, essentialByDefault: false))

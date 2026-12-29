@@ -104,9 +104,9 @@ final class PlusShop {
             await refresh()
             return plan != nil
         case .success(.unverified):
-            message = "App Store не подтвердил покупку. Попробуйте «Восстановить покупки»."
+            message = tr("App Store не подтвердил покупку. Попробуйте «Восстановить покупки».")
         case .pending:
-            message = "Покупка ждёт подтверждения. Плюс включится сам, когда её одобрят."
+            message = tr("Покупка ждёт подтверждения. Плюс включится сам, когда её одобрят.")
         case .userCancelled:
             break
         @unknown default:
@@ -117,7 +117,7 @@ final class PlusShop {
 
     func purchaseFailed(_ error: Error) {
         if case StoreKitError.userCancelled = error { return }
-        message = "Не удалось оформить подписку. Проверьте интернет и попробуйте ещё раз."
+        message = tr("Не удалось оформить подписку. Проверьте интернет и попробуйте ещё раз.")
     }
 
     /// For a new device or after reinstalling.
@@ -127,11 +127,11 @@ final class PlusShop {
         } catch StoreKitError.userCancelled {
             return
         } catch {
-            message = "Не удалось связаться с App Store. Попробуйте позже."
+            message = tr("Не удалось связаться с App Store. Попробуйте позже.")
             return
         }
         await refresh()
-        message = plan == nil ? "Действующей подписки не нашлось. Проверьте, что вошли в тот же аккаунт Apple." : "Плюс снова включён."
+        message = plan == nil ? tr("Действующей подписки не нашлось. Проверьте, что вошли в тот же аккаунт Apple.") : tr("Плюс снова включён.")
     }
 
     /// How much cheaper a year is than twelve months, in whole percent.

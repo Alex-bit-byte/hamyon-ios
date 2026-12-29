@@ -68,11 +68,11 @@ struct PhotoAttachments: View {
                 HStack(spacing: 8) {
                     #if os(iOS)
                     if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button { takingPhoto = true } label: { bigButton("Снять", "camera.fill") }
+                        Button { takingPhoto = true } label: { bigButton(tr("Снять"), "camera.fill") }
                     }
                     #endif
                     PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) {
-                        bigButton("Из галереи", "photo.on.rectangle")
+                        bigButton(tr("Из галереи"), "photo.on.rectangle")
                     }
                 }
                 .buttonStyle(.plain)
@@ -94,13 +94,13 @@ struct PhotoAttachments: View {
             picked = []
             Task {
                 for item in items {
-                    guard let data = try? await item.loadTransferable(type: Data.self) else { problem = "Не удалось прочитать фото."; continue }
+                    guard let data = try? await item.loadTransferable(type: Data.self) else { problem = tr("Не удалось прочитать фото."); continue }
                     add(data)
                 }
             }
         }
-        .alert("Фото", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("Понятно", role: .cancel) {}
+        .alert(tr("Фото"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button(tr("Понятно"), role: .cancel) {}
         } message: { Text(problem ?? "") }
     }
 
@@ -118,10 +118,10 @@ struct PhotoAttachments: View {
     private func add(_ data: Data) {
         guard names.count < Record.maxPhotos else { return }
         guard !PhotoStore.isFull else {
-            if Entitlements.shared.isPlus { problem = "Фото занимают слишком много места. Удалите старые в «Настройки → Данные»." } else { onLimit() }
+            if Entitlements.shared.isPlus { problem = tr("Фото занимают слишком много места. Удалите старые в «Настройки → Данные».") } else { onLimit() }
             return
         }
-        guard let name = PhotoStore.save(data) else { problem = "Не удалось сохранить фото."; return }
+        guard let name = PhotoStore.save(data) else { problem = tr("Не удалось сохранить фото."); return }
         names.append(name)
         onAdded(name)
     }

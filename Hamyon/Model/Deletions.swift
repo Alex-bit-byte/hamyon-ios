@@ -5,7 +5,9 @@ import Foundation
 
 extension Book {
     /// The note of an extra loan payment starts with this.
-    static let extraPaymentNote = "Досрочный платёж"
+    static var extraPaymentNote: String { tr("Досрочный платёж") }
+    /// The note may have been written while the app was in another language.
+    static func isExtraPayment(note: String) -> Bool { spellings("Досрочный платёж").contains(where: note.hasPrefix) }
 
     /// Brings debts, goals and loans in step with their records after records were changed or deleted.
     /// `old` is the book before the change.
@@ -89,7 +91,7 @@ extension Book {
             } else {
                 loan.extras.remove(at: extra)
             }
-        } else if now == nil, !was.note.hasPrefix(Book.extraPaymentNote) {
+        } else if now == nil, !Book.isExtraPayment(note: was.note) {
             loan.setHandled(loan.handled - 1)
         }
         loans?[index] = loan
@@ -136,7 +138,7 @@ extension Book {
     /// " Удалятся и бюджеты…" for a confirmation, or nothing.
     func budgetsNote(removing ids: Set<UUID>) -> String {
         let names = budgetsOnly(by: ids).map { "«\($0.name)»" }
-        return names.isEmpty ? "" : " Удалятся и бюджеты, которые считали только это: \(names.joined(separator: ", "))."
+        return names.isEmpty ? "" : " " + tr("Удалятся и бюджеты, которые считали только это: \(names.joined(separator: ", ")).")
     }
 
     /// What deleting records changes besides the balance.
@@ -146,14 +148,14 @@ extension Book {
         after.settle(changesFrom: self)
         var parts: [String] = []
         for goal in goals where after.goals.first(where: { $0.id == goal.id })?.saved != goal.saved {
-            parts.append("Накопленное в цели «\(goal.name)» пересчитается.")
+            parts.append(tr("Накопленное в цели «\(goal.name)» пересчитается."))
         }
         for debt in debts where after.debts.first(where: { $0.id == debt.id })?.state != debt.state {
-            parts.append("Долг «\(debt.person)» снова откроется.")
+            parts.append(tr("Долг «\(debt.person)» снова откроется."))
         }
         for loan in allLoans {
             guard let changed = after.loan(loan.id), changed != loan else { continue }
-            parts.append("Кредит «\(loan.name)» пересчитается." + (changed.autoPay == loan.autoPay ? "" : " Списание по нему перестанет быть автоматическим."))
+            parts.append(tr("Кредит «\(loan.name)» пересчитается.") + (changed.autoPay == loan.autoPay ? "" : " " + tr("Списание по нему перестанет быть автоматическим.")))
         }
         return parts.isEmpty ? "" : " " + parts.joined(separator: " ")
     }
@@ -163,14 +165,14 @@ extension Book {
         let all = records.filter { $0.accountID == id || $0.toAccountID == id }
         let transfers = all.filter { $0.type == .transfer && $0.toAccountID != nil && $0.toAccountID != $0.accountID }.count
         let count = all.count - transfers
-        let others = [("плановые платежи", planned.filter { $0.accountID == id || $0.toAccountID == id }.count),
-                      ("долги", debts.filter { $0.accountID == id }.count),
-                      ("кредиты", allLoans.filter { $0.accountID == id }.count)].filter { $0.1 > 0 }
+        let others = [(tr("плановые платежи"), planned.filter { $0.accountID == id || $0.toAccountID == id }.count),
+                      (tr("долги"), debts.filter { $0.accountID == id }.count),
+                      (tr("кредиты"), allLoans.filter { $0.accountID == id }.count)].filter { $0.1 > 0 }
         var parts: [String] = []
-        if count > 0 { parts.append("Вместе со счётом удалятся его записи: \(count).") }
-        if !others.isEmpty { parts.append("Удалятся \(others.map { "\($0.0) (\($0.1))" }.joined(separator: ", ")).") }
-        if transfers > 0 { parts.append("Переводы на другие счета и с них (\(transfers)) останутся там доходом или расходом, остатки этих счетов не изменятся.") }
-        if parts.isEmpty { parts.append("Записей по счёту нет.") }
-        return parts.joined(separator: " ") + budgetsNote(removing: [id]) + " Перед удалением сохранится копия данных: «Настройки» → «Данные»."
+        if count > 0 { parts.append(tr("Вместе со счётом удалятся его записи: \(count).")) }
+        if !others.isEmpty { parts.append(tr("Удалятся \(others.map { "\($0.0) (\($0.1))" }.joined(separator: ", ")).")) }
+        if transfers > 0 { parts.append(tr("Переводы на другие счета и с них (\(transfers)) останутся там доходом или расходом, остатки этих счетов не изменятся.")) }
+        if parts.isEmpty { parts.append(tr("Записей по счёту нет.")) }
+        return parts.joined(separator: " ") + budgetsNote(removing: [id]) + " " + tr("Перед удалением сохранится копия данных: «Настройки» → «Данные».")
     }
 }

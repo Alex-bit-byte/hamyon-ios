@@ -120,13 +120,15 @@ extension Book {
                                          scheme: loan.scheme, firstPayment: loan.firstPayment, extras: loan.extras, handled: loan.handled,
                                          fixedPayment: loan.scheme == .annuity ? loan.customPayment : nil)
         let paid = schedule.filter(\.isPaid)
-        // The debt before the next payment, with the extra payments already taken off.
-        let remaining = schedule.first { !$0.isPaid }.map { $0.balanceAfter + $0.principal } ?? 0
         let extrasPaid = loan.extras.reduce(Minor(0)) { $0 + $1.amount }
+        let paidPrincipal = paid.reduce(Minor(0)) { $0 + $1.principal } + extrasPaid
+        // Every extra payment counts at once, also one made while an earlier payment is overdue:
+        // the schedule takes it off only before the payment after it.
+        let remaining = schedule.contains { !$0.isPaid } ? max(0, loan.principal - paidPrincipal) : 0
         return LoanSummary(
             schedule: schedule,
             remaining: remaining,
-            paidPrincipal: paid.reduce(Minor(0)) { $0 + $1.principal } + extrasPaid,
+            paidPrincipal: paidPrincipal,
             paidInterest: paid.reduce(Minor(0)) { $0 + $1.interest },
             interestLeft: schedule.filter { !$0.isPaid }.reduce(Minor(0)) { $0 + $1.interest }
         )
@@ -159,7 +161,7 @@ extension Book {
         let derived = loanRecordID(loan, installment: installment.index)
         let id = records.contains { $0.id == derived } ? UUID() : derived
         return Record(id: id, type: .expense, amount: installment.payment, accountID: loan.accountID, categoryID: category,
-                      date: date, note: "Платёж по кредиту: \(loan.name)", payee: loan.lender, loanID: loan.id)
+                      date: date, note: tr("Платёж по кредиту: \(loan.name)"), payee: loan.lender, loanID: loan.id)
     }
 }
 

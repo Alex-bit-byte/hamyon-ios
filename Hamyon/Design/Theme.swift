@@ -251,13 +251,16 @@ struct BalancePill: View {
     let amount: Double
 
     var body: some View {
-        let tint = amount < 0 ? Palette.expense : Palette.income
-        Text(amount, format: .number.precision(.fractionLength(AppSettings.shared.showDecimals ? 0...2 : 0...0)))
+        let hidden = Privacy.shared.hidden
+        // The colour would tell the sign.
+        let tint = hidden ? Palette.note : amount < 0 ? Palette.expense : Palette.income
+        Text(hidden ? "•••" : amount.formatted(.number.precision(.fractionLength(AppSettings.shared.showDecimals ? 0...2 : 0...0)).locale(Language.shared.locale)))
             .font(.app(.body).weight(.bold).monospacedDigit())
             .foregroundStyle(tint)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(tint.opacity(0.15), in: Capsule())
+            .accessibilityLabel(hidden ? tr("сумма скрыта") : amount.formatted(.number.locale(Language.shared.locale)))
     }
 }
 

@@ -98,7 +98,7 @@ enum Motion {
     static func sway(_ t: Double, _ size: Double, speed: Double = 1.4, shift: Double = 0) -> Double { sin(t * speed + shift) * size }
 
     static func number(_ value: Double) -> String {
-        Int(value.rounded()).formatted(.number.locale(Locale(identifier: "ru_RU")))
+        Int(value.rounded()).formatted(.number.locale(Language.shared.locale))
     }
 }
 
@@ -170,9 +170,9 @@ private struct AccountsScene: View {
 
     var body: some View {
         ZStack {
-            card("Наличные", "banknote.fill", "850 $", [0x1F8556, 0x35A56F], order: 0)
-            card("Карта", "creditcard.fill", t.truncatingRemainder(dividingBy: 5) > 3.2 ? "≈ 600 $" : "48 000 ₽", [0x2F6BC4, 0x5B95E6], order: 1)
-            card("Вклад", "dollarsign.circle.fill", "1 200 $", [0x6A4BC4, 0x9A7BEA], order: 2)
+            card(tr("Наличные"), "banknote.fill", "850 $", [0x1F8556, 0x35A56F], order: 0)
+            card(tr("Карта"), "creditcard.fill", t.truncatingRemainder(dividingBy: 5) > 3.2 ? "≈ 600 $" : "48 000 ₽", [0x2F6BC4, 0x5B95E6], order: 1)
+            card(tr("Вклад"), "dollarsign.circle.fill", "1 200 $", [0x6A4BC4, 0x9A7BEA], order: 2)
             VStack(spacing: 2) {
                 Text("Общий баланс").font(.app(size: 13, weight: .semibold)).foregroundStyle(Palette.note)
                 Text(Motion.number(2_650 * Motion.ease(t, 0.9, 1.4)) + " $")
@@ -221,8 +221,8 @@ private struct RecordsScene: View {
     let t: Double
     private static let turn = 2.6
     private let items: [(name: String, icon: String, sum: String, currency: String, color: Int)] = [
-        ("Кофе", "cup.and.saucer.fill", "4", "$", 1), ("Такси", "car.fill", "350", "₽", 3),
-        ("Продукты", "cart.fill", "45", "$", 0), ("Подарки", "gift.fill", "1500", "₽", 7),
+        (tr("Кофе"), "cup.and.saucer.fill", "4", "$", 1), (tr("Такси"), "car.fill", "350", "₽", 3),
+        (tr("Продукты"), "cart.fill", "45", "$", 0), (tr("Подарки"), "gift.fill", "1500", "₽", 7),
     ]
 
     var body: some View {
@@ -237,7 +237,7 @@ private struct RecordsScene: View {
                 SceneBadge(icon: chosen ? item.icon : "questionmark", color: chosen ? AppColors.color(item.color) : AppColors.color(11), size: 50)
                     .scaleEffect(chosen ? 0.6 + 0.4 * Motion.pop(step, 1.0, 0.4) : 1)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(chosen ? item.name : "Расход").font(.app(size: 14, weight: .semibold)).foregroundStyle(Palette.note)
+                    Text(chosen ? item.name : tr("Расход")).font(.app(size: 14, weight: .semibold)).foregroundStyle(Palette.note)
                     HStack(spacing: 3) {
                         Text(typed.isEmpty ? "0" : typed).font(.app(size: 34, weight: .bold).monospacedDigit()).opacity(typed.isEmpty ? 0.3 : 1)
                         if !chosen {
@@ -305,8 +305,8 @@ private struct BudgetScene: View {
             .frame(width: 176, height: 176)
             .popIn(0.5 + 0.5 * Motion.pop(t, 0, 0.6))
             HStack(spacing: 12) {
-                limit("cart.fill", "Продукты", 0, 0.72, 0.8)
-                limit("fork.knife", "Кафе", 1, 0.46, 1.0)
+                limit("cart.fill", tr("Продукты"), 0, 0.72, 0.8)
+                limit("fork.knife", tr("Кафе"), 1, 0.46, 1.0)
             }
         }
         .offset(y: Motion.sway(t, 3))
@@ -451,7 +451,7 @@ private struct GoalsScene: View {
 /// The spending ring is drawn slice by slice, the balance line under it from left to right.
 private struct StatisticsScene: View {
     let t: Double
-    private let slices: [(part: Double, color: Int, name: String)] = [(0.38, 0, "Продукты"), (0.26, 2, "Жильё"), (0.2, 1, "Кафе"), (0.16, 7, "Покупки")]
+    private let slices: [(part: Double, color: Int, name: String)] = [(0.38, 0, tr("Продукты")), (0.26, 2, tr("Жильё")), (0.2, 1, tr("Кафе")), (0.16, 7, tr("Покупки"))]
     private let line: [CGFloat] = [0.75, 0.55, 0.65, 0.35, 0.48, 0.2, 0.08]
 
     var body: some View {
@@ -559,9 +559,9 @@ private struct PrivacyScene: View {
             .frame(width: 138, height: 226)
             .scenePanel(34)
             .popIn(0.6 + 0.4 * Motion.pop(t, 0, 0.6))
-            chip("lock.shield.fill", "Защита входа", 3).popIn(Motion.pop(t, 1.3)).offset(x: -82, y: -74 + Motion.sway(t, 4))
-            chip("nosign", "Без рекламы", 5).popIn(Motion.pop(t, 1.5)).offset(x: 94, y: 46 + Motion.sway(t, 4, shift: 2))
-            chip("doc.fill", "Копия в файл", 2).popIn(Motion.pop(t, 1.7)).offset(x: -74, y: 96 + Motion.sway(t, 4, shift: 4))
+            chip("lock.shield.fill", tr("Защита входа"), 3).popIn(Motion.pop(t, 1.3)).offset(x: -82, y: -74 + Motion.sway(t, 4))
+            chip("nosign", tr("Без рекламы"), 5).popIn(Motion.pop(t, 1.5)).offset(x: 94, y: 46 + Motion.sway(t, 4, shift: 2))
+            chip("doc.fill", tr("Копия в файл"), 2).popIn(Motion.pop(t, 1.7)).offset(x: -74, y: 96 + Motion.sway(t, 4, shift: 4))
         }
     }
 

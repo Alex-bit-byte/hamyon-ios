@@ -23,7 +23,7 @@ struct PaywallView: View {
                                 if let feature { Text(feature.title).font(.app(.headline)) }
                             }
                         }
-                        Text(feature?.message ?? "Больше возможностей, когда они понадобятся.").foregroundStyle(Palette.note)
+                        Text(feature?.message ?? tr("Больше возможностей, когда они понадобятся.")).foregroundStyle(Palette.note)
                     }
                     PlusStory(first: feature) { wave += 1 }
                     PlusOffers { dismiss() }

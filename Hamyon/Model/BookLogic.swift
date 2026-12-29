@@ -338,17 +338,18 @@ extension Book {
             .sorted { $0.amount > $1.amount }
     }
 
-    /// Income and expense per bucket (day for a week or month, month for a year or everything).
+    /// Income and expense per bucket (a day, or a month for a long period).
     func cashFlow(in period: Period, accounts ids: Set<UUID>? = nil) -> [FlowPoint] {
         let calendar = AppCalendar.current
         var range = period.range
         if period.mode == .all {
             guard let first = records.map(\.date).min() else { return [] }
-            range = DateRange(start: calendar.dateInterval(of: .month, for: first)?.start ?? first, end: .now)
+            range = DateRange(start: first, end: .now)
         }
-        let unit: Calendar.Component = (period.mode == .year || period.mode == .all) ? .month : .day
+        let unit: Calendar.Component = period.flowsByMonth ? .month : .day
         var points: [FlowPoint] = []
-        var cursor = range.start
+        // Whole calendar months, also when the period starts in the middle of one.
+        var cursor = unit == .month ? calendar.dateInterval(of: .month, for: range.start)?.start ?? range.start : range.start
         let counted = statRecords(in: range, accounts: ids)
         while cursor < range.end, points.count < 400 {
             let next = calendar.date(byAdding: unit, value: 1, to: cursor) ?? range.end
@@ -460,7 +461,8 @@ extension Book {
         let ids = ids ?? statsAccountIDs
         let calendar = AppCalendar.current
         let today = now.startOfDay
-        let rest = DateRange(start: max(today, range.start), end: range.end)
+        // From today, also for a period that starts later: the money is spent on the way to it too.
+        let rest = DateRange(start: today, end: range.end)
         // Everything not yet recorded or skipped up to the end of the period, overdue payments included:
         // that money is still going to move.
         let due = DateRange(start: .distantPast, end: range.end)
@@ -477,6 +479,14 @@ extension Book {
             }
         }
 
+        // A planned transfer between a counted account and one outside the statistics changes the balance as well.
+        for payment in self.planned where payment.type == .transfer {
+            let leaves = ids.contains(payment.accountID), arrives = payment.toAccountID.map(ids.contains) ?? false
+            guard leaves != arrives else { continue }
+            let value = toBase(payment.amount, currency(of: payment.accountID)) * Minor(occurrences(of: payment, in: due).count)
+            planned += arrives ? value : -value
+        }
+
         let loans = -loanPayments(in: due, accounts: ids)
 
         // Debts the user owes and has to pay back by the end of the period (overdue ones too).
@@ -487,7 +497,7 @@ extension Book {
         }
 
         let days = rest.days
-        let budgetsLeft = budgetReserve(daysLeft: days, now: now)
+        let budgetsLeft = budgetReserve(until: range.end, now: now)
 
         let lookBack = DateRange(start: calendar.date(byAdding: .day, value: -30, to: today) ?? today, end: today)
         let spending = statRecords(in: lookBack, accounts: ids).filter {
@@ -512,10 +522,11 @@ extension Book {
                                debts: debts, usual: usual, budgets: -(budgetsLeft + inBudgets), uncovered: uncovered, daysLeft: days)
     }
 
-    /// What the budgets that are running now still allow to be spent in the next `daysLeft` days, not counting the
+    /// What the budgets that are running now still allow to be spent before `end`, not counting the
     /// planned payments inside them (those are taken separately). Never negative.
     /// A budget that lies wholly inside another one (same period) is skipped: its spending is already limited there.
-    private func budgetReserve(daysLeft: Int, now: Date) -> Minor {
+    private func budgetReserve(until end: Date, now: Date) -> Minor {
+        let daysLeft = DateRange(start: now.startOfDay, end: end).days
         let running = budgets.filter { range(of: $0, at: now).contains(now) }
         var total: Minor = 0
         for (index, budget) in running.enumerated() {
@@ -528,15 +539,37 @@ extension Book {
             let free = max(0, status.limit - status.spent - status.planned)
             let left = max(1, DateRange(start: now.startOfDay, end: status.range.end).days)
             switch budget.period {
-            case .month:
-                total += free
-            case .week:
-                // The rest of this week, and the same weekly limit for the weeks after it.
-                total += free + Minor((Double(budget.amount) * Double(max(0, daysLeft - left)) / 7).rounded())
+            case .week, .month:
+                // The rest of this week or month, and the same limit for the ones after it.
+                total += free + laterReserve(of: budget, from: status.range.end, until: end)
             case .year, .once:
                 // Spread evenly over what is left of the budget.
                 total += Minor((Double(free) * min(1, Double(daysLeft) / Double(left))).rounded())
             }
+        }
+        return total
+    }
+
+    /// The limits of the coming periods of a repeating budget, the last one in proportion to its days,
+    /// each without the planned payments inside it.
+    private func laterReserve(of budget: Budget, from start: Date, until end: Date) -> Minor {
+        guard start < end else { return 0 }
+        let rest = DateRange(start: start, end: end)
+        let due = planned
+            .filter { matches(budget, $0.type, account: $0.accountID, category: $0.categoryID, labels: $0.labelIDs) }
+            .flatMap { payment in
+                let value = toBase(payment.amount, currency(of: payment.accountID))
+                return occurrences(of: payment, in: rest).map { (date: $0, value: value) }
+            }
+        var total: Minor = 0
+        var cursor = start
+        while cursor < end {
+            let whole = range(of: budget, at: cursor)
+            guard whole.end > cursor else { break }
+            let part = DateRange(start: cursor, end: min(whole.end, end))
+            let limit = Minor((Double(budget.amount) * Double(part.days) / Double(max(1, whole.days))).rounded())
+            total += max(0, limit - due.reduce(Minor(0)) { part.contains($1.date) ? $0 + $1.value : $0 })
+            cursor = whole.end
         }
         return total
     }
@@ -787,7 +820,7 @@ extension Book {
         guard amount > 0 else { return }
         records.append(Record(type: moved > 0 ? .expense : .income, amount: amount, accountID: accountID,
                               categoryID: goalsCategoryID(kind), date: now,
-                              note: (moved > 0 ? "В цель: " : "Из цели: ") + goal.name, goalID: goal.id))
+                              note: moved > 0 ? tr("В цель: \(goal.name)") : tr("Из цели: \(goal.name)"), goalID: goal.id))
     }
 
     static func progress(of goal: Goal) -> Double {
@@ -814,10 +847,13 @@ extension Book {
         records.filter { $0.debtID == debt.id && $0.type == Book.repaymentType(debt.direction) }.sorted { $0.date > $1.date }
     }
 
-    /// What came back, in the debt's currency: a repayment through an account in another currency is converted.
+    /// What came back, in the debt's currency: a repayment through an account in another currency is converted
+    /// at the rate kept with its record, so a new rate does not change a debt in the base currency.
     func repaid(_ debt: Debt) -> Minor {
         let target = currency(of: debt.accountID)
-        return repayments(of: debt).reduce(0) { $0 + convert($1.amount, from: currency(of: $1.accountID), to: target) }
+        return repayments(of: debt).reduce(0) { sum, record in
+            sum + (currency(of: record.accountID) == target ? record.amount : convert(inBase(record), from: baseCurrency, to: target))
+        }
     }
 
     func remaining(_ debt: Debt) -> Minor {

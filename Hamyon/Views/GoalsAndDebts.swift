@@ -59,8 +59,8 @@ struct GoalsView: View {
         List {
             if book.goals.isEmpty {
                 ListSection {
-                    EmptyHint(title: "Целей нет", message: "Машина, отпуск, подушка безопасности: задайте сумму и дату, приложение посчитает, сколько откладывать.",
-                              icon: "flag", actionTitle: "Новая цель") { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } }
+                    EmptyHint(title: tr("Целей нет"), message: tr("Машина, отпуск, подушка безопасности: задайте сумму и дату, приложение посчитает, сколько откладывать."),
+                              icon: "flag", actionTitle: tr("Новая цель")) { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } }
                 }
                 .cardRows()
             }
@@ -80,10 +80,10 @@ struct GoalsView: View {
                                     EmptyView()
                                 } else if goal.isFull {
                                     // Nothing left to add: the money can be taken out.
-                                    rowButton("Снять", icon: nil, tint: Palette.income) { withdrawOnly = true; depositing = goal }
+                                    rowButton(tr("Снять"), icon: nil, tint: Palette.income) { withdrawOnly = true; depositing = goal }
                                         .accessibilityLabel("Снять с цели «\(goal.name)»")
                                 } else {
-                                    rowButton("Внести", icon: "plus", tint: Palette.savingsButton) { withdrawOnly = false; depositing = goal }
+                                    rowButton(tr("Внести"), icon: "plus", tint: Palette.savingsButton) { withdrawOnly = false; depositing = goal }
                                         .accessibilityLabel("Внести в цель «\(goal.name)»")
                                 }
                             }
@@ -116,7 +116,7 @@ struct GoalsView: View {
         }
         .appListStyle()
         .pullToAdd { Entitlements.shared.attempt(.goals, in: store.book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } }
-        .navigationTitle("Цели")
+        .navigationTitle(tr("Цели"))
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -126,8 +126,8 @@ struct GoalsView: View {
         .entryPanel(item: $editing, height: 760) { GoalScreen(goal: $0.goal).appAppearance() }
         .paywall($paywall)
         .entryPanel(item: $depositing, height: 520) { GoalDeposit(goal: $0, withdrawOnly: withdrawOnly).appAppearance() }
-        .appDialog(item: $deleting, title: { "Удалить цель «\($0.name)»?" }, message: { _ in "Это нельзя отменить." },
-                   choices: { goal in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(goal: goal.id) }] })
+        .appDialog(item: $deleting, title: { tr("Удалить цель «\($0.name)»?") }, message: { _ in tr("Это нельзя отменить.") },
+                   choices: { goal in [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(goal: goal.id) }] })
     }
 
     /// A wide button under a goal.
@@ -159,20 +159,23 @@ struct GoalDeposit: View {
     var withdrawOnly = false
     @Environment(Store.self) private var store
     private let close = SheetCloser()
+    @State private var leaving = LeaveQuestion()
     @State private var amountText = ""
     @State private var keypadShown = true
     @State private var withdrawing = false
     /// The account the money comes from, or goes back to. Nil only marks the sum, without moving money.
     @State private var accountID: UUID?
 
+    private var entry: [AnyHashable] { [Money.parse(amountText) ?? 0] }
+
     var body: some View {
         FormChrome {
             Form {
                 ListSection {
                     if !withdrawOnly {
-                        SegmentedChoice("Действие", selection: $withdrawing, options: [(false, "Внести"), (true, "Снять")])
+                        SegmentedChoice(tr("Действие"), selection: $withdrawing, options: [(false, tr("Внести")), (true, tr("Снять"))])
                     }
-                    AmountInput(title: withdrawOnly ? "Сколько снять" : "Сумма", text: $amountText, tint: withdrawing ? Palette.expense : Palette.savingsButton,
+                    AmountInput(title: withdrawOnly ? tr("Сколько снять") : tr("Сумма"), text: $amountText, tint: withdrawing ? Palette.expense : Palette.savingsButton,
                                 currency: store.book.baseCurrency, keypadShown: $keypadShown)
                     Picker(withdrawing ? "На счёт" : "Со счёта", selection: $accountID) {
                         Text("Не двигать деньги").tag(UUID?.none)
@@ -180,11 +183,11 @@ struct GoalDeposit: View {
                     }
                 } footer: {
                     Text((withdrawOnly
-                          ? "Цель накоплена. Снимите часть, и она вернётся в активные, или снимите всё, чтобы отметить её достигнутой. "
+                          ? tr("Цель накоплена. Снимите часть, и она вернётся в активные, или снимите всё, чтобы отметить её достигнутой.") + " "
                           : "")
                          + (accountID == nil
-                            ? "Без счёта это только отметка суммы: деньги нигде не списываются."
-                            : (withdrawing ? "Сумма придёт на выбранный счёт записью дохода." : "Сумма спишется с выбранного счёта записью расхода.")))
+                            ? tr("Без счёта это только отметка суммы: деньги нигде не списываются.")
+                            : (withdrawing ? tr("Сумма придёт на выбранный счёт записью дохода.") : tr("Сумма спишется с выбранного счёта записью расхода."))))
                 }
                 .cardRows()
                 if withdrawOnly {
@@ -204,7 +207,7 @@ struct GoalDeposit: View {
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
             .formChrome(goal.name) {
-                Button("Отмена") { close() }
+                Button("Отмена") { leaving.cancel(entry) { close() } }
             } confirm: {
                 Button("Готово") {
                         if let amount = Money.parse(amountText), amount > 0 {
@@ -215,9 +218,11 @@ struct GoalDeposit: View {
                     .keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
+            .leaveGuard($leaving, entry: entry, isNew: true) { close() }
             .onAppear {
                 if withdrawOnly { withdrawing = true }
                 accountID = store.book.sortedAccounts().first?.id
+                leaving.open(with: entry)
             }
         }
     }
@@ -227,6 +232,7 @@ struct GoalForm: View {
     let goal: Goal?
     @Environment(Store.self) private var store
     private let close = SheetCloser()
+    @State private var leaving = LeaveQuestion()
     @State private var draft = Goal(name: "", target: 0)
     @State private var targetText = ""
     @State private var savedText = ""
@@ -237,6 +243,8 @@ struct GoalForm: View {
     @State private var confirmingDelete = false
     @State private var problem: String?
 
+    private var entry: [AnyHashable] { [draft, Money.parse(targetText) ?? 0, Money.parse(savedText) ?? 0, hasDate] }
+
     var body: some View {
         let currency = store.book.baseCurrency
         FormChrome {
@@ -245,7 +253,7 @@ struct GoalForm: View {
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Отпуск»"))
                         .accessibilityLabel("Название")
                         .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
-                    AmountInput(title: "Нужно накопить", text: $targetText, tint: Palette.savingsButton, currency: currency, keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
+                    AmountInput(title: tr("Нужно накопить"), text: $targetText, tint: Palette.savingsButton, currency: currency, keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                     HStack {
                         Text("Уже есть")
                         TextField("", text: $savedText, prompt: Text("0"))
@@ -268,8 +276,8 @@ struct GoalForm: View {
                     }
                 }
                 .cardRows()
-                ListSection("Значок") { IconChoice(selection: $draft.icon, tint: AppColors.color(draft.color)) }.cardRows()
-                ListSection("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                ListSection(tr("Значок")) { IconChoice(selection: $draft.icon, tint: AppColors.color(draft.color)) }.cardRows()
+                ListSection(tr("Цвет")) { ColorChoice(selection: $draft.color) }.cardRows()
                 ListSection { TextField("Заметка", text: $draft.note, axis: .vertical) }.cardRows()
                 if let goal {
                     ListSection {
@@ -278,20 +286,21 @@ struct GoalForm: View {
                         }
                     }
                     .cardRows()
-                    .appDialog(isPresented: $confirmingDelete, title: "Удалить цель «\(goal.name)»?",
-                               choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(goal: goal.id); close() }])
+                    .appDialog(isPresented: $confirmingDelete, title: tr("Удалить цель «\(goal.name)»?"),
+                               choices: [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(goal: goal.id); close() }])
                 }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(goal == nil ? "Новая цель" : "Цель") {
-                Button("Отмена") { close() }
+            .formChrome(goal == nil ? tr("Новая цель") : tr("Цель")) {
+                Button("Отмена") { leaving.cancel(entry) { close() } }
             } confirm: {
                 Button("Сохранить", action: save).keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $targetText, shown: $keypadShown)
-            .onAppear {
+            .leaveGuard($leaving, entry: entry, isNew: goal == nil) { close() }
+            .onFirstAppear {
                 if let goal {
                     draft = goal
                     targetText = Money.editable(goal.target)
@@ -300,24 +309,26 @@ struct GoalForm: View {
                 } else {
                     draft.color = store.book.goals.count + 2
                 }
+                leaving.open(with: entry)
             }
-            .alert("Проверьте цель", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("Понятно", role: .cancel) {}
+            .alert(tr("Проверьте цель"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(problem ?? "") }
         }
     }
 
     private func save() {
         let name = draft.name.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { problem = "Введите название."; return }
-        guard let target = Money.parse(targetText), target > 0 else { problem = "Введите сумму цели больше нуля."; return }
+        guard !name.isEmpty else { problem = tr("Введите название."); return }
+        guard let target = Money.parse(targetText), target > 0 else { problem = tr("Введите сумму цели больше нуля."); return }
         let saved = savedText.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : Money.parse(savedText)
-        guard let saved else { problem = "«Уже есть» введено неверно."; return }
+        guard let saved else { problem = tr("«Уже есть» введено неверно."); return }
         var goal = draft
         goal.name = name
         goal.target = target
         goal.saved = saved
-        if !hasDate { goal.desiredDate = nil }
+        // The picker shows today until it is touched.
+        goal.desiredDate = hasDate ? goal.desiredDate ?? .now : nil
         store.save(goal)
         close()
     }
@@ -336,8 +347,8 @@ struct DebtsView: View {
         List {
             if book.debts.isEmpty {
                 ListSection {
-                    EmptyHint(title: "Долгов нет", message: "Отмечайте, кому дали в долг и у кого взяли. Возвраты уменьшают остаток.",
-                              icon: "person.2.fill", actionTitle: "Новый долг") { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } }
+                    EmptyHint(title: tr("Долгов нет"), message: tr("Отмечайте, кому дали в долг и у кого взяли. Возвраты уменьшают остаток."),
+                              icon: "person.2.fill", actionTitle: tr("Новый долг")) { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
                 .cardRows()
             }
@@ -362,7 +373,7 @@ struct DebtsView: View {
             }
             let closed = book.debts.filter { $0.state != .active }
             if !closed.isEmpty {
-                ListSection("Закрытые") {
+                ListSection(tr("Закрытые")) {
                     ForEach(closed) { debt in
                         NavigationLink { DebtDetailView(debtID: debt.id) } label: { DebtRow(debt: debt, book: book) }
                             .deleteSwipe { deleting = debt }
@@ -373,10 +384,10 @@ struct DebtsView: View {
         }
         .appListStyle()
         .pullToAdd { Entitlements.shared.attempt(.debts, in: store.book, paywall: { paywall = $0 }) { adding = true } }
-        .navigationTitle("Долги")
+        .navigationTitle(tr("Долги"))
         .inlineTitle()
-        .appDialog(item: $deleting, title: { "Удалить долг «\($0.person)»?" }, message: { _ in "Уже сделанные записи останутся." },
-                   choices: { debt in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(debt: debt.id) }] })
+        .appDialog(item: $deleting, title: { tr("Удалить долг «\($0.person)»?") }, message: { _ in tr("Уже сделанные записи останутся.") },
+                   choices: { debt in [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(debt: debt.id) }] })
         .toolbar {
             ToolbarItem(placement: .primaryAction) { Button { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый долг", systemImage: "plus") } }
         }
@@ -441,10 +452,10 @@ struct DebtDetailView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(debt.direction == .lent ? "\(debt.person) должен вам" : "Вы должны: \(debt.person)")
                             .font(.app(.subheadline).weight(.semibold)).foregroundStyle(Palette.note)
-                        HeroAmount(caption: "Осталось", amount: book.remaining(debt), currency: currency)
+                        HeroAmount(caption: tr("Осталось"), amount: book.remaining(debt), currency: currency)
                         ProgressBar(value: debt.amount > 0 ? Double(book.repaid(debt)) / Double(debt.amount) : 0, warnAt: 2, tint: Palette.income)
-                        AmountLine(title: "Сумма долга", amount: Money.double(debt.amount))
-                        AmountLine(title: "Возвращено", amount: Money.double(book.repaid(debt)), tint: Palette.income)
+                        AmountLine(title: tr("Сумма долга"), amount: Money.double(debt.amount))
+                        AmountLine(title: tr("Возвращено"), amount: Money.double(book.repaid(debt)), tint: Palette.income)
                         if let due = debt.dueDate { HStack { Text("Срок").foregroundStyle(Palette.note); Spacer(); Text(due.shortDate) } }
                         if !debt.note.isEmpty { Text(debt.note).foregroundStyle(Palette.note) }
                     }
@@ -465,7 +476,7 @@ struct DebtDetailView: View {
                     }
                     .cardRows()
                 }
-                ListSection("Возвраты") {
+                ListSection(tr("Возвраты")) {
                     let repayments = book.repayments(of: debt)
                     if repayments.isEmpty { Text("Пока ничего не вернули").foregroundStyle(Palette.note) }
                     ForEach(repayments) { record in
@@ -490,25 +501,25 @@ struct DebtDetailView: View {
             .entryPanel(isPresented: $repaying, height: 560) { RepaymentForm(debt: debt).appAppearance() }
             .appDialog(item: $confirming, title: { action in
                 switch action {
-                case .close: "Закрыть долг?"
-                case .forgive: "Простить долг?"
-                case .delete: "Удалить долг?"
+                case .close: tr("Закрыть долг?")
+                case .forgive: tr("Простить долг?")
+                case .delete: tr("Удалить долг?")
                 }
             }, message: { action in
                 switch action {
-                case .close: "Долг уйдёт в закрытые. Баланс не изменится."
-                case .forgive: "Остаток не вернётся, баланс счёта не изменится. Долг уйдёт в закрытые."
-                case .delete: "Долг исчезнет из списка. Записи о выдаче и возвратах останутся обычными записями."
+                case .close: tr("Долг уйдёт в закрытые. Баланс не изменится.")
+                case .forgive: tr("Остаток не вернётся, баланс счёта не изменится. Долг уйдёт в закрытые.")
+                case .delete: tr("Долг исчезнет из списка. Записи о выдаче и возвратах останутся обычными записями.")
                 }
             }) { action in
                 switch action {
-                case .close: [DialogChoice(title: "Закрыть", icon: "checkmark.seal", kind: .primary) { store.setState(.closed, debt: debt.id) }]
-                case .forgive: [DialogChoice(title: "Простить", icon: "heart", kind: .primary) { store.setState(.forgiven, debt: debt.id) }]
-                case .delete: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(debt: debt.id); dismiss() }]
+                case .close: [DialogChoice(title: tr("Закрыть"), icon: "checkmark.seal", kind: .primary) { store.setState(.closed, debt: debt.id) }]
+                case .forgive: [DialogChoice(title: tr("Простить"), icon: "heart", kind: .primary) { store.setState(.forgiven, debt: debt.id) }]
+                case .delete: [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(debt: debt.id); dismiss() }]
                 }
             }
         } else {
-            EmptyHint(title: "Долг удалён", message: "", icon: "trash")
+            EmptyHint(title: tr("Долг удалён"), message: "", icon: "trash")
         }
     }
 }
@@ -517,6 +528,7 @@ struct DebtForm: View {
     let debt: Debt?
     @Environment(Store.self) private var store
     private let close = SheetCloser()
+    @State private var leaving = LeaveQuestion()
     @State private var draft = Debt(direction: .lent, person: "", accountID: UUID(), amount: 0, date: .now)
     @State private var amountText = ""
     @State private var hasDue = false
@@ -525,16 +537,18 @@ struct DebtForm: View {
     @State private var amountFocus = false
     @State private var problem: String?
 
+    private var entry: [AnyHashable] { [draft, Money.parse(amountText) ?? 0, hasDue] }
+
     var body: some View {
         let book = store.book
         FormChrome {
             Form {
                 ListSection {
-                    SegmentedChoice("Направление", selection: $draft.direction, options: DebtDirection.allCases.map { ($0, $0.verb) })
+                    SegmentedChoice(tr("Направление"), selection: $draft.direction, options: DebtDirection.allCases.map { ($0, $0.verb) })
                     .disabled(debt != nil)
                     TextField(draft.direction == .lent ? "Кому" : "У кого", text: $draft.person)
                         .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.person.isEmpty)
-                    AmountInput(title: "Сумма", text: $amountText, tint: draft.direction == .lent ? Palette.loan : Palette.balance,
+                    AmountInput(title: tr("Сумма"), text: $amountText, tint: draft.direction == .lent ? Palette.loan : Palette.balance,
                                 currency: book.currency(of: draft.accountID), keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                     Picker(draft.direction == .lent ? "С какого счёта" : "На какой счёт", selection: $draft.accountID) {
                         ForEach(book.sortedAccounts()) { Text($0.name).tag($0.id) }
@@ -555,13 +569,14 @@ struct DebtForm: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(debt == nil ? "Новый долг" : "Долг") {
-                Button("Отмена") { close() }
+            .formChrome(debt == nil ? tr("Новый долг") : tr("Долг")) {
+                Button("Отмена") { leaving.cancel(entry) { close() } }
             } confirm: {
                 Button("Сохранить", action: save).keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
-            .onAppear {
+            .leaveGuard($leaving, entry: entry, isNew: debt == nil) { close() }
+            .onFirstAppear {
                 if let debt {
                     draft = debt
                     amountText = Money.editable(debt.amount)
@@ -569,22 +584,24 @@ struct DebtForm: View {
                 } else if let first = book.sortedAccounts().first {
                     draft.accountID = first.id
                 }
+                leaving.open(with: entry)
             }
-            .alert("Проверьте долг", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("Понятно", role: .cancel) {}
+            .alert(tr("Проверьте долг"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(problem ?? "") }
         }
     }
 
     private func save() {
         let person = draft.person.trimmingCharacters(in: .whitespaces)
-        guard !person.isEmpty else { problem = "Укажите, кто должен или кому."; return }
-        guard let amount = Money.parse(amountText), amount > 0 else { problem = "Введите сумму больше нуля."; return }
-        guard store.book.account(draft.accountID) != nil else { problem = "Выберите счёт."; return }
+        guard !person.isEmpty else { problem = tr("Укажите, кто должен или кому."); return }
+        guard let amount = Money.parse(amountText), amount > 0 else { problem = tr("Введите сумму больше нуля."); return }
+        guard store.book.account(draft.accountID) != nil else { problem = tr("Выберите счёт."); return }
         var debt = draft
         debt.person = person
         debt.amount = amount
-        if !hasDue { debt.dueDate = nil }
+        // The picker shows today until it is touched.
+        debt.dueDate = hasDue ? debt.dueDate ?? .now : nil
         store.save(debt)
         close()
     }
@@ -594,37 +611,43 @@ struct RepaymentForm: View {
     let debt: Debt
     @Environment(Store.self) private var store
     private let close = SheetCloser()
+    @State private var leaving = LeaveQuestion()
     @State private var amountText = ""
     @State private var accountID = UUID()
     @State private var date = Date.now
     @State private var keypadShown = true
+
+    private var entry: [AnyHashable] { [Money.parse(amountText) ?? 0] }
 
     var body: some View {
         let book = store.book
         FormChrome {
             Form {
                 ListSection {
-                    AmountInput(title: debt.direction == .lent ? "Сколько получили" : "Сколько вернули", text: $amountText, tint: Book.repaymentType(debt.direction).tint,
+                    AmountInput(title: debt.direction == .lent ? tr("Сколько получили") : tr("Сколько вернули"), text: $amountText, tint: Book.repaymentType(debt.direction).tint,
                                 currency: book.currency(of: accountID), keypadShown: $keypadShown)
                     Picker(debt.direction == .lent ? "На счёт" : "Со счёта", selection: $accountID) {
                         ForEach(book.sortedAccounts()) { Text($0.name).tag($0.id) }
                     }
                     DatePicker("Дата", selection: $date)
                 } footer: {
-                    Text((debt.direction == .lent ? "Осталось получить: " : "Осталось вернуть: ") + Money.format(book.remaining(debt), book.currency(of: debt.accountID))
-                         + ". Часть можно вносить сколько угодно раз, каждый раз с нужного счёта.")
+                    let left = Money.format(book.remaining(debt), book.currency(of: debt.accountID))
+                    Text((debt.direction == .lent ? tr("Осталось получить: \(left).") : tr("Осталось вернуть: \(left).")) + " "
+                         + tr("Часть можно вносить сколько угодно раз, каждый раз с нужного счёта."))
                 }
                 .cardRows()
                 ListSection {
-                    Button(debt.direction == .lent ? "Получили всё" : "Вернули всё") { amountText = Money.editable(book.remaining(debt)) }
+                    Button(debt.direction == .lent ? "Получили всё" : "Вернули всё") {
+                        amountText = Money.editable(book.convert(book.remaining(debt), from: book.currency(of: debt.accountID), to: book.currency(of: accountID)))
+                    }
                 }
                 .cardRows()
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(debt.direction == .lent ? "Получение долга" : "Возврат долга") {
-                Button("Отмена") { close() }
+            .formChrome(debt.direction == .lent ? tr("Получение долга") : tr("Возврат долга")) {
+                Button("Отмена") { leaving.cancel(entry) { close() } }
             } confirm: {
                 Button("Сохранить") {
                         if let amount = Money.parse(amountText), amount > 0 {
@@ -635,7 +658,16 @@ struct RepaymentForm: View {
                     .keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
-            .onAppear { accountID = debt.accountID }
+            .leaveGuard($leaving, entry: entry, isNew: true) { close() }
+            .onAppear {
+                accountID = debt.accountID
+                leaving.open(with: entry)
+            }
+            // The amount is in the currency of the account: another one gets it converted.
+            .onChange(of: accountID) { old, new in
+                guard book.account(old) != nil, let amount = Money.parse(amountText) else { return }
+                amountText = Money.editable(book.convert(amount, from: book.currency(of: old), to: book.currency(of: new)))
+            }
         }
     }
 }

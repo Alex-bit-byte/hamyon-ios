@@ -13,23 +13,23 @@ enum HomeChart: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .balance: "Баланс"
-        case .forecast: "К концу месяца"
-        case .days: "Траты по дням"
-        case .pace: "Темп трат"
-        case .months: "Доходы и расходы"
-        case .categories: "Траты по категориям"
+        case .balance: tr("Баланс")
+        case .forecast: tr("К концу месяца")
+        case .days: tr("Траты по дням")
+        case .pace: tr("Темп трат")
+        case .months: tr("Доходы и расходы")
+        case .categories: tr("Траты по категориям")
         }
     }
 
     var purpose: String {
         switch self {
-        case .balance: "Как менялся за месяц"
-        case .forecast: "Сколько останется и сколько можно отложить"
-        case .days: "Сколько ушло в каждый день"
-        case .pace: "Этот месяц рядом с прошлым"
-        case .months: "За последние полгода"
-        case .categories: "На что ушло больше всего"
+        case .balance: tr("Как менялся за месяц")
+        case .forecast: tr("Сколько останется и сколько можно отложить")
+        case .days: tr("Сколько ушло в каждый день")
+        case .pace: tr("Этот месяц рядом с прошлым")
+        case .months: tr("За последние полгода")
+        case .categories: tr("На что ушло больше всего")
         }
     }
 

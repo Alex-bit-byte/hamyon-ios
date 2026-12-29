@@ -1,0 +1,3636 @@
+{
+  "sourceLanguage" : "ru",
+  "strings" : {
+    "air.conditioner.horizontal.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conditioner conditioning =aircon climate =ac"
+          }
+        }
+      }
+    },
+    "airplane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "travel =trip flight plane airline =air vacation holiday =ticket =tickets"
+          }
+        }
+      }
+    },
+    "airplane.departure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "departure =flight =flights airfare"
+          }
+        }
+      }
+    },
+    "airpods" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "airpod earbud"
+          }
+        }
+      }
+    },
+    "alarm.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=alarm =clock"
+          }
+        }
+      }
+    },
+    "allergens.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allerg antihistamine"
+          }
+        }
+      }
+    },
+    "american.football.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rugby american-football"
+          }
+        }
+      }
+    },
+    "antenna.radiowaves.left.and.right" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "antenna satellite"
+          }
+        }
+      }
+    },
+    "app.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=app =apps application software =program =programs subscription"
+          }
+        }
+      }
+    },
+    "applewatch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=watch =watches smartwatch wearable gadget"
+          }
+        }
+      }
+    },
+    "arcade.stick.console.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "arcade slot-machine"
+          }
+        }
+      }
+    },
+    "archivebox.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "storage warehouse archive"
+          }
+        }
+      }
+    },
+    "arrow.down.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "incoming receipt =inflow deposit"
+          }
+        }
+      }
+    },
+    "arrow.left.arrow.right" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=debt =debts borrow =lend lending exchange transfer"
+          }
+        }
+      }
+    },
+    "arrow.up.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "outgoing =debit write-off outflow"
+          }
+        }
+      }
+    },
+    "arrow.uturn.backward.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "refund reimburs compensat =return =returns rebate"
+          }
+        }
+      }
+    },
+    "atom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "physics science"
+          }
+        }
+      }
+    },
+    "backpack.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "school backpack"
+          }
+        }
+      }
+    },
+    "bag.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "shopping purchase =buy =bag =bags =mall"
+          }
+        }
+      }
+    },
+    "balloon.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "balloon attraction amusement"
+          }
+        }
+      }
+    },
+    "bandage.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bandage plaster injur trauma"
+          }
+        }
+      }
+    },
+    "banknote.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "money =cash salary bonus income advance pension stipend scholarship"
+          }
+        }
+      }
+    },
+    "barcode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barcode bar-code"
+          }
+        }
+      }
+    },
+    "baseball.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "baseball softball"
+          }
+        }
+      }
+    },
+    "basket.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "basket minimarket grocer convenience"
+          }
+        }
+      }
+    },
+    "basketball.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "basketball hoops"
+          }
+        }
+      }
+    },
+    "bathtub.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=bath bathtub bathroom sauna bathhouse"
+          }
+        }
+      }
+    },
+    "battery.100percent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "powerbank battery batteries"
+          }
+        }
+      }
+    },
+    "beach.umbrella.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beach =sea seaside vacation resort holiday"
+          }
+        }
+      }
+    },
+    "bed.double.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=bed =beds hotel hostel bedroom mattress bedding lodging accommodation"
+          }
+        }
+      }
+    },
+    "bell.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reminder =bell"
+          }
+        }
+      }
+    },
+    "bicycle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bicycle =bike =bikes bikeshare"
+          }
+        }
+      }
+    },
+    "binoculars.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "binoculars sightseeing observ"
+          }
+        }
+      }
+    },
+    "bird.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=bird =birds parrot poultry chicken"
+          }
+        }
+      }
+    },
+    "birthday.cake.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=cake sweets dessert icecream bakery pastr =bread birthday chocolate candy"
+          }
+        }
+      }
+    },
+    "bitcoinsign.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "crypto bitcoin"
+          }
+        }
+      }
+    },
+    "bolt.car.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "electric-car =ev hybrid tesla"
+          }
+        }
+      }
+    },
+    "bolt.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "electricity energy utilit =power"
+          }
+        }
+      }
+    },
+    "bolt.heart.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=cardio dispensary"
+          }
+        }
+      }
+    },
+    "book.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=book =books reading literature library bookstore"
+          }
+        }
+      }
+    },
+    "bookmark.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bookmark =saved"
+          }
+        }
+      }
+    },
+    "books.vertical.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "library textbook"
+          }
+        }
+      }
+    },
+    "box.truck.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=van =vans movers relocation"
+          }
+        }
+      }
+    },
+    "brain.head.profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "psycholog psychotherap therapy =mental =brain neurolog self-development"
+          }
+        }
+      }
+    },
+    "briefcase.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=work =job salary =wage =wages business paycheck =payroll contract"
+          }
+        }
+      }
+    },
+    "bubbles.and.sparkles.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cleaning cleaner detergent chemical =clean supplies"
+          }
+        }
+      }
+    },
+    "building.2.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=flat =flats condo realestate real-estate property office =hoa apartment"
+          }
+        }
+      }
+    },
+    "building.columns" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "museum monument"
+          }
+        }
+      }
+    },
+    "building.columns.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=bank =banks banking finance deposit government"
+          }
+        }
+      }
+    },
+    "building.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dormitor =dorm building =tower"
+          }
+        }
+      }
+    },
+    "bus.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=bus =buses transport transit =fare =fares commut trolleybus minibus"
+          }
+        }
+      }
+    },
+    "cabinet.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cabinet wardrobe closet cupboard dresser shelv"
+          }
+        }
+      }
+    },
+    "cable.connector" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=cable =cables =wire =wires =cord =cords"
+          }
+        }
+      }
+    },
+    "cablecar.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cablecar cable-car funicular ski-lift gondola"
+          }
+        }
+      }
+    },
+    "calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "monthly calendar annual yearly"
+          }
+        }
+      }
+    },
+    "camera.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "photo camera"
+          }
+        }
+      }
+    },
+    "camera.macro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flower bouquet florist"
+          }
+        }
+      }
+    },
+    "car.2.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "traffic fleet carpool rideshar"
+          }
+        }
+      }
+    },
+    "car.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=car =cars taxi =cab =cabs uber =auto automobile carsharing vehicle"
+          }
+        }
+      }
+    },
+    "car.side.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vehicle automobile auto-loan car-loan sedan"
+          }
+        }
+      }
+    },
+    "carrot.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vegetabl veggie fruit greens =market produce salad carrot potato"
+          }
+        }
+      }
+    },
+    "cart.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "grocer supermarket hypermarket food =shop store"
+          }
+        }
+      }
+    },
+    "cat.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=cat =cats kitten kitty"
+          }
+        }
+      }
+    },
+    "chair.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chair armchair furniture"
+          }
+        }
+      }
+    },
+    "character.book.closed.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "language english tutor dictionary =course =courses"
+          }
+        }
+      }
+    },
+    "chart.bar.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=report =reports analytic statistic"
+          }
+        }
+      }
+    },
+    "chart.line.downtrend.xyaxis" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=loss =losses"
+          }
+        }
+      }
+    },
+    "chart.line.uptrend.xyaxis" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "invest stock dividend trading =shares"
+          }
+        }
+      }
+    },
+    "chart.pie.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=share =shares budget"
+          }
+        }
+      }
+    },
+    "checkmark.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mandatory obligator required"
+          }
+        }
+      }
+    },
+    "checkmark.seal.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=exam =exams certificat licens"
+          }
+        }
+      }
+    },
+    "clock.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=time urgent"
+          }
+        }
+      }
+    },
+    "cloud.rain.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=rain =rainy"
+          }
+        }
+      }
+    },
+    "coat.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=coat =coats raincoat"
+          }
+        }
+      }
+    },
+    "comb.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=hair hairstyl =comb"
+          }
+        }
+      }
+    },
+    "computermouse.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=mouse mice"
+          }
+        }
+      }
+    },
+    "creditcard.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=loan =loans =credit card =payment installment instalment"
+          }
+        }
+      }
+    },
+    "cross.case.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "health medical medicine hospital clinic treatment firstaid"
+          }
+        }
+      }
+    },
+    "cross.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ambulance =urgent hospital"
+          }
+        }
+      }
+    },
+    "crown.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "premium luxury =vip =crown"
+          }
+        }
+      }
+    },
+    "cup.and.saucer.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "coffee =tea teahouse cappuccino latte breakfast"
+          }
+        }
+      }
+    },
+    "curtains.closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "curtain blinds drapes"
+          }
+        }
+      }
+    },
+    "desktopcomputer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "computer electronic monitor hardware =pc"
+          }
+        }
+      }
+    },
+    "diamond.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jewel =gold ring =rings diamond"
+          }
+        }
+      }
+    },
+    "dice.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "casino betting =bet =bets gambling lottery =dice"
+          }
+        }
+      }
+    },
+    "dishwasher.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dishwasher dishes"
+          }
+        }
+      }
+    },
+    "display" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=screen =display"
+          }
+        }
+      }
+    },
+    "doc.text.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=tax =taxes taxation document notary lawyer legal patent =duty"
+          }
+        }
+      }
+    },
+    "document.badge.clock.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "passport id-card"
+          }
+        }
+      }
+    },
+    "dog.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=dog =dogs puppy puppies"
+          }
+        }
+      }
+    },
+    "dollarsign.arrow.circlepath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "convert conversion currency-exchange"
+          }
+        }
+      }
+    },
+    "dollarsign.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dollar currenc"
+          }
+        }
+      }
+    },
+    "door.garage.closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "garage =gate =gates"
+          }
+        }
+      }
+    },
+    "door.left.hand.closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=door =doors intercom entrance"
+          }
+        }
+      }
+    },
+    "drop.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=water waterworks plumbing-bill drop sewerage"
+          }
+        }
+      }
+    },
+    "dryer.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dryer drying"
+          }
+        }
+      }
+    },
+    "dumbbell.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=gym =gyms fitness workout membership training"
+          }
+        }
+      }
+    },
+    "ear.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=ear =ears =ent hearing"
+          }
+        }
+      }
+    },
+    "engine.combustion.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=engine =engines =motor motor-oil"
+          }
+        }
+      }
+    },
+    "envelope.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=mail =letter =letters =email postage"
+          }
+        }
+      }
+    },
+    "eurosign.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=euro =euros"
+          }
+        }
+      }
+    },
+    "ev.charger.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "charging charger supercharg"
+          }
+        }
+      }
+    },
+    "exclamationmark.triangle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=fine =fines penalt accident unexpected emergency"
+          }
+        }
+      }
+    },
+    "externaldrive.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=disk =disks =drive =drives =usb ssd"
+          }
+        }
+      }
+    },
+    "eye.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=eye =eyes ophthalm optometr =vision"
+          }
+        }
+      }
+    },
+    "eyeglasses" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "glasses eyewear optic lenses =lens spectacles"
+          }
+        }
+      }
+    },
+    "face.smiling.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cosmetolog facial =face =skin"
+          }
+        }
+      }
+    },
+    "fan.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=fan =fans ventilat extractor"
+          }
+        }
+      }
+    },
+    "ferry.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ferry ferries =ship =ships cruise =boat =boats yacht"
+          }
+        }
+      }
+    },
+    "figure.2.and.child.holdinghands" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "family families =kids =children parents relative"
+          }
+        }
+      }
+    },
+    "figure.and.child.holdinghands" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=kid =kids child =son =daughter kindergarten daycare nanny babysit alimony"
+          }
+        }
+      }
+    },
+    "figure.archery" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "archery shooting"
+          }
+        }
+      }
+    },
+    "figure.bowling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bowling =skittles"
+          }
+        }
+      }
+    },
+    "figure.boxing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boxing kickbox"
+          }
+        }
+      }
+    },
+    "figure.child" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "child grandson granddaughter grandchild"
+          }
+        }
+      }
+    },
+    "figure.climbing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "climbing bouldering"
+          }
+        }
+      }
+    },
+    "figure.dance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "danc choreograph ballet"
+          }
+        }
+      }
+    },
+    "figure.equestrian.sports" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=horse =horses equestrian riding"
+          }
+        }
+      }
+    },
+    "figure.fishing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fishing tackle angling"
+          }
+        }
+      }
+    },
+    "figure.golf" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "golf golfing"
+          }
+        }
+      }
+    },
+    "figure.gymnastics" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gymnast acrobat"
+          }
+        }
+      }
+    },
+    "figure.hiking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hiking =hike =hikes trekking"
+          }
+        }
+      }
+    },
+    "figure.ice.skating" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "skating =skates ice-skat =rink"
+          }
+        }
+      }
+    },
+    "figure.martial.arts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "martial karate judo wrestling taekwondo"
+          }
+        }
+      }
+    },
+    "figure.mind.and.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yoga meditat pilates massage"
+          }
+        }
+      }
+    },
+    "figure.outdoor.cycle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cycling =cycle"
+          }
+        }
+      }
+    },
+    "figure.pool.swim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "swim =pool waterpark"
+          }
+        }
+      }
+    },
+    "figure.roll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "disabilit disabled wheelchair"
+          }
+        }
+      }
+    },
+    "figure.run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sport running =run =jog jogging training marathon workout"
+          }
+        }
+      }
+    },
+    "figure.skiing.downhill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=ski skiing =skis"
+          }
+        }
+      }
+    },
+    "figure.snowboarding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "snowboard snowboarding"
+          }
+        }
+      }
+    },
+    "figure.stand.dress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "woman women =wife ladies"
+          }
+        }
+      }
+    },
+    "figure.strengthtraining.traditional" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barbell crossfit weightlift"
+          }
+        }
+      }
+    },
+    "figure.walk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "walking =walk =walks stroll"
+          }
+        }
+      }
+    },
+    "film.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "movie =film =films cinema"
+          }
+        }
+      }
+    },
+    "fireplace.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fireplace firewood chimney"
+          }
+        }
+      }
+    },
+    "fireworks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "firework new-year"
+          }
+        }
+      }
+    },
+    "fish.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=fish seafood sushi aquarium"
+          }
+        }
+      }
+    },
+    "flag.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=goal =goals =flag"
+          }
+        }
+      }
+    },
+    "flame.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=gas heating =heat firewood boiler =fire"
+          }
+        }
+      }
+    },
+    "flask.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chemistry experiment"
+          }
+        }
+      }
+    },
+    "folder.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "project folder"
+          }
+        }
+      }
+    },
+    "fork.knife" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cafe café restaurant lunch dinner breakfast canteen dining =meal food"
+          }
+        }
+      }
+    },
+    "frying.pan.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cooking cookware kitchenware culinar =pan =pans"
+          }
+        }
+      }
+    },
+    "fuelpump.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=fuel petrol gasoline diesel =gas propane methane filling"
+          }
+        }
+      }
+    },
+    "function" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "math algebra"
+          }
+        }
+      }
+    },
+    "gamecontroller.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=game =games gaming playstation xbox nintendo =console steam"
+          }
+        }
+      }
+    },
+    "gearshape.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=service =services technical settings equipment"
+          }
+        }
+      }
+    },
+    "gift.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=gift =gifts present birthday surprise"
+          }
+        }
+      }
+    },
+    "giftcard.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "giftcard gift-card voucher coupon"
+          }
+        }
+      }
+    },
+    "globe.desk.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geograph atlas"
+          }
+        }
+      }
+    },
+    "globe.europe.africa.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "abroad overseas =visa =visas countr =world emigrat immigra"
+          }
+        }
+      }
+    },
+    "graduationcap.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "education study studies university college institute student school course tuition"
+          }
+        }
+      }
+    },
+    "guitars.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "guitar instrument"
+          }
+        }
+      }
+    },
+    "hammer.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "side-job side-hustle sidejob moonlight =gig =gigs odd-job"
+          }
+        }
+      }
+    },
+    "hammer.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "repair renovation construction building hammer diy"
+          }
+        }
+      }
+    },
+    "hand.raised.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=help volunteer"
+          }
+        }
+      }
+    },
+    "hand.thumbsup.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=tip =tips tipping gratuit"
+          }
+        }
+      }
+    },
+    "handbag.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "handbag purse accessor =bags"
+          }
+        }
+      }
+    },
+    "hands.and.sparkles.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "charit donat zakat sadaqah =alms mosque church temple religio tithe"
+          }
+        }
+      }
+    },
+    "hare.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rabbit =bunny =hare"
+          }
+        }
+      }
+    },
+    "hat.cap.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=cap =caps =hat =hats headwear accessor"
+          }
+        }
+      }
+    },
+    "headphones" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headphone earphone =audio podcast"
+          }
+        }
+      }
+    },
+    "headset" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=headset esport cybersport"
+          }
+        }
+      }
+    },
+    "heart.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=heart =love dating =date relationship cardiolog health"
+          }
+        }
+      }
+    },
+    "heart.text.square.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "medical-record checkup"
+          }
+        }
+      }
+    },
+    "heater.vertical.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heater radiator heating"
+          }
+        }
+      }
+    },
+    "hifispeaker.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=speaker =speakers acoustic =sound =hifi"
+          }
+        }
+      }
+    },
+    "hockey.puck.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hockey =puck"
+          }
+        }
+      }
+    },
+    "homepod.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=smart alexa homepod"
+          }
+        }
+      }
+    },
+    "hourglass" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waiting pending"
+          }
+        }
+      }
+    },
+    "house.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=home =house housing household mortgage dwelling apartment"
+          }
+        }
+      }
+    },
+    "house.lodge.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cottage dacha countryside cabin lodge"
+          }
+        }
+      }
+    },
+    "humidifier.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "humidifier humidity purifier"
+          }
+        }
+      }
+    },
+    "icloud.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=cloud icloud hosting =storage"
+          }
+        }
+      }
+    },
+    "ipad" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=tablet ipad"
+          }
+        }
+      }
+    },
+    "iphone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=phone =phones mobile smartphone iphone cellular cellphone"
+          }
+        }
+      }
+    },
+    "jacket.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jacket blazer outerwear"
+          }
+        }
+      }
+    },
+    "key.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=rent rental renting lease =key =keys tenan landlord"
+          }
+        }
+      }
+    },
+    "keyboard.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keyboard keycap"
+          }
+        }
+      }
+    },
+    "ladybug.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "insect =pest =pests extermin disinfect cockroach"
+          }
+        }
+      }
+    },
+    "lamp.ceiling.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chandelier ceiling"
+          }
+        }
+      }
+    },
+    "lamp.floor.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "floor-lamp sconce torchiere"
+          }
+        }
+      }
+    },
+    "lamp.table.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lamp decor interior"
+          }
+        }
+      }
+    },
+    "laptopcomputer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "laptop notebook-computer macbook electronic"
+          }
+        }
+      }
+    },
+    "leaf.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=plant =plants ecology garden seedling seeds vegan"
+          }
+        }
+      }
+    },
+    "level.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=level =tile =tiles tiling tiler"
+          }
+        }
+      }
+    },
+    "lightbulb.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=light =lights lighting =bulb electric =idea =ideas"
+          }
+        }
+      }
+    },
+    "lightswitch.on.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=switch =switches electrician"
+          }
+        }
+      }
+    },
+    "list.clipboard.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=list =lists =task =tasks"
+          }
+        }
+      }
+    },
+    "lizard.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lizard reptile terrarium"
+          }
+        }
+      }
+    },
+    "lock.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=lock =locks security alarm-system =safe"
+          }
+        }
+      }
+    },
+    "lungs.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=lung =lungs pulmonolog"
+          }
+        }
+      }
+    },
+    "magazine.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "magazine comic"
+          }
+        }
+      }
+    },
+    "map.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=map =maps excursion =route =routes guidebook"
+          }
+        }
+      }
+    },
+    "mappin.and.ellipse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=place =places location"
+          }
+        }
+      }
+    },
+    "medal.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=medal =medals =award =awards"
+          }
+        }
+      }
+    },
+    "medical.thermometer.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "thermometer temperature =flu"
+          }
+        }
+      }
+    },
+    "megaphone.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "advertis =ads marketing promotion"
+          }
+        }
+      }
+    },
+    "memorychip.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "processor =chip memory"
+          }
+        }
+      }
+    },
+    "message.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=message =messages =sms =texting messenger"
+          }
+        }
+      }
+    },
+    "microbe.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "virus infection microbe"
+          }
+        }
+      }
+    },
+    "microwave.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "microwave ready-meal convenience-food"
+          }
+        }
+      }
+    },
+    "minus.plus.batteryblock.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "accumulator car-battery"
+          }
+        }
+      }
+    },
+    "moon.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=moon =night nightlife sleep ramadan"
+          }
+        }
+      }
+    },
+    "motorcycle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "motorcycle motorbike =moto"
+          }
+        }
+      }
+    },
+    "mountain.2.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mountain alpine hiking"
+          }
+        }
+      }
+    },
+    "mouth.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dentist dental =tooth =teeth orthodont =lips"
+          }
+        }
+      }
+    },
+    "movieclapper.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "filmmaking =director movie-making"
+          }
+        }
+      }
+    },
+    "mug.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=beer =beers =pub =pubs brewery cocoa =mug =mugs"
+          }
+        }
+      }
+    },
+    "music.mic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "karaoke vocal =singing microphone"
+          }
+        }
+      }
+    },
+    "music.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "music concert =song =songs spotify"
+          }
+        }
+      }
+    },
+    "mustache.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beard shaving =shave barber mustache"
+          }
+        }
+      }
+    },
+    "newspaper.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "newspaper =news =press"
+          }
+        }
+      }
+    },
+    "nose.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=nose sinus"
+          }
+        }
+      }
+    },
+    "oilcan.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=oil lubricant grease"
+          }
+        }
+      }
+    },
+    "opticaldisc.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vinyl =records =cd"
+          }
+        }
+      }
+    },
+    "oven.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=oven =ovens baking"
+          }
+        }
+      }
+    },
+    "paintbrush.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=paint =paints painting renovation decorating brush"
+          }
+        }
+      }
+    },
+    "paintpalette.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "drawing =art =arts creativ hobby hobbies painting artist"
+          }
+        }
+      }
+    },
+    "paperclip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "paperclip office-suppl"
+          }
+        }
+      }
+    },
+    "parkingsign" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "parking carpark"
+          }
+        }
+      }
+    },
+    "party.popper.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "party parties wedding anniversar celebrat corporate entertainment"
+          }
+        }
+      }
+    },
+    "pawprint.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=pet =pets =animal animals veterinar =vet petshop grooming shelter hamster"
+          }
+        }
+      }
+    },
+    "pencil" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pencil =pen =pens notepad"
+          }
+        }
+      }
+    },
+    "pencil.and.ruler.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stationery drafting design school notebook"
+          }
+        }
+      }
+    },
+    "percent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "percent =interest commission cashback cash-back =fee =fees discount"
+          }
+        }
+      }
+    },
+    "person.2.badge.gearshape.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=team =teams hiring recruit"
+          }
+        }
+      }
+    },
+    "person.2.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "friend people guests =wife =husband spouse parents"
+          }
+        }
+      }
+    },
+    "person.3.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "company colleague coworker =group"
+          }
+        }
+      }
+    },
+    "person.crop.rectangle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "freelanc client staff employee"
+          }
+        }
+      }
+    },
+    "person.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "personal =myself =mom =mum mother =dad father =brother =sister"
+          }
+        }
+      }
+    },
+    "phone.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=call =calls calling phone telephone"
+          }
+        }
+      }
+    },
+    "photo.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "picture photoshoot photo-print"
+          }
+        }
+      }
+    },
+    "pianokeys" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "piano keyboard-piano"
+          }
+        }
+      }
+    },
+    "pills.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pharmacy pharmacies drugstore =drug =drugs pills medicat vitamin"
+          }
+        }
+      }
+    },
+    "pin.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=pin =pins"
+          }
+        }
+      }
+    },
+    "pipe.and.drop.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=pipe =pipes leak plumber plumbing"
+          }
+        }
+      }
+    },
+    "play.rectangle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subscription =video =videos youtube netflix streaming =series"
+          }
+        }
+      }
+    },
+    "plus.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "additional =extra =other"
+          }
+        }
+      }
+    },
+    "popcorn.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "popcorn snack =chips =nuts seeds"
+          }
+        }
+      }
+    },
+    "poweroutlet.type.b.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "outlet socket electrician wiring"
+          }
+        }
+      }
+    },
+    "powerplug.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=plug =plugs extension adapter electrical"
+          }
+        }
+      }
+    },
+    "printer.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "printer printing printout"
+          }
+        }
+      }
+    },
+    "puzzlepiece.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hobby hobbies puzzle boardgame board-game"
+          }
+        }
+      }
+    },
+    "qrcode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=qr qr-code"
+          }
+        }
+      }
+    },
+    "questionmark.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unknown unclear forgot"
+          }
+        }
+      }
+    },
+    "radio.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "radio =receiver"
+          }
+        }
+      }
+    },
+    "refrigerator.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fridge refrigerat freezer frozen"
+          }
+        }
+      }
+    },
+    "road.lanes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=road =roads highway =toll =tolls"
+          }
+        }
+      }
+    },
+    "robotic.vacuum.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "robot vacuum"
+          }
+        }
+      }
+    },
+    "rublesign.circle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ruble rouble"
+          }
+        }
+      }
+    },
+    "ruler.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ruler measur"
+          }
+        }
+      }
+    },
+    "sailboat.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sail sailing yacht regatta"
+          }
+        }
+      }
+    },
+    "scalemass.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=court lawsuit judicial scales"
+          }
+        }
+      }
+    },
+    "scissors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "haircut hairdresser barbershop =salon tailor sewing =hair"
+          }
+        }
+      }
+    },
+    "scooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scooter moped"
+          }
+        }
+      }
+    },
+    "screwdriver.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "screwdriver assembly"
+          }
+        }
+      }
+    },
+    "server.rack" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "server domain"
+          }
+        }
+      }
+    },
+    "shield.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "insurance insured =policy protection"
+          }
+        }
+      }
+    },
+    "shippingbox.and.arrow.backward.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=return =returns returned exchange"
+          }
+        }
+      }
+    },
+    "shippingbox.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "parcel package =post marketplace wildberries ozon aliexpress amazon =order stock"
+          }
+        }
+      }
+    },
+    "shoe.2.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sandal slipper footwear"
+          }
+        }
+      }
+    },
+    "shoe.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=shoe =shoes footwear sneaker boot =boots"
+          }
+        }
+      }
+    },
+    "shower.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "shower hygiene soap toiletr"
+          }
+        }
+      }
+    },
+    "signature" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=contract =agreement signature"
+          }
+        }
+      }
+    },
+    "signpost.right.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "signpost =guide =guides"
+          }
+        }
+      }
+    },
+    "simcard.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=sim simcard sim-card roaming cellular tariff"
+          }
+        }
+      }
+    },
+    "sink.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=sink faucet washbasin plumb"
+          }
+        }
+      }
+    },
+    "skateboard.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "skateboard =skate roller"
+          }
+        }
+      }
+    },
+    "smoke.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cigarette tobacco smoking hookah =vape vaping"
+          }
+        }
+      }
+    },
+    "snowflake" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "winter snow frost"
+          }
+        }
+      }
+    },
+    "soccerball" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "football soccer =match =matches"
+          }
+        }
+      }
+    },
+    "sofa.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "furniture sofa couch interior =cozy"
+          }
+        }
+      }
+    },
+    "sparkles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beauty manicure cosmetic makeup make-up nails skincare =spa"
+          }
+        }
+      }
+    },
+    "spigot.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waterworks =tap =taps spigot watering"
+          }
+        }
+      }
+    },
+    "sportscourt.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stadium =court =pitch arena"
+          }
+        }
+      }
+    },
+    "sprinkler.and.droplets.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sprinkler irrigation =lawn watering"
+          }
+        }
+      }
+    },
+    "square.grid.2x2.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=other =others misc various =general everything"
+          }
+        }
+      }
+    },
+    "star.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "favorite favourite important =dream =wish"
+          }
+        }
+      }
+    },
+    "steeringwheel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "driving =driver =drivers =steering"
+          }
+        }
+      }
+    },
+    "stethoscope" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "doctor physician therapist appointment checkup =gp"
+          }
+        }
+      }
+    },
+    "storefront.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "selling =sale =sales =shop business trade stall kiosk revenue"
+          }
+        }
+      }
+    },
+    "stove.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stove cooker cooktop hob"
+          }
+        }
+      }
+    },
+    "stroller.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stroller =baby babies infant diaper napp newborn"
+          }
+        }
+      }
+    },
+    "studentdesk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=desk lesson tutor"
+          }
+        }
+      }
+    },
+    "suit.spade.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "poker =spades"
+          }
+        }
+      }
+    },
+    "suitcase.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "suitcase luggage baggage tourism =tour =tours business-trip travel vacation"
+          }
+        }
+      }
+    },
+    "suitcase.rolling.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "suitcase luggage baggage trolley"
+          }
+        }
+      }
+    },
+    "sun.max.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=sun sunny summer tanning solarium"
+          }
+        }
+      }
+    },
+    "sunglasses.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sunglasses shades"
+          }
+        }
+      }
+    },
+    "surfboard.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "surf paddleboard"
+          }
+        }
+      }
+    },
+    "syringe.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vaccin =shot =shots injection"
+          }
+        }
+      }
+    },
+    "table.furniture.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=table =tables furniture"
+          }
+        }
+      }
+    },
+    "tag.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "discount =sale =sales =goods price =tag"
+          }
+        }
+      }
+    },
+    "takeoutbag.and.cup.and.straw.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fastfood fast-food burger takeaway takeout pizza delivery kebab snack"
+          }
+        }
+      }
+    },
+    "teddybear.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=toy =toys teddy daycare"
+          }
+        }
+      }
+    },
+    "tennis.racket" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tennis badminton padel racket"
+          }
+        }
+      }
+    },
+    "tent.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=tent =tents camping campsite picnic"
+          }
+        }
+      }
+    },
+    "testtube.2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=lab =labs laborator analysis"
+          }
+        }
+      }
+    },
+    "theatermasks.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "theat =play =plays performance =show =shows"
+          }
+        }
+      }
+    },
+    "thermometer.sun.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=heat heatwave seasonal"
+          }
+        }
+      }
+    },
+    "ticket.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=ticket =tickets =event =events concert theat cinema museum exhibit"
+          }
+        }
+      }
+    },
+    "tirepressure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=tire =tires =tyre =tyres"
+          }
+        }
+      }
+    },
+    "toilet.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toilet sewer restroom =wc"
+          }
+        }
+      }
+    },
+    "tortoise.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "turtle tortoise"
+          }
+        }
+      }
+    },
+    "train.side.front.car" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=train =trains railway railroad =rail"
+          }
+        }
+      }
+    },
+    "tram.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=tram =trams metro subway underground =public"
+          }
+        }
+      }
+    },
+    "trash.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trash garbage rubbish =waste =bin"
+          }
+        }
+      }
+    },
+    "tree.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=tree =trees =park =parks nature forest garden"
+          }
+        }
+      }
+    },
+    "trophy.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "competition tournament trophy =prize =prizes winnings"
+          }
+        }
+      }
+    },
+    "truck.box.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=truck =trucks delivery courier shipping cargo moving logistic"
+          }
+        }
+      }
+    },
+    "truck.pickup.side.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pickup =jeep =suv offroad off-road crossover"
+          }
+        }
+      }
+    },
+    "tshirt.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "clothes clothing apparel t-shirt tshirt wardrobe =wear outfit"
+          }
+        }
+      }
+    },
+    "tv.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=tv television =series"
+          }
+        }
+      }
+    },
+    "umbrella.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "umbrella weather"
+          }
+        }
+      }
+    },
+    "video.doorbell.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "doorbell surveillance cctv"
+          }
+        }
+      }
+    },
+    "video.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "filming videograph videoshoot camcorder"
+          }
+        }
+      }
+    },
+    "volleyball.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "volleyball volley"
+          }
+        }
+      }
+    },
+    "wallet.bifold.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wallet pocket expense spending allowance"
+          }
+        }
+      }
+    },
+    "wand.and.stars" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "magic animator entertainer"
+          }
+        }
+      }
+    },
+    "washer.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "laundry washing washer dry-clean appliance"
+          }
+        }
+      }
+    },
+    "water.waves" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=sea =lake =lakes river =wave =waves ocean"
+          }
+        }
+      }
+    },
+    "waterbottle.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "water =juice =soda lemonade beverage bottle"
+          }
+        }
+      }
+    },
+    "waveform.path.ecg" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=ecg =ekg ultrasound cardiogram"
+          }
+        }
+      }
+    },
+    "wifi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "internet wifi wi-fi broadband provider"
+          }
+        }
+      }
+    },
+    "wifi.router.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "router modem"
+          }
+        }
+      }
+    },
+    "window.vertical.closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "window glazing"
+          }
+        }
+      }
+    },
+    "wineglass.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=wine winery alcohol liquor =bar =bars cocktail champagne drink"
+          }
+        }
+      }
+    },
+    "wrench.and.screwdriver.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tools maintenance servicing mechanic spare-parts handyman fixing"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

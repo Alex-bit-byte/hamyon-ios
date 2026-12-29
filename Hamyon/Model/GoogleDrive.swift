@@ -207,7 +207,7 @@ nonisolated struct GoogleDrive: CloudDrive {
         case (401, _), (403, "insufficientPermissions"): return .noAccount
         case (403, "storageQuotaExceeded"): return .full
         case (429, _), (500..., _), (403, "rateLimitExceeded"), (403, "userRateLimitExceeded"): return .busy
-        default: return .other("Google Диск, \(status)" + (error?.message.map { ": \($0)" } ?? ""))
+        default: return .other(tr("Google Диск, \(status)") + (error?.message.map { ": \($0)" } ?? ""))
         }
     }
 

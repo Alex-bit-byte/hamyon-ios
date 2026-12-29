@@ -57,7 +57,7 @@ struct RecordSteps: View {
             .clipped()
 
             Button(action: next) {
-                PrimaryLabel(title: last ? "Сохранить" : "Далее")
+                PrimaryLabel(title: last ? tr("Сохранить") : tr("Далее"))
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.defaultAction)
@@ -65,16 +65,17 @@ struct RecordSteps: View {
             .padding(.vertical, 10)
         }
         .background { AppBackground() }
-        .appDialog(item: $unknownCurrency, title: { "Валюты \($0.code) ещё нет" },
-                   message: { _ in "Без курса сумму не пересчитать." },
+        .appDialog(item: $unknownCurrency, title: { tr("Валюты \($0.code) ещё нет") },
+                   message: { _ in tr("Без курса сумму не пересчитать.") },
                    choices: { request in
-                       [DialogChoice(title: "С курсом из интернета", icon: "arrow.down.circle", kind: .primary) { addFromInternet(request.code) },
-                        DialogChoice(title: "Ввести курс вручную", icon: "pencil", kind: .primary) {
+                       [DialogChoice(title: tr("С курсом из интернета"), icon: "arrow.down.circle", kind: .primary) { addFromInternet(request.code) },
+                        DialogChoice(title: tr("Ввести курс вручную"), icon: "pencil", kind: .primary) {
                             waitingFor = request.code
                             manualRate = CurrencyEditorRequest(code: request.code)
                         }]
                    })
         .entryPanel(item: $manualRate, height: 620) { CurrencyForm(code: $0.code).appAppearance() }
+        .onChange(of: index, initial: true) { form.pastAmount = index > 0 }
         .onChange(of: book.currencies.count) {
             if let code = waitingFor, book.currencies.contains(where: { $0.code == code }) { form.paidCurrency = code }
         }
@@ -84,7 +85,7 @@ struct RecordSteps: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button {
-                    if index > 0 { move(to: index - 1) } else { form.discardNewPhotos(); form.close() }
+                    if index > 0 { move(to: index - 1) } else { form.cancel() }
                 } label: {
                     if index > 0 { Image(systemName: "chevron.left") } else { Text("Отмена") }
                 }
@@ -96,7 +97,7 @@ struct RecordSteps: View {
     private func addFromInternet(_ code: String) {
         Task {
             guard let rate = await ExchangeRates.fetch()?.rate(code, in: book.baseCurrency) else {
-                form.problem = "Не удалось взять курс \(code) из интернета. Проверьте связь или введите курс вручную."
+                form.problem = tr("Не удалось взять курс \(code) из интернета. Проверьте связь или введите курс вручную.")
                 return
             }
             form.store.setRate(code, rate: rate)
@@ -112,11 +113,11 @@ struct RecordSteps: View {
     private func next() {
         switch step {
         case .amount:
-            guard (Money.parse(form.amountText) ?? 0) > 0 else { form.problem = "Введите сумму больше нуля."; return }
+            guard (Money.parse(form.amountText) ?? 0) > 0 else { form.problem = tr("Введите сумму больше нуля."); return }
         case .category:
-            guard book.category(form.draft.categoryID) != nil else { form.problem = "Выберите категорию."; return }
+            guard book.category(form.draft.categoryID) != nil else { form.problem = tr("Выберите категорию."); return }
         case .from:
-            guard book.account(form.draft.accountID) != nil else { form.problem = "Выберите счёт."; return }
+            guard book.account(form.draft.accountID) != nil else { form.problem = tr("Выберите счёт."); return }
         case .to: break
         }
         if last { _ = form.save() } else { move(to: index + 1) }
@@ -131,15 +132,15 @@ struct RecordSteps: View {
                     summary
                     switch step {
                     case .category:
-                        question("Категория")
+                        question(tr("Категория"))
                         CategoryTiles(kind: type == .income ? .income : .expense, selected: [form.draft.categoryID].compactMap { $0 },
                                       onPick: { form.draft.categoryID = $0 }, onCreated: { form.draft.categoryID = $0 })
                     case .from:
-                        question(type == .income ? "На какой счёт" : "Откуда")
+                        question(type == .income ? tr("На какой счёт") : tr("Откуда"))
                         accountTiles(selection: form.draft.accountID, blocked: nil) { form.draft.accountID = $0 }
                         debited
                     case .to:
-                        question("Куда")
+                        question(tr("Куда"))
                         accountTiles(selection: form.draft.toAccountID, blocked: form.draft.accountID) { form.draft.toAccountID = $0 }
                         arrived
                     case .amount: EmptyView()
@@ -161,7 +162,7 @@ struct RecordSteps: View {
 
     private var amountStep: some View {
         VStack(spacing: 8) {
-            SegmentedChoice("Тип", selection: form.$draft.type, options: RecordType.allCases.map { ($0, $0.title) })
+            SegmentedChoice(tr("Тип"), selection: form.$draft.type, options: RecordType.allCases.map { ($0, $0.title) })
             VStack(spacing: 14) {
                 Spacer(minLength: 0)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -174,6 +175,7 @@ struct RecordSteps: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Сумма")
+                .accessibilityValue("\(form.amountText.isEmpty ? "0" : form.amountText) \(CurrencyCatalog.symbol(form.typedCurrency))" as String)
                 HStack(spacing: 8) {
                     if type != .transfer {
                         Menu {
@@ -194,7 +196,7 @@ struct RecordSteps: View {
                             ForEach(book.templates) { template in
                                 Button(template.name) { form.apply(template) }
                             }
-                        } label: { chip("Заполнить из шаблона") }
+                        } label: { chip(tr("Заполнить из шаблона")) }
                     }
                 }
                 Spacer(minLength: 0)
@@ -256,7 +258,7 @@ struct RecordSteps: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(symbol == "⌫" ? "Стереть" : symbol)
+        .accessibilityLabel(symbol == "⌫" ? tr("Стереть") : symbol)
     }
 
     // MARK: Choices
@@ -339,13 +341,13 @@ struct RecordSteps: View {
 
     @ViewBuilder private var debited: some View {
         if type != .transfer, form.paidInOtherCurrency {
-            field("Списано со счёта, \(CurrencyCatalog.symbol(form.fromCurrency))", text: form.$debitedText, prompt: form.suggestedDebit)
+            field(tr("Списано со счёта, \(CurrencyCatalog.symbol(form.fromCurrency))"), text: form.$debitedText, prompt: form.suggestedDebit)
         }
     }
 
     @ViewBuilder private var arrived: some View {
         if form.crossCurrency {
-            field("Пришло на «\(book.account(form.draft.toAccountID)?.name ?? "счёт")», \(CurrencyCatalog.symbol(form.toCurrency))",
+            field(tr("Пришло на «\(book.account(form.draft.toAccountID)?.name ?? tr("счёт"))», \(CurrencyCatalog.symbol(form.toCurrency))"),
                   text: form.$toAmountText, prompt: form.suggestedToAmount)
         }
     }
@@ -386,7 +388,7 @@ struct RecordSteps: View {
                     PickerLink {
                         LabelPicker(selection: form.$draft.labelIDs)
                     } label: {
-                        PickerRow(title: "Метки", value: form.labelSummary, icon: "tag")
+                        PickerRow(title: tr("Метки"), value: form.labelSummary, icon: "tag")
                     }
                     HStack {
                         Text("Способ оплаты")

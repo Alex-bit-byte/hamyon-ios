@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The currencies offered when adding one: code, Russian name and the sign shown next to amounts.
+/// The currencies offered when adding one: code, name and the sign shown next to amounts.
 enum CurrencyCatalog {
     struct Entry: Identifiable {
         let code: String
@@ -10,31 +10,39 @@ enum CurrencyCatalog {
         var id: String { code }
     }
 
-    static let all: [Entry] = [
-        Entry(code: "TJS", name: "Таджикский сомони", symbol: "смн"),
-        Entry(code: "USD", name: "Доллар США", symbol: "$"),
-        Entry(code: "EUR", name: "Евро", symbol: "€"),
-        Entry(code: "RUB", name: "Российский рубль", symbol: "₽"),
-        Entry(code: "UZS", name: "Узбекский сум", symbol: "сум"),
-        Entry(code: "KZT", name: "Казахстанский тенге", symbol: "₸"),
-        Entry(code: "KGS", name: "Киргизский сом", symbol: "сом"),
-        Entry(code: "CNY", name: "Китайский юань", symbol: "¥"),
-        Entry(code: "TRY", name: "Турецкая лира", symbol: "₺"),
-        Entry(code: "AED", name: "Дирхам ОАЭ", symbol: "AED"),
-        Entry(code: "GBP", name: "Фунт стерлингов", symbol: "£"),
-        Entry(code: "JPY", name: "Японская иена", symbol: "¥"),
-        Entry(code: "CHF", name: "Швейцарский франк", symbol: "CHF"),
-        Entry(code: "UAH", name: "Украинская гривна", symbol: "₴"),
-        Entry(code: "BYN", name: "Белорусский рубль", symbol: "Br"),
-        Entry(code: "AZN", name: "Азербайджанский манат", symbol: "₼"),
-        Entry(code: "GEL", name: "Грузинский лари", symbol: "₾"),
-        Entry(code: "AMD", name: "Армянский драм", symbol: "֏"),
-        Entry(code: "INR", name: "Индийская рупия", symbol: "₹"),
-        Entry(code: "KRW", name: "Южнокорейская вона", symbol: "₩"),
-    ]
+    static var all: [Entry] { [
+        Entry(code: "TJS", name: tr("Таджикский сомони"), symbol: tr("смн")),
+        Entry(code: "USD", name: tr("Доллар США"), symbol: "$"),
+        Entry(code: "EUR", name: tr("Евро"), symbol: "€"),
+        Entry(code: "RUB", name: tr("Российский рубль"), symbol: "₽"),
+        Entry(code: "UZS", name: tr("Узбекский сум"), symbol: tr("сум")),
+        Entry(code: "KZT", name: tr("Казахстанский тенге"), symbol: "₸"),
+        Entry(code: "KGS", name: tr("Киргизский сом"), symbol: tr("сом")),
+        Entry(code: "CNY", name: tr("Китайский юань"), symbol: "¥"),
+        Entry(code: "TRY", name: tr("Турецкая лира"), symbol: "₺"),
+        Entry(code: "AED", name: tr("Дирхам ОАЭ"), symbol: "AED"),
+        Entry(code: "GBP", name: tr("Фунт стерлингов"), symbol: "£"),
+        Entry(code: "JPY", name: tr("Японская иена"), symbol: "¥"),
+        Entry(code: "CHF", name: tr("Швейцарский франк"), symbol: "CHF"),
+        Entry(code: "UAH", name: tr("Украинская гривна"), symbol: "₴"),
+        Entry(code: "BYN", name: tr("Белорусский рубль"), symbol: "Br"),
+        Entry(code: "AZN", name: tr("Азербайджанский манат"), symbol: "₼"),
+        Entry(code: "GEL", name: tr("Грузинский лари"), symbol: "₾"),
+        Entry(code: "AMD", name: tr("Армянский драм"), symbol: "֏"),
+        Entry(code: "INR", name: tr("Индийская рупия"), symbol: "₹"),
+        Entry(code: "KRW", name: tr("Южнокорейская вона"), symbol: "₩"),
+    ] }
+
+    /// The signs that are the same in every language: asked for with every amount on the screen.
+    private static let signs = Dictionary(uniqueKeysWithValues: all.map { ($0.code, $0.symbol) })
 
     static func symbol(_ code: String) -> String {
-        all.first { $0.code == code }?.symbol ?? code
+        switch code {
+        case "TJS": tr("смн")
+        case "UZS": tr("сум")
+        case "KGS": tr("сом")
+        default: signs[code] ?? code
+        }
     }
 
     static func name(_ code: String) -> String {
@@ -134,6 +142,6 @@ enum Money {
     static func compact(_ amount: Minor) -> String {
         if Privacy.shared.hidden { return "•••" }
         let value = double(amount)
-        return value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)).locale(Locale(identifier: "ru_RU")))
+        return value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)).locale(Language.shared.locale))
     }
 }

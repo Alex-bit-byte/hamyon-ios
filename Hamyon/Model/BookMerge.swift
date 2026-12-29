@@ -28,9 +28,8 @@ extension Book {
         guard isSetUp, records.isEmpty, planned.isEmpty, goals.isEmpty, debts.isEmpty, allLoans.isEmpty,
               (shopping ?? []).isEmpty, budgets.isEmpty, templates.isEmpty, labels.isEmpty,
               accounts.count == 1, accounts.allSatisfy(\.isStarting) else { return false }
-        let own = Dictionary(categories.map { ($0.id, $0.unstamped) }, uniquingKeysWith: { first, _ in first })
-        let starting = DefaultData.categories()
-        return own.count == starting.count && starting.allSatisfy { own[$0.id] == $0 }
+        let starting = StartingCategories()
+        return categories.count == starting.count && categories.allSatisfy(starting.has)
     }
 }
 
@@ -39,7 +38,24 @@ extension Account {
     var isStarting: Bool {
         var made = DefaultData.cashAccount(currency)
         made.id = id
+        // The other device may speak another language.
+        if spellings("Наличные").contains(name) { made.name = name }
         return unstamped == made
+    }
+}
+
+/// The categories every new book starts with, whatever language they were made in.
+private struct StartingCategories {
+    private let made = Dictionary(DefaultData.categories().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    private let names = DefaultData.nameKeys.mapValues(spellings)
+
+    var count: Int { made.count }
+
+    /// Nobody has touched the category since.
+    func has(_ category: Category) -> Bool {
+        guard var same = made[category.id] else { return false }
+        if names[category.id]?.contains(category.name) == true { same.name = category.name }
+        return category.unstamped == same
     }
 }
 
@@ -142,9 +158,9 @@ struct BookMerge {
 
     /// At the first exchange a starting category nobody touched must not beat the one renamed on the other device.
     private mutating func ageStartingCategories() {
-        let starting = Dictionary(DefaultData.categories().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let starting = StartingCategories()
         func age(_ book: inout Book) {
-            for index in book.categories.indices where book.categories[index].unstamped == starting[book.categories[index].id] {
+            for index in book.categories.indices where starting.has(book.categories[index]) {
                 book.categories[index].modified = nil
             }
         }
@@ -414,7 +430,7 @@ private extension Tombstone {
 }
 
 extension Tombstone {
-    static let everythingKind = "everything"
+    nonisolated static let everythingKind = "everything"
 }
 
 private extension Goal {

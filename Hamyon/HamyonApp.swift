@@ -38,8 +38,10 @@ import AppKit
         let quitting = UIApplication.willTerminateNotification
         #endif
         NotificationCenter.default.addObserver(forName: quitting, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { store.flush() }
+            MainActor.assumeIsolated { _ = store.flush() }
         }
+        // A demo or a test is nobody's choice of a language.
+        if !LaunchArguments.contains("-HamyonInMemory") { Language.shared.keepRussianForOldUsers(isSetUp: store.book.isSetUp) }
         startSync(store)
         return store
     }
@@ -52,7 +54,7 @@ import AppKit
         if let path = UserDefaults.standard.string(forKey: "HamyonCloudFolder") {
             let folder = URL(fileURLWithPath: path)
             CloudSync.shared.start(store, drives: [.icloud: FolderDrive(folder: folder),
-                                                   .google: FolderDrive(folder: folder.appendingPathComponent("google"), owner: CloudPerson(name: "Проба Пробова", email: "proba@gmail.com"))],
+                                                   .google: FolderDrive(folder: folder.appendingPathComponent("google"), owner: CloudPerson(name: tr("Проба Пробова"), email: "proba@gmail.com"))],
                                    folder: inMemory ? nil : Store.syncFolder, defaults: inMemory ? nil : .standard)
             return
         }
@@ -127,8 +129,8 @@ import AppKit
                 }
             }
             #if os(macOS)
-            // The Mac window toolbar sits above the content, so hide it while the splash is shown.
-            .toolbar(showingSplash ? .hidden : .automatic, for: .windowToolbar)
+            // The Mac window toolbar sits above the content, so hide it while the splash or the lock is shown.
+            .toolbar(showingSplash || lock.locked ? .hidden : .automatic, for: .windowToolbar)
             #endif
             .onChange(of: store.book.isSetUp) { _, done in if done { introFinished = false } }
             .onChange(of: scenePhase) { _, phase in
@@ -144,13 +146,13 @@ import AppKit
             .task { PlusShop.shared.start() }
             .task(id: scenePhase) { if scenePhase == .active { await CloudSync.shared.watch() } }
             // Shown over the first-run screen too: a file that was set aside leaves the app empty.
-            .alert("Данные", isPresented: Binding(get: { store.loadProblem != nil }, set: { if !$0 { store.loadProblem = nil } })) {
-                Button("Понятно", role: .cancel) {}
+            .alert(tr("Данные"), isPresented: Binding(get: { store.loadProblem != nil }, set: { if !$0 { store.loadProblem = nil } })) {
+                Button(tr("Понятно"), role: .cancel) {}
             } message: {
                 Text(store.loadProblem ?? "")
             }
-            .alert("Вход", isPresented: Binding(get: { lock.notice != nil }, set: { if !$0 { lock.notice = nil } })) {
-                Button("Понятно", role: .cancel) {}
+            .alert(tr("Вход"), isPresented: Binding(get: { lock.notice != nil }, set: { if !$0 { lock.notice = nil } })) {
+                Button(tr("Понятно"), role: .cancel) {}
             } message: {
                 Text(lock.notice ?? "")
             }
@@ -168,7 +170,7 @@ import AppKit
             .environment(store)
             .environment(router)
             .preferredColorScheme(AppTheme.shared.shownAppearance.scheme)
-            .environment(\.locale, Locale(identifier: "ru_RU"))
+            .environment(\.locale, Language.shared.locale)
             // Text without a font of its own takes the app's face too.
             .environment(\.font, .app(.body))
             .tint(Palette.accent)
@@ -177,9 +179,9 @@ import AppKit
         .defaultSize(width: 1180, height: 820)
         .commands {
             CommandGroup(after: .newItem) {
-                Button("Новая запись") { router.newRecord() }
+                Button(tr("Новая запись")) { router.newRecord() }
                     .keyboardShortcut("n", modifiers: .command)
-                    .disabled(!store.book.isSetUp)
+                    .disabled(!store.book.isSetUp || lock.locked)
             }
         }
         #endif
@@ -340,24 +342,28 @@ enum AppTab: Hashable {
 #if os(iOS)
 import UIKit
 
-/// The lock screen in a window above everything the app shows. A cover inside the main window
+/// The lock screen in a window above everything the app shows, one for each window the app has on the iPad. A cover inside the main window
 /// would sit under an open sheet, which stayed visible and usable while Face ID was asking.
 @MainActor
 enum LockCover {
-    private static var window: UIWindow?
+    private static var covers: [ObjectIdentifier: UIWindow] = [:]
 
     static func set(_ shown: Bool, lock: AppLock) {
         guard shown else {
             // Fades away, so a quick return does not blink.
-            let old = window
-            window = nil
-            UIView.animate(withDuration: 0.18, animations: { old?.alpha = 0 }) { _ in old?.isHidden = true }
+            let old = Array(covers.values)
+            covers = [:]
+            UIView.animate(withDuration: 0.18, animations: { old.forEach { $0.alpha = 0 } }) { _ in old.forEach { $0.isHidden = true } }
             return
         }
-        guard window == nil,
-              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        let bare = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.filter { covers[ObjectIdentifier($0)] == nil }
+        guard !bare.isEmpty else { return }
         // Put the system keyboard away: it lives above the app's windows.
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        for scene in bare { covers[ObjectIdentifier(scene)] = cover(scene, lock: lock) }
+    }
+
+    private static func cover(_ scene: UIWindowScene, lock: AppLock) -> UIWindow {
         let cover = UIWindow(windowScene: scene)
         cover.windowLevel = .alert + 1
         cover.rootViewController = UIHostingController(rootView: LockScreen(lock: lock).appAppearance().tint(Palette.accent))
@@ -367,7 +373,7 @@ enum LockCover {
         default: cover.overrideUserInterfaceStyle = .unspecified
         }
         cover.isHidden = false
-        window = cover
+        return cover
     }
 }
 #endif

@@ -3,7 +3,7 @@ import SwiftUI
 /// Number pad that sits under the form while an amount is being typed.
 struct AmountKeypad: View {
     @Binding var text: String
-    var nextTitle = "Далее"
+    var nextTitle = tr("Далее")
     let onNext: () -> Void
 
     private let rows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]]
@@ -143,7 +143,8 @@ private struct EntryPanel<Panel: View>: ViewModifier {
                         if isPresented {
                             Color.black.opacity(0.35)
                                 .contentShape(Rectangle())
-                                .onTapGesture { isPresented = false }
+                                // A form is left by its own buttons: a click beside it would throw away what was typed.
+                                .onTapGesture { if !FormGate.shared.isAnyOpen { isPresented = false } }
                                 .transition(.opacity)
                             panel()
                                 .environment(\.panelDismiss, { isPresented = false })

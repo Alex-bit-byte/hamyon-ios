@@ -31,7 +31,7 @@ enum DemoData {
         }
         book.accounts[0].initialBalance = 850_00
 
-        func category(_ name: String) -> UUID? { book.categories.first { $0.name == name }?.id }
+        func category(_ name: String) -> UUID? { book.categories.first { spellings(name).contains($0.name) }?.id }
         let calendar = AppCalendar.current
         func day(_ back: Int, _ hour: Int = 13) -> Date {
             let date = calendar.date(byAdding: .day, value: -back, to: now.startOfDay) ?? now
@@ -89,7 +89,7 @@ enum DemoData {
         book.records.append(Record(type: .expense, amount: 500_00, accountID: cash, categoryID: category("Долги и займы"),
                                    date: day(25), note: "Дал в долг: Фаррух", payee: "Фаррух", debtID: debt.id))
         book.records.append(Record(type: .income, amount: 200_00, accountID: cash,
-                                   categoryID: book.categories.first { $0.name == "Долги и займы" && $0.kind == .income }?.id,
+                                   categoryID: book.categories.first { spellings("Долги и займы").contains($0.name) && $0.kind == .income }?.id,
                                    date: day(8), note: "Возврат долга: Фаррух", payee: "Фаррух", debtID: debt.id))
         let loanStart = calendar.date(byAdding: .month, value: -3, to: now) ?? now
         book.loans = [Loan(name: "Автокредит", lender: "Банк", principal: 30_000_00, annualRate: 18, termMonths: 24, scheme: .annuity,

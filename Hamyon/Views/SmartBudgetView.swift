@@ -23,14 +23,14 @@ struct SmartBudgetView: View {
             Form {
                 if advice.items.isEmpty {
                     ListSection {
-                        EmptyHint(title: "Пока мало данных",
-                                  message: "Нужен хотя бы один полный месяц записей о расходах с категориями. Рекомендация появится после него.",
+                        EmptyHint(title: tr("Пока мало данных"),
+                                  message: tr("Нужен хотя бы один полный месяц записей о расходах с категориями. Рекомендация появится после него."),
                                   icon: "calendar.badge.clock")
                     }
                     .cardRows()
                 } else {
                     ListSection {
-                        SegmentedChoice("Режим", selection: $mode, options: BudgetMode.allCases.map { ($0, $0.title) })
+                        SegmentedChoice(tr("Режим"), selection: $mode, options: BudgetMode.allCases.map { ($0, $0.title) })
                     } footer: {
                         Text("\(mode.hint) \(basis(advice.months))")
                     }
@@ -51,7 +51,7 @@ struct SmartBudgetView: View {
                                                      set: { _ in if kept.contains(old.id) { kept.remove(old.id) } else { kept.insert(old.id) } })) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(old.budget.name)
-                                        Text("\(Money.format(old.budget.amount, book.baseCurrency))\(old.whollyReplaced ? "" : " · есть категории вне списка")")
+                                        Text("\(Money.format(old.budget.amount, book.baseCurrency))\(old.whollyReplaced ? "" : " · " + tr("есть категории вне списка"))")
                                             .font(.app(.caption)).foregroundStyle(Palette.note)
                                     }
                                 }
@@ -68,13 +68,13 @@ struct SmartBudgetView: View {
                 }
             }
             .onChange(of: mode) { typed = [:] }
-            .appDialog(isPresented: $confirming, title: "Заменить старые бюджеты?",
-                       message: "Будут удалены: \(removals(advice).map(\.name).joined(separator: ", ")). Записи останутся, копия данных сохранится.",
-                       choices: [DialogChoice(title: "Заменить", icon: "arrow.triangle.2.circlepath") { apply(advice) }])
+            .appDialog(isPresented: $confirming, title: tr("Заменить старые бюджеты?"),
+                       message: tr("Будут удалены: \(removals(advice).map(\.name).joined(separator: ", ")). Записи останутся, копия данных сохранится."),
+                       choices: [DialogChoice(title: tr("Заменить"), icon: "arrow.triangle.2.circlepath") { apply(advice) }])
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome("Бюджет по тратам") {
+            .formChrome(tr("Бюджет по тратам")) {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Создать") { if removals(advice).isEmpty { apply(advice) } else { confirming = true } }
@@ -86,9 +86,9 @@ struct SmartBudgetView: View {
 
     private func basis(_ months: Int) -> String {
         switch months {
-        case 3: "Посчитано по трём последним полным месяцам."
-        case 2: "Есть только два полных месяца, поэтому рекомендация приблизительная."
-        default: "Есть только один полный месяц, поэтому рекомендация приблизительная."
+        case 3: tr("Посчитано по трём последним полным месяцам.")
+        case 2: tr("Есть только два полных месяца, поэтому рекомендация приблизительная.")
+        default: tr("Есть только один полный месяц, поэтому рекомендация приблизительная.")
         }
     }
 
@@ -131,7 +131,7 @@ struct SmartBudgetView: View {
                     .foregroundStyle(on ? Palette.accent : Palette.note)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(item.name): \(on ? "выбрано" : "не выбрано")")
+            .accessibilityLabel("\(item.name): \(on ? tr("выбрано") : tr("не выбрано"))")
             IconBadge(icon: category?.icon ?? "square.grid.2x2.fill",
                       tint: category.map { AppColors.color($0.color) } ?? .secondary, size: 28)
             VStack(alignment: .leading, spacing: 2) {
@@ -180,22 +180,22 @@ struct SmartBudgetView: View {
     }
 
     private func subtitle(_ item: BudgetSuggestion) -> String {
-        var parts = ["обычно \(Money.format(max(item.typical, item.planned), book.baseCurrency))"]
-        if let current = item.existingAmount { parts.append("сейчас \(Money.format(current, book.baseCurrency))") }
+        var parts = [tr("обычно \(Money.format(max(item.typical, item.planned), book.baseCurrency))")]
+        if let current = item.existingAmount { parts.append(tr("сейчас \(Money.format(current, book.baseCurrency))")) }
         if item.planned > 0 {
-            parts.append(item.canBeCut ? "плановые \(Money.format(item.planned, book.baseCurrency))" : "всё плановое, не уменьшается")
+            parts.append(item.canBeCut ? tr("плановые \(Money.format(item.planned, book.baseCurrency))") : tr("всё плановое, не уменьшается"))
         }
-        if let wider = item.coveredBy { parts.append("уже в бюджете «\(wider)»") }
+        if let wider = item.coveredBy { parts.append(tr("уже в бюджете «\(wider)»")) }
         return parts.joined(separator: " · ")
     }
 
     private func totals(_ advice: BudgetAdvice) -> some View {
         let sum = chosen(advice).reduce(Minor(0)) { $0 + limit($1) }
         return VStack(spacing: 8) {
-            line("Всего по бюджетам", sum, tint: .primary)
+            line(tr("Всего по бюджетам"), sum, tint: .primary)
             if advice.income > 0 {
-                line("Доход в среднем за месяц", advice.income, tint: .secondary)
-                line("Остаётся", advice.income - sum, tint: advice.income >= sum ? Palette.income : Palette.expense)
+                line(tr("Доход в среднем за месяц"), advice.income, tint: .secondary)
+                line(tr("Остаётся"), advice.income - sum, tint: advice.income >= sum ? Palette.income : Palette.expense)
                 if sum > advice.income {
                     Text("Бюджеты больше обычного дохода.").font(.app(.footnote)).foregroundStyle(Palette.expense)
                         .frame(maxWidth: .infinity, alignment: .leading)

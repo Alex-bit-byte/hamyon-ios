@@ -18,7 +18,7 @@ enum PhotoStore {
         }
         try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder
-    }()
+    }() { didSet { bytes = nil } }
 
     /// Pictures are kept at most this many pixels on the long side: enough to read a receipt, small enough to store.
     static let maxPixel = 1200
@@ -26,8 +26,18 @@ enum PhotoStore {
     /// All photos together may take this much room on the device.
     static let maxTotalBytes = 300 * 1_048_576
 
+    /// The size counted last; nil after the files changed. Forms ask for it at every redraw.
+    nonisolated(unsafe) private static var bytes: Int?
+
     /// Bytes the photo files take now.
     static func totalBytes() -> Int {
+        if let bytes { return bytes }
+        let counted = countBytes()
+        bytes = counted
+        return counted
+    }
+
+    private static func countBytes() -> Int {
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])) ?? []
         return files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
     }
@@ -44,6 +54,7 @@ enum PhotoStore {
 
     /// Saves a picture (any format the system reads), turned upright and scaled down, as a JPEG. Returns its file name.
     static func save(_ data: Data) -> String? {
+        defer { bytes = nil }
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = thumbnail(from: source, maxPixel: maxPixel) else { return nil }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -67,9 +78,16 @@ enum PhotoStore {
         return image
     }
 
+    /// Puts a file that came from the cloud in its place.
+    static func write(_ data: Data, as name: String) throws {
+        defer { bytes = nil }
+        try data.write(to: url(for: name), options: .atomic)
+    }
+
     static func exists(_ name: String) -> Bool { FileManager.default.fileExists(atPath: url(for: name).path) }
 
     static func delete(_ names: [String]) {
+        defer { bytes = nil }
         for name in names {
             try? FileManager.default.removeItem(at: url(for: name))
             for size in [160, 400, 2000] { cache.removeObject(forKey: "\(name)@\(size)" as NSString) }
@@ -78,6 +96,7 @@ enum PhotoStore {
 
     /// A copy of the file under a new name, for a duplicated record.
     static func copy(_ name: String) -> String? {
+        defer { bytes = nil }
         let copy = UUID().uuidString + ".jpg"
         do { try FileManager.default.copyItem(at: url(for: name), to: url(for: copy)) } catch { return nil }
         return copy
@@ -86,6 +105,7 @@ enum PhotoStore {
     /// Removes files nothing refers to any more. Files younger than `olderThan` stay: a form may still be open.
     @discardableResult
     static func sweep(keeping used: Set<String>, olderThan age: TimeInterval = 86_400, now: Date = .now) -> Int {
+        defer { bytes = nil }
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         var removed = 0
         for file in files where !used.contains(file.lastPathComponent) {

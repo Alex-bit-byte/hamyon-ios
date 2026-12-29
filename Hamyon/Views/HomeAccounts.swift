@@ -4,15 +4,7 @@ import UniformTypeIdentifiers
 struct AllAccountsRoute: Hashable {}
 
 /// "1 счёт", "3 счёта", "6 счетов".
-nonisolated func accountsCount(_ count: Int) -> String {
-    let word = switch (count % 10, count % 100) {
-    case (_, 11...14): "счетов"
-    case (1, _): "счёт"
-    case (2...4, _): "счёта"
-    default: "счетов"
-    }
-    return "\(count) \(word)"
-}
+nonisolated func accountsCount(_ count: Int) -> String { tr("\(count) счетов") }
 
 /// «Мои счета» on Home: the bar with the money by currency opens and closes a row of tiles turned by pages and the button for a
 /// new account; «Все счета» beside the title opens the full list.
@@ -176,7 +168,7 @@ private func currencyNote(_ book: Book) -> String? {
     let sums = book.balancesByCurrency()
     guard sums.contains(where: { $0.currency != book.baseCurrency }) else { return nil }
     let shown = sums.prefix(3).map { Money.format($0.amount, $0.currency) }.joined(separator: " · ")
-    return sums.count > 3 ? "\(shown) · ещё \(sums.count - 3)" : shown
+    return sums.count > 3 ? tr("\(shown) · ещё \(sums.count - 3)") : shown
 }
 
 /// How many accounts there are and the money in each currency: coloured over the open tiles, a plain card when they are folded.
@@ -314,7 +306,7 @@ struct AllAccountsView: View {
             .frame(maxWidth: .infinity)
         }
         .background { AppBackground() }
-        .navigationTitle("Все счета")
+        .navigationTitle(tr("Все счета"))
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

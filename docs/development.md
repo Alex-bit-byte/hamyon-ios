@@ -18,7 +18,7 @@ xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'platform=macOS
 xcodebuild test -project Hamyon.xcodeproj -scheme Hamyon -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:HamyonTests
 ```
 
-UI-тесты (XCUITest, 32): тот же вызов с `-only-testing:HamyonUITests`. Быстрее собрать один раз (`build-for-testing`) и запускать частями (`test-without-building`). Тесты сами включают подписку аргументом `-HamyonPro`. `StoreShots` снимает экраны для App Store и без особой переменной пропускается ([store-page.md](store-page.md#снимки-экрана)).
+UI-тесты (XCUITest, 34): тот же вызов с `-only-testing:HamyonUITests`. Быстрее собрать один раз (`build-for-testing`) и запускать частями (`test-without-building`). Тесты сами включают подписку аргументом `-HamyonPro`. `StoreShots` снимает экраны для App Store и без особой переменной пропускается ([store-page.md](store-page.md#снимки-экрана)).
 
 Покупка в симуляторе: при запуске из Xcode цены берутся из `Hamyon.storekit`. При установке через `simctl` этого файла нет, экран покажет «Цены не загрузились». Без Xcode покупку проверяют тесты `PlusShopTests` и `PlusUITests`.
 
@@ -46,7 +46,14 @@ xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'generic/platfo
 | `-HamyonGuide` | гид и все подсказки, даже с `-HamyonInMemory` (без него гид в памяти выключен) |
 | `-HamyonCloudFolder <папка>` | папка вместо iCloud и вложенная в неё `google` вместо Google Диска: вход и профиль можно проверить без аккаунтов, Google сразу «впускает» выдуманного человека |
 | `-HamyonGoogleClient <Client ID>` | вход в Google с этим идентификатором, не вписывая его в код |
-| `-HamyonClassicForm` | прежняя форма записи (для UI-тестов) |
+
+## Тексты и переводы
+
+- Новый текст писать по-русски целым предложением, вне SwiftUI-литералов через `tr("…")`. Не склеивать фразу из кусков и не выбирать окончание по числу: формы задаются в каталоге («Vary by Plural»).
+- Не хранить результат `tr` в `static let` и в свойствах, которые живут дольше экрана: они не сменят язык.
+- После сборки в Xcode новые ключи сами появляются в `Localizable.xcstrings`, перевести их нужно в той же задаче.
+- Новый язык: значение в `AppLanguage`, `knownRegions` проекта, столбец в трёх каталогах приложения и в каталоге виджетов.
+- Запустить на другом языке: аргумент `-AppleLanguages "(en)"`. Тесты идут на русском, это задано в схеме.
 
 ## Face ID в симуляторе
 

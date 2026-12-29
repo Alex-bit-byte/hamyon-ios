@@ -15,7 +15,7 @@ struct AccountDetailView: View {
         if let account = book.account(accountID) {
             content(account)
         } else {
-            EmptyHint(title: "Счёт удалён", message: "Этого счёта больше нет.", icon: "trash")
+            EmptyHint(title: tr("Счёт удалён"), message: tr("Этого счёта больше нет."), icon: "trash")
                 .background { AppBackground() }
         }
     }
@@ -23,7 +23,7 @@ struct AccountDetailView: View {
     private func content(_ account: Account) -> some View {
         let records = book.records(matching: RecordFilter(range: period.range, accountIDs: [accountID]))
         let days = book.groupedByDay(records)
-        let balances = book.runningBalances(of: accountID)
+        let balances = store.cached("account.\(accountID)") { $0.runningBalances(of: accountID) }
         return List {
             ListSection {
                 VStack(alignment: .leading, spacing: 12) {
@@ -36,7 +36,7 @@ struct AccountDetailView: View {
                             }
                         }
                     }
-                    HeroAmount(caption: "Баланс", amount: book.balance(of: accountID), currency: account.currency)
+                    HeroAmount(caption: tr("Баланс"), amount: book.balance(of: accountID), currency: account.currency)
                     if account.currency != book.baseCurrency {
                         Text("≈ \(Money.format(book.toBase(book.balance(of: accountID), account.currency), book.baseCurrency))")
                             .font(.app(.subheadline)).foregroundStyle(Palette.note)
@@ -59,8 +59,8 @@ struct AccountDetailView: View {
             }
             if days.isEmpty {
                 ListSection {
-                    EmptyHint(title: "Нет записей", message: "За этот период по счёту ничего не было.", icon: "tray",
-                              actionTitle: "Новая запись") { router.newRecord(accountID: accountID) }
+                    EmptyHint(title: tr("Нет записей"), message: tr("За этот период по счёту ничего не было."), icon: "tray",
+                              actionTitle: tr("Новая запись")) { router.newRecord(accountID: accountID) }
                 }
                 .cardRows()
             }
@@ -95,6 +95,7 @@ struct AccountForm: View {
     var onDelete: () -> Void = {}
     @Environment(Store.self) private var store
     private let close = SheetCloser()
+    @State private var leaving = LeaveQuestion()
     @State private var draft = Account(name: "", currency: "TJS")
     @State private var balanceText = ""
     @State private var balanceNegative = false
@@ -105,6 +106,8 @@ struct AccountForm: View {
     @State private var problem: String?
 
     private var book: Book { store.book }
+
+    private var entry: [AnyHashable] { [draft, Money.parse(balanceText) ?? 0, balanceNegative] }
 
     var body: some View {
         FormChrome {
@@ -121,7 +124,7 @@ struct AccountForm: View {
                             Text("\(currency.code) · \(CurrencyCatalog.name(currency.code))").tag(currency.code)
                         }
                     }
-                    .disabled(account != nil && book.records.contains { $0.accountID == draft.id || $0.toAccountID == draft.id })
+                    .disabled(account != nil && isUsed)
                 } footer: {
                     if account == nil, book.currencies.count == 1 {
                         Text("Другие валюты добавляются в «Настройки» → «Валюты».")
@@ -129,7 +132,7 @@ struct AccountForm: View {
                 }
                 .cardRows()
                 ListSection {
-                    AmountInput(title: account == nil ? "Начальный баланс" : "Баланс", text: $balanceText,
+                    AmountInput(title: account == nil ? tr("Начальный баланс") : tr("Баланс"), text: $balanceText,
                                 tint: balanceNegative ? Palette.expense : Palette.income, currency: draft.currency,
                                 keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                     Toggle("Баланс отрицательный (долг по карте)", isOn: $balanceNegative)
@@ -139,7 +142,7 @@ struct AccountForm: View {
                     if account != nil { Text("Здесь остаток со всеми записями. Если поменять, разница уйдёт в начальный баланс, новая запись не создаётся.") }
                 }
                 .cardRows()
-                ListSection("Цвет") {
+                ListSection(tr("Цвет")) {
                     ColorChoice(selection: $draft.color)
                 }
                 .cardRows()
@@ -162,9 +165,9 @@ struct AccountForm: View {
                         if book.accounts.count <= 1 { Text("Последний счёт удалить нельзя.") }
                     }
                     .cardRows()
-                    .appDialog(isPresented: $confirmingDelete, title: "Удалить «\(account.name)»?",
+                    .appDialog(isPresented: $confirmingDelete, title: tr("Удалить «\(account.name)»?"),
                                message: confirmingDelete ? book.deletionMessage(account: account.id) : "",
-                               choices: [DialogChoice(title: "Удалить вместе с записями", icon: "trash") {
+                               choices: [DialogChoice(title: tr("Удалить вместе с записями"), icon: "trash") {
                                    store.delete(account: account.id)
                                    close()
                                    onDelete()
@@ -174,17 +177,28 @@ struct AccountForm: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(account == nil ? "Новый счёт" : "Счёт") {
-                Button("Отмена") { close() }
+            .formChrome(account == nil ? tr("Новый счёт") : tr("Счёт")) {
+                Button("Отмена") { leaving.cancel(entry) { close() } }
             } confirm: {
                 Button("Сохранить", action: save).keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $balanceText, shown: $keypadShown)
-            .onAppear(perform: prepare)
-            .alert("Проверьте счёт", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("Понятно", role: .cancel) {}
+            .leaveGuard($leaving, entry: entry, isNew: account == nil) { close() }
+            .onFirstAppear {
+                prepare()
+                leaving.open(with: entry)
+            }
+            .alert(tr("Проверьте счёт"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(problem ?? "") }
         }
+    }
+
+    /// Amounts are kept in the currency of the account, so it cannot change under them.
+    private var isUsed: Bool {
+        book.records.contains { $0.accountID == draft.id || $0.toAccountID == draft.id }
+            || book.planned.contains { $0.accountID == draft.id || $0.toAccountID == draft.id }
+            || book.allLoans.contains { $0.accountID == draft.id } || book.debts.contains { $0.accountID == draft.id }
     }
 
     private func prepare() {
@@ -201,14 +215,14 @@ struct AccountForm: View {
 
     private func save() {
         let name = draft.name.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { problem = "Введите название счёта."; return }
+        guard !name.isEmpty else { problem = tr("Введите название счёта."); return }
         let amount: Minor
         if balanceText.trimmingCharacters(in: .whitespaces).isEmpty {
             amount = 0
         } else if let parsed = Money.parse(balanceText) {
             amount = parsed
         } else {
-            problem = "Начальный баланс введён неверно."
+            problem = tr("Начальный баланс введён неверно.")
             return
         }
         var account = draft

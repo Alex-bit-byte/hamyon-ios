@@ -80,7 +80,7 @@ struct RecordsView: View {
     }
 
     private var searchPrompt: String {
-        "Поиск по записям"
+        tr("Поиск по записям")
     }
 
     /// The text is a number and the subscription is off: say that searching by amount needs it.
@@ -104,7 +104,7 @@ struct RecordsView: View {
                         if !search.isEmpty {
                             Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.note) }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Очистить поиск")
+                                .accessibilityLabel(tr("Очистить поиск"))
                         }
                     }
                     .padding(.horizontal, 12)
@@ -151,12 +151,12 @@ struct RecordsView: View {
                 if days.isEmpty {
                     ListSection {
                         EmptyHint(
-                            title: book.records.isEmpty ? "Записей пока нет" : "Ничего не найдено",
+                            title: book.records.isEmpty ? tr("Записей пока нет") : tr("Ничего не найдено"),
                             message: book.records.isEmpty
-                                ? "Каждая трата и каждый доход попадают сюда, по дням."
-                                : "В этом периоде нет записей, подходящих под поиск и фильтр.",
+                                ? tr("Каждая трата и каждый доход попадают сюда, по дням.")
+                                : tr("В этом периоде нет записей, подходящих под поиск и фильтр."),
                             icon: book.records.isEmpty ? "square.and.pencil" : "magnifyingglass",
-                            actionTitle: book.records.isEmpty ? "Новая запись" : nil,
+                            actionTitle: book.records.isEmpty ? tr("Новая запись") : nil,
                             action: book.records.isEmpty ? { router.newRecord() } : nil
                         )
                     }
@@ -203,7 +203,7 @@ struct RecordsView: View {
                 searchScroll.gone = gone
             }
             #endif
-            .screenTitle("Записи", ownCenter: true)
+            .screenTitle(tr("Записи"), ownCenter: true)
             .guideScreen(.records)
             // The guide shows the calendar itself, not only its button.
             .onChange(of: Guide.shared.step) { _, step in
@@ -258,8 +258,8 @@ struct RecordsView: View {
             .entryPanel(isPresented: $editingFilter, height: 680) {
                 FilterForm(filter: $filter).appAppearance()
             }
-            .appDialog(item: $deleting, title: { _ in "Удалить запись?" }, message: { "Баланс счёта пересчитается." + book.deletionNote(for: [$0.id]) }) { record in
-                [DialogChoice(title: "Удалить", icon: "trash") { store.delete(record: record.id) }]
+            .appDialog(item: $deleting, title: { _ in tr("Удалить запись?") }, message: { tr("Баланс счёта пересчитается.") + book.deletionNote(for: [$0.id]) }) { record in
+                [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(record: record.id) }]
             }
         }
     }
@@ -346,7 +346,7 @@ struct FilterForm: View {
     var body: some View {
         FormChrome {
             Form {
-                ListSection("Тип") {
+                ListSection(tr("Тип")) {
                     ForEach(RecordType.allCases) { type in
                         toggleRow(type.title, icon: type.icon, tint: type.tint, on: draft.types.contains(type)) {
                             draft.types.formSymmetricDifference([type])
@@ -354,7 +354,7 @@ struct FilterForm: View {
                     }
                 }
                 .cardRows()
-                ListSection("Счета") {
+                ListSection(tr("Счета")) {
                     ForEach(book.sortedAccounts(includeArchived: true)) { account in
                         toggleRow(account.name, icon: account.kind.icon, tint: AppColors.color(account.color), on: draft.accountIDs.contains(account.id)) {
                             draft.accountIDs.formSymmetricDifference([account.id])
@@ -362,7 +362,7 @@ struct FilterForm: View {
                     }
                 }
                 .cardRows()
-                ListSection("Категории") {
+                ListSection(tr("Категории")) {
                     ForEach(book.topCategories(.expense) + book.topCategories(.income)) { category in
                         toggleRow(category.name, icon: category.icon, tint: AppColors.color(category.color), on: draft.categoryIDs.contains(category.id)) {
                             draft.categoryIDs.formSymmetricDifference([category.id])
@@ -371,7 +371,7 @@ struct FilterForm: View {
                 }
                 .cardRows()
                 if !book.labels.isEmpty {
-                    ListSection("Метки") {
+                    ListSection(tr("Метки")) {
                         ForEach(book.labels) { label in
                             toggleRow(label.name, icon: "tag.fill", tint: AppColors.color(label.color), on: draft.labelIDs.contains(label.id)) {
                                 draft.labelIDs.formSymmetricDifference([label.id])
@@ -384,7 +384,7 @@ struct FilterForm: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome("Фильтр") {
+            .formChrome(tr("Фильтр")) {
                 Button("Сбросить") { filter = RecordFilter(); close() }
             } confirm: {
                 Button("Показать") { filter = draft; close() }
@@ -417,7 +417,7 @@ struct MonthCalendar: View {
     @Binding var selected: Date?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 5), count: 7)
-    private let weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+    private var weekdays: [String] { [tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс")] }
 
     var body: some View {
         let calendar = AppCalendar.current
@@ -486,8 +486,8 @@ struct MonthCalendar: View {
 
     private func accessibility(day: Date, totals: (income: Minor, expense: Minor)) -> String {
         var parts = [day.dayTitle]
-        if totals.income > 0 { parts.append("пришло \(Money.format(totals.income, book.baseCurrency))") }
-        if totals.expense > 0 { parts.append("ушло \(Money.format(totals.expense, book.baseCurrency))") }
+        if totals.income > 0 { parts.append(tr("пришло \(Money.format(totals.income, book.baseCurrency))")) }
+        if totals.expense > 0 { parts.append(tr("ушло \(Money.format(totals.expense, book.baseCurrency))")) }
         return parts.joined(separator: ", ")
     }
 }

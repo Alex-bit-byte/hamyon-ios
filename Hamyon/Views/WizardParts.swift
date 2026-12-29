@@ -9,7 +9,7 @@ struct WizardScreen<Content: View>: View {
     let firstTitle: String
     let title: String
     let count: Int
-    var saveTitle = "Сохранить"
+    var saveTitle = tr("Сохранить")
     /// Something was typed or chosen: leaving asks first.
     let dirty: Bool
     let problemTitle: String
@@ -46,7 +46,7 @@ struct WizardScreen<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
 
-                Button(action: next) { PrimaryLabel(title: index == count - 1 ? saveTitle : "Далее") }
+                Button(action: next) { PrimaryLabel(title: index == count - 1 ? saveTitle : tr("Далее")) }
                     .buttonStyle(.plain)
                     .keyboardShortcut(.defaultAction)
                     .padding(.horizontal, 16)
@@ -62,11 +62,9 @@ struct WizardScreen<Content: View>: View {
                 EmptyView()
             }
             .alert(problemTitle, isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-                Button("Понятно", role: .cancel) {}
+                Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(message ?? "") }
-            .appDialog(isPresented: $leaving, title: "Выйти без сохранения?", message: "Введённое пропадёт.",
-                       choices: [DialogChoice(title: "Выйти", icon: "xmark") { close() }])
-            .interactiveDismissGuard(dirty)
+            .leaveGuard(dirty: dirty, asking: $leaving) { close() }
         }
     }
 
@@ -82,17 +80,6 @@ struct WizardScreen<Content: View>: View {
     private func next() {
         if let found = problem(index) { message = found; return }
         if index < count - 1 { move(to: index + 1) } else { onSave(); close() }
-    }
-}
-
-extension View {
-    /// Blocks the swipe-down of a sheet while there is something typed; the buttons ask instead.
-    @ViewBuilder func interactiveDismissGuard(_ active: Bool) -> some View {
-        #if os(iOS)
-        interactiveDismissDisabled(active)
-        #else
-        self
-        #endif
     }
 }
 
@@ -174,6 +161,9 @@ struct WizardAmount<Below: View>: View {
     let currency: String
     var tint: Color = .primary
     @ViewBuilder let below: Below
+    #if os(macOS)
+    @FocusState private var typing: Bool
+    #endif
 
     init(text: Binding<String>, currency: String, tint: Color = .primary, @ViewBuilder below: () -> Below = { EmptyView() }) {
         _text = text
@@ -196,6 +186,7 @@ struct WizardAmount<Below: View>: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Сумма")
+                .accessibilityValue("\(text.isEmpty ? "0" : text) \(CurrencyCatalog.symbol(currency))" as String)
                 below
                 Spacer(minLength: 0)
             }
@@ -207,20 +198,41 @@ struct WizardAmount<Below: View>: View {
         }
         .padding(.horizontal, 16)
         .sensoryFeedback(.selection, trigger: text)
+        #if os(macOS)
+        // The keyboard types as well as the keys on the screen.
+        .focusable()
+        .focusEffectDisabled()
+        .focused($typing)
+        .task {
+            // After the panel has risen, or the focus does not stick.
+            try? await Task.sleep(for: .milliseconds(350))
+            typing = true
+        }
+        .onKeyPress(phases: [.down, .repeat]) { press in
+            guard press.modifiers.subtracting([.numericPad, .capsLock]).isEmpty else { return .ignored }
+            // The backspace key arrives as U+007F, while `.delete` is U+0008.
+            if press.key == .delete || press.characters == "\u{7F}" { type("⌫"); return .handled }
+            guard let symbol = press.characters.first, symbol.isASCII, symbol.isNumber || symbol == "," || symbol == "." else { return .ignored }
+            type(symbol == "." ? "," : String(symbol))
+            return .handled
+        }
+        #endif
+    }
+
+    private func type(_ symbol: String) {
+        var value = text
+        if symbol == "⌫" {
+            if !value.isEmpty { value.removeLast() }
+        } else if value == "0", symbol != "," {
+            value = symbol
+        } else {
+            value += symbol
+        }
+        text = Money.sanitize(value)
     }
 
     private func key(_ symbol: String) -> some View {
-        Button {
-            var value = text
-            if symbol == "⌫" {
-                if !value.isEmpty { value.removeLast() }
-            } else if value == "0", symbol != "," {
-                value = symbol
-            } else {
-                value += symbol
-            }
-            text = Money.sanitize(value)
-        } label: {
+        Button { type(symbol) } label: {
             Group {
                 if symbol == "⌫" { Image(systemName: "delete.left") } else { Text(symbol) }
             }
@@ -230,7 +242,7 @@ struct WizardAmount<Below: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(symbol == "⌫" ? "Стереть" : symbol)
+        .accessibilityLabel(symbol == "⌫" ? tr("Стереть") : symbol)
     }
 }
 
@@ -363,7 +375,7 @@ struct CategoryTiles: View {
                             WizardTile(icon: category.icon, tint: AppColors.color(category.color), name: category.name,
                                        on: chosenParents.contains(category.id)) { onPick(category.id) }
                         } else {
-                            NewCategoryTile(label: "Новая категория") {
+                            NewCategoryTile(label: tr("Новая категория")) {
                                 editing = CategoryEditorRequest(category: nil, parent: nil, kind: kind)
                             }
                         }

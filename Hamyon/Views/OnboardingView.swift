@@ -21,7 +21,7 @@ struct OnboardingView: View {
                     // Not after a restored copy: its owner knows the app.
                     if Guide.allowed { Guide.shared.begin() }
                 } label: {
-                    PrimaryLabel(title: "Начать")
+                    PrimaryLabel(title: tr("Начать"))
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
@@ -55,13 +55,13 @@ struct OnboardingView: View {
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 try store.restore(from: Data(contentsOf: url))
             } catch {
-                problem = "Не удалось загрузить копию: \(error.localizedDescription)"
+                problem = tr("Не удалось загрузить копию: \(error.localizedDescription)")
             }
         }
         // After a reset the next screen is always Home, whatever was open before.
         .onAppear { router.resetToHome() }
-        .alert("Копия", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("Понятно", role: .cancel) {}
+        .alert(tr("Резервная копия"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button(tr("Понятно"), role: .cancel) {}
         } message: { Text(problem ?? "") }
     }
 

@@ -74,7 +74,7 @@ enum TabBarItems {
     /// Where it sits among the tabs instead, it is found by the words under it: the items carry no
     /// accessibility label unless VoiceOver is on.
     static func plus(in window: UIWindow) -> CGRect? {
-        search(window, title: "Новая запись", round: true)
+        search(window, title: tr("Новая запись"), round: true)
     }
 
     /// A tab by the words under it. Nil when the bar is not at the bottom, as on the iPad.
@@ -323,7 +323,7 @@ private struct TemplatePicker: View {
                 .cardRows()
             }
             .appListStyle()
-            .navigationTitle("Запись из шаблона")
+            .navigationTitle(tr("Запись из шаблона"))
             .inlineTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Отмена") { close() } } }
         }
@@ -362,7 +362,7 @@ struct QuickAccessSettings: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background { AppBackground() }
-        .navigationTitle("Быстрый доступ")
+        .navigationTitle(tr("Быстрый доступ"))
         .inlineTitle()
         .sheet(item: $editing) { QuickChoices(index: $0.id).appAppearance() }
     }
@@ -425,7 +425,7 @@ private struct QuickChoices: View {
                 .padding(.top, 4)
                 .padding(.bottom, 34)
             }
-            .navigationTitle("Кнопка \(index + 1)")
+            .navigationTitle(tr("Кнопка \(index + 1)"))
             .inlineTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } } }
         }

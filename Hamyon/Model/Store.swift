@@ -37,7 +37,7 @@ final class Store {
 
         var errorDescription: String? {
             switch self {
-            case .newerVersion: "Эти данные сохранены более новой версией Hamyon. Обновите приложение, чтобы открыть их."
+            case .newerVersion: tr("Эти данные сохранены более новой версией Hamyon. Обновите приложение, чтобы открыть их.")
             }
         }
     }
@@ -59,7 +59,7 @@ final class Store {
         } catch {
             // The file is there but cannot be read right now: leave it alone rather than start over on top of it.
             self.book = Book()
-            blockedReason = "Не удалось открыть сохранённые данные: \(error.localizedDescription) Закройте Hamyon и откройте снова."
+            blockedReason = tr("Не удалось открыть сохранённые данные: \(error.localizedDescription) Закройте Hamyon и откройте снова.")
             return
         }
         do {
@@ -75,9 +75,9 @@ final class Store {
             self.book = Book()
             do {
                 try FileManager.default.moveItem(at: fileURL, to: aside)
-                loadProblem = "Не удалось прочитать сохранённые данные. Файл отложен как \(aside.lastPathComponent). Последние копии есть в «Настройки → Данные»."
+                loadProblem = tr("Не удалось прочитать сохранённые данные. Файл отложен как \(aside.lastPathComponent). Последние копии есть в «Настройки → Данные».")
             } catch {
-                blockedReason = "Не удалось прочитать сохранённые данные, и отложить файл тоже не вышло. Закройте Hamyon и откройте снова."
+                blockedReason = tr("Не удалось прочитать сохранённые данные, и отложить файл тоже не вышло. Закройте Hamyon и откройте снова.")
             }
         }
     }
@@ -145,12 +145,18 @@ final class Store {
     private func save() {
         guard let fileURL, blockedReason == nil else { return }
         writer.write(book, to: fileURL) { [weak self] problem in
-            Task { @MainActor [weak self] in self?.loadProblem = "Не удалось сохранить данные: \(problem)" }
+            Task { @MainActor [weak self] in self?.loadProblem = tr("Не удалось сохранить данные: \(problem)") }
         }
     }
 
     /// Waits until the last change is in the file. Called when the app is left and before the file is read.
-    func flush() { writer.finish() }
+    /// False when it could not be written, even at a second try (the disk is full).
+    @discardableResult
+    func flush() -> Bool {
+        if writer.finish() { return true }
+        save()
+        return writer.finish()
+    }
 
     // MARK: Setup and backup
 
@@ -268,16 +274,28 @@ nonisolated private final class BookWriter: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.azizov.hamyon.save", qos: .userInitiated)
     private let lock = NSLock()
     private var waiting: Book?
+    /// The last write did not work: the file is older than the book.
+    private var isBehind = false
 
     func write(_ book: Book, to url: URL, failed: @escaping @Sendable (String) -> Void) {
         lock.withLock { waiting = book }
         queue.async {
             guard let book = self.lock.withLock({ defer { self.waiting = nil }; return self.waiting }) else { return }
-            do { try Store.encode(book).write(to: url, options: .atomic) } catch { failed(error.localizedDescription) }
+            do {
+                try Store.encode(book).write(to: url, options: .atomic)
+                self.lock.withLock { self.isBehind = false }
+            } catch {
+                self.lock.withLock { self.isBehind = true }
+                failed(error.localizedDescription)
+            }
         }
     }
 
-    func finish() { queue.sync {} }
+    /// Waits for the writes asked for so far. True when the file holds the last of them.
+    func finish() -> Bool {
+        queue.sync {}
+        return lock.withLock { !isBehind }
+    }
 }
 
 // MARK: - Edits
@@ -300,7 +318,7 @@ extension Store {
         guard book.accounts.count > 1 else { return }
         makeSnapshot(daily: false)
         update { book in
-            let name = book.account(id)?.name ?? "счёт"
+            let name = book.account(id)?.name ?? tr("счёт")
             book.accounts.removeAll { $0.id == id }
             // A transfer to or from another account really moved that account's money:
             // it stays there as plain income or expense, so that account's balance does not change.
@@ -311,10 +329,10 @@ extension Store {
                     record.amount = record.toAmount ?? record.amount
                     record.accountID = other
                     record.rate = nil
-                    if record.note.isEmpty { record.note = "Перевод со счёта «\(name)»" }
+                    if record.note.isEmpty { record.note = tr("Перевод со счёта «\(name)»") }
                 } else if record.toAccountID == id, record.accountID != id {
                     record.type = .expense
-                    if record.note.isEmpty { record.note = "Перевод на счёт «\(name)»" }
+                    if record.note.isEmpty { record.note = tr("Перевод на счёт «\(name)»") }
                 } else {
                     continue
                 }
@@ -385,7 +403,7 @@ extension Store {
         copy.loanID = nil
         copy.goalID = nil
         // The copy gets files of its own, so deleting one record never takes the other's photos.
-        let copies = copy.photoNames.compactMap(PhotoStore.copy)
+        let copies = copy.photoNames.compactMap { PhotoStore.copy($0) }
         copy.photos = copies.isEmpty ? nil : copies
         save(copy)
         return copy
@@ -469,7 +487,7 @@ extension Store {
             for plan in plans where plan.amount > 0 {
                 if let id = plan.existingID, let index = book.budgets.firstIndex(where: { $0.id == id }) {
                     book.budgets[index].amount = plan.amount
-                    if book.budgets[index].name == BudgetAdvice.restName { book.budgets[index].categoryIDs = plan.categoryIDs }
+                    if BudgetAdvice.isRest(book.budgets[index].name) { book.budgets[index].categoryIDs = plan.categoryIDs }
                 } else {
                     book.budgets.append(Budget(name: plan.name, amount: plan.amount, categoryIDs: plan.categoryIDs,
                                                color: book.budgets.count))
@@ -486,6 +504,8 @@ extension Store {
         update { book in
             if let index = book.planned.firstIndex(where: { $0.id == payment.id }) {
                 var changed = payment
+                // The form holds a copy: a payment recorded by itself while it was open stays recorded.
+                changed.handled = book.planned[index].handled
                 // A new start date or rhythm: what was already recorded or skipped stays dealt with,
                 // so past occurrences do not come due (or get recorded) a second time.
                 let old = book.planned[index]
@@ -619,7 +639,7 @@ extension Store {
             let category = book.debtsCategoryID(debt.direction == .lent ? .income : .expense)
             book.records.append(Record(type: Book.repaymentType(debt.direction), amount: amount, accountID: accountID,
                                        categoryID: category, date: date,
-                                       note: "Возврат долга: \(debt.person)", payee: debt.person, debtID: debtID))
+                                       note: tr("Возврат долга: \(debt.person)"), payee: debt.person, debtID: debtID))
             if book.remaining(debt) == 0 { book.debts[index].state = .closed }
         }
     }
@@ -653,7 +673,7 @@ extension Store {
                 if creditToAccount {
                     let category = book.debtsCategoryID(.income)
                     book.records.append(Record(type: .income, amount: loan.principal, accountID: loan.accountID, categoryID: category,
-                                               date: loan.start, note: "Кредит: \(loan.name)", payee: loan.lender, loanID: loan.id))
+                                               date: loan.start, note: tr("Кредит: \(loan.name)"), payee: loan.lender, loanID: loan.id))
                 }
             }
             book.loans = all

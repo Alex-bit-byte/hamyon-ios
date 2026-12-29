@@ -55,9 +55,9 @@ struct FrequentPanelsHost: ViewModifier {
             .entryPanel(item: $panels.choosing, height: 430) { expense in
                 FrequentAmount(expense: expense) { other(expense) }.appAppearance()
             }
-            .appDialog(item: $panels.deleting, title: { "Убрать «\($0.name)»?" }, message: { _ in "Удалится шаблон этой траты. Записи останутся." },
+            .appDialog(item: $panels.deleting, title: { tr("Убрать «\($0.name)»?") }, message: { _ in tr("Удалится шаблон этой траты. Записи останутся.") },
                        choices: { expense in
-                           [DialogChoice(title: "Убрать", icon: "trash") { if let id = expense.templateID { store.delete(template: id) } }]
+                           [DialogChoice(title: tr("Убрать"), icon: "trash") { if let id = expense.templateID { store.delete(template: id) } }]
                        })
     }
 
@@ -81,14 +81,14 @@ struct FrequentTiles: View {
         let expenses = store.book.frequentExpenses()
         Group {
             if expenses.isEmpty {
-                EmptyHint(title: "Частых трат пока нет", message: "Здесь появятся траты, которые вы записываете чаще всего. Можно добавить свою.",
-                          icon: "bolt", actionTitle: "Добавить свою") { panels.adding = true }
+                EmptyHint(title: tr("Частых трат пока нет"), message: tr("Здесь появятся траты, которые вы записываете чаще всего. Можно добавить свою."),
+                          icon: "bolt", actionTitle: tr("Добавить свою")) { panels.adding = true }
             } else {
                 if GuideTipCard.due(.frequent) { GuideTipCard(tip: .frequent).padding(.bottom, 12) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 92, maximum: 180), spacing: 8)], spacing: 8) {
                     ForEach(expenses) { tile($0) }
                     Button { panels.adding = true } label: {
-                        face(name: "Добавить", detail: "свою", on: false) {
+                        face(name: tr("Добавить"), detail: tr("свою"), on: false) {
                             IconBadge(icon: "plus", tint: Palette.accent, size: 38)
                         }
                     }
@@ -104,7 +104,7 @@ struct FrequentTiles: View {
         let done = FrequentEntry.shared.done?.tileID == expense.id
         let currency = store.book.currency(of: expense.accountID)
         return Button { tap(expense) } label: {
-            face(name: expense.name, detail: expense.amount.map { Money.format($0, currency) } ?? "разная", on: done) {
+            face(name: expense.name, detail: expense.amount.map { Money.format($0, currency) } ?? tr("разная"), on: done) {
                 IconBadge(icon: done ? "checkmark" : expense.icon, tint: done ? Palette.accent : AppColors.color(expense.color), size: 38)
             }
         }
@@ -162,36 +162,36 @@ private struct FrequentWizard: View {
 
     var body: some View {
         let currency = book.currency(of: account?.id)
-        WizardScreen(firstTitle: "Частая трата", title: "Частая трата", count: 3, saveTitle: "Добавить",
+        WizardScreen(firstTitle: tr("Частая трата"), title: tr("Частая трата"), count: 3, saveTitle: tr("Добавить"),
                      dirty: !amountText.isEmpty || categoryID != nil || typedName != nil,
-                     problemTitle: "Проверьте трату",
+                     problemTitle: tr("Проверьте трату"),
                      problem: { step in
-                         if step == 1, category == nil { return "Выберите категорию." }
-                         if step == 2, account == nil { return "Выберите счёт." }
-                         if step == 2, name.trimmingCharacters(in: .whitespaces).isEmpty { return "Введите название." }
+                         if step == 1, category == nil { return tr("Выберите категорию.") }
+                         if step == 2, account == nil { return tr("Выберите счёт.") }
+                         if step == 2, name.trimmingCharacters(in: .whitespaces).isEmpty { return tr("Введите название.") }
                          return nil
                      },
                      onSave: save) { step in
-            let summary = WizardSummary(text: amount > 0 ? Money.format(amount, currency) : "Сумма разная",
+            let summary = WizardSummary(text: amount > 0 ? Money.format(amount, currency) : tr("Сумма разная"),
                                         icons: category.map { [($0.icon, $0.color)] } ?? [], note: category?.name ?? "")
             switch step {
             case 0:
                 VStack(spacing: 10) {
-                    WizardQuestion("Сколько обычно тратите?", hint: "Если сумма каждый раз разная, оставьте ноль.")
+                    WizardQuestion(tr("Сколько обычно тратите?"), hint: tr("Если сумма каждый раз разная, оставьте ноль."))
                         .padding(.horizontal, 12)
                     WizardAmount(text: $amountText, currency: currency, tint: Palette.expense)
                 }
             case 1:
                 WizardPageWithSummary { summary } content: {
-                    WizardQuestion("Категория")
+                    WizardQuestion(tr("Категория"))
                     let pick: (UUID) -> Void = { categoryID = $0 }
                     CategoryTiles(kind: .expense, selected: [categoryID].compactMap { $0 }, onPick: pick, onCreated: pick)
                 }
             default:
                 WizardPageWithSummary { summary } content: {
-                    WizardQuestion("Откуда платим")
+                    WizardQuestion(tr("Откуда платим"))
                     AccountTiles(selection: account?.id) { accountID = $0 }
-                    WizardCaption("Название плитки")
+                    WizardCaption(tr("Название плитки"))
                     TextField("Название", text: Binding(get: { name }, set: { typedName = $0 })).card(padding: 14)
                 }
             }
@@ -241,7 +241,7 @@ private struct FrequentAmount: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    Button(action: other) { PrimaryLabel(title: "Другая сумма") }.buttonStyle(.plain)
+                    Button(action: other) { PrimaryLabel(title: tr("Другая сумма")) }.buttonStyle(.plain)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -281,7 +281,7 @@ struct FrequentUndoBar: View {
                 .padding(.bottom, 10)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .task(id: done) {
-                    AccessibilityNotification.Announcement("Записано: \(done.text)").post()
+                    AccessibilityNotification.Announcement(tr("Записано: \(done.text)")).post()
                     try? await Task.sleep(for: .seconds(5))
                     if !Task.isCancelled { entry.clear() }
                 }

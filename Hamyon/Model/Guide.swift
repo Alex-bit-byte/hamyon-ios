@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The guide comes in parts: each main screen has its own, shown the first time it is opened.
-enum GuideTour: String, CaseIterable {
+nonisolated enum GuideTour: String, CaseIterable {
     case home, records, statistics, plans
 
     /// The screen where the part begins.
@@ -22,11 +22,11 @@ enum GuideTour: String, CaseIterable {
 }
 
 /// The screens the guide knows: the first screens of the tabs, and one inside the plans.
-enum GuidePlace {
+nonisolated enum GuidePlace {
     case home, records, statistics, plans, budgets
 }
 
-enum GuideStep: CaseIterable {
+nonisolated enum GuideStep: CaseIterable {
     /// There is a cash account already.
     case cash
     /// Make one more.
@@ -77,19 +77,19 @@ enum GuideTip: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .records: "Удержите запись, чтобы изменить"
-        case .frequent: "Плитка с суммой пишет трату сразу"
-        case .planned: "В день платежа нажмите «Записать»"
-        case .backup: CloudSync.shared.isOn ? "Сохраните копию данных" : "Данные только на этом устройстве"
+        case .records: tr("Удержите запись, чтобы изменить")
+        case .frequent: tr("Плитка с суммой пишет трату сразу")
+        case .planned: tr("В день платежа нажмите «Записать»")
+        case .backup: CloudSync.shared.isOn ? tr("Сохраните копию данных") : tr("Данные только на этом устройстве")
         }
     }
 
     var text: String {
         switch self {
-        case .records: "Смахните влево, чтобы удалить"
-        case .frequent: "Удержите, чтобы сменить сумму"
-        case .planned: "Или включите «Записывать самому»"
-        case .backup: "Копия: «Настройки → Данные»"
+        case .records: tr("Смахните влево, чтобы удалить")
+        case .frequent: tr("Удержите, чтобы сменить сумму")
+        case .planned: tr("Или включите «Записывать самому»")
+        case .backup: tr("Копия: «Настройки → Данные»")
         }
     }
 

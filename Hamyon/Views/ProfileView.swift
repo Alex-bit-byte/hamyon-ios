@@ -16,7 +16,7 @@ struct ProfileRow: View {
         HStack(spacing: 12) {
             ProfilePicture(size: 46)
             VStack(alignment: .leading, spacing: 2) {
-                Text(cloud.title ?? "Войти").font(.app(.headline))
+                Text(cloud.title ?? tr("Войти")).font(.app(.headline))
                 Text(cloud.isOn ? cloud.subtitle : cloud.waysIn)
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.note)
@@ -76,8 +76,8 @@ struct SignInView: View {
                         .multilineTextAlignment(.center)
                 }
                 VStack(spacing: 12) {
-                    if cloud.clouds.contains(.google) { button(.google, "Войти через Google") }
-                    if cloud.clouds.contains(.icloud) { button(.icloud, "Войти через iCloud") }
+                    if cloud.clouds.contains(.google) { button(.google, tr("Войти через Google")) }
+                    if cloud.clouds.contains(.icloud) { button(.icloud, tr("Войти через iCloud")) }
                 }
                 if let problem = cloud.problem {
                     Label { Text(problem) } icon: { Image(systemName: "exclamationmark.circle").foregroundStyle(Palette.expense) }
@@ -93,7 +93,7 @@ struct SignInView: View {
             .frame(maxWidth: .infinity)
         }
         .background { AppBackground() }
-        .navigationTitle("Вход")
+        .navigationTitle(tr("Вход"))
         .inlineTitle()
     }
 
@@ -138,11 +138,11 @@ private struct SignedInView: View {
     private var place: Cloud { cloud.current ?? .icloud }
 
     private var state: String {
-        if cloud.isWorking { return "обновляется…" }
-        guard let date = cloud.lastExchange else { return "ещё не было" }
-        let time = date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "ru_RU")))
-        if AppCalendar.current.isDateInToday(date) { return "сегодня, \(time)" }
-        return date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "ru_RU"))) + ", \(time)"
+        if cloud.isWorking { return tr("обновляется…") }
+        guard let date = cloud.lastExchange else { return tr("ещё не было") }
+        let time = date.formatted(.dateTime.hour().minute().locale(Language.shared.locale))
+        if AppCalendar.current.isDateInToday(date) { return tr("сегодня, \(time)") }
+        return date.formatted(.dateTime.day().month(.wide).locale(Language.shared.locale)) + ", \(time)"
     }
 
     var body: some View {
@@ -172,8 +172,8 @@ private struct SignedInView: View {
                 .cardRows()
             }
             ListSection {
-                AmountLineText(title: "Данные", value: place.name)
-                AmountLineText(title: "Обновлено", value: state)
+                AmountLineText(title: tr("Данные"), value: place.name)
+                AmountLineText(title: tr("Обновлено"), value: state)
                 Button { Task { await cloud.sync() } } label: { Label("Обновить сейчас", systemImage: "arrow.clockwise") }
                     .disabled(cloud.isWorking)
             } footer: {
@@ -192,16 +192,16 @@ private struct SignedInView: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background { AppBackground() }
-        .navigationTitle("Профиль")
+        .navigationTitle(tr("Профиль"))
         .inlineTitle()
         .appDialog(isPresented: $confirmingExit,
-                   title: "Выйти?",
-                   message: "Данные останутся на этом устройстве и \(place.inside), но обновляться здесь перестанут.",
-                   choices: [DialogChoice(title: "Выйти", icon: "rectangle.portrait.and.arrow.right") { Task { await cloud.signOut() } }])
+                   title: tr("Выйти?"),
+                   message: tr("Данные останутся на этом устройстве и \(place.inside), но обновляться здесь перестанут."),
+                   choices: [DialogChoice(title: tr("Выйти"), icon: "rectangle.portrait.and.arrow.right") { Task { await cloud.signOut() } }])
         .appDialog(isPresented: $confirmingDelete,
-                   title: "Удалить данные из \(place.from)?",
-                   message: "На устройствах всё останется, но обновляться друг от друга они перестанут.",
-                   choices: [DialogChoice(title: "Удалить", icon: "trash") { Task { await cloud.deleteCloudCopy() } }])
+                   title: tr("Удалить данные из \(place.from)?"),
+                   message: tr("На устройствах всё останется, но обновляться друг от друга они перестанут."),
+                   choices: [DialogChoice(title: tr("Удалить"), icon: "trash") { Task { await cloud.deleteCloudCopy() } }])
     }
 }
 
@@ -220,7 +220,7 @@ extension CloudSync {
     /// Only the clouds this build can sign in to.
     var waysIn: String {
         let names = [clouds.contains(.google) ? "Google" : nil, clouds.contains(.icloud) ? "iCloud" : nil].compactMap { $0 }
-        return "Через " + names.joined(separator: " или ")
+        return names.count == 2 ? tr("Через \(names[0]) или \(names[1])") : tr("Через \(names.joined())")
     }
 
     /// The person's name, or the cloud's when it does not tell one. Nil while nobody is signed in.
@@ -228,12 +228,12 @@ extension CloudSync {
 
     var subtitle: String {
         if person?.name != nil, let email = person?.email { return email }
-        return current == .icloud ? "Аккаунт iCloud этого устройства" : "Аккаунт Google"
+        return current == .icloud ? tr("Аккаунт iCloud этого устройства") : tr("Аккаунт Google")
     }
 
     /// Where the data lives, in words.
-    var place: String { current.map { "на устройстве и " + $0.inside } ?? "только на этом устройстве" }
+    var place: String { current.map { tr("на устройстве и \($0.inside)") } ?? tr("только на этом устройстве") }
 
     /// Added to the questions before the whole book is replaced or erased.
-    var everywhereNote: String { isOn ? " Вы вошли в аккаунт: то же произойдёт на всех ваших устройствах." : "" }
+    var everywhereNote: String { isOn ? " " + tr("Вы вошли в аккаунт: то же произойдёт на всех ваших устройствах.") : "" }
 }

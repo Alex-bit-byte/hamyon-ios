@@ -27,17 +27,27 @@ struct SnapshotEntry: TimelineEntry {
 }
 
 struct SnapshotProvider: TimelineProvider {
+    /// Also takes the language of the app.
+    private func load() -> WidgetSnapshot {
+        let snapshot = WidgetSnapshot.load()
+        if let language = snapshot.language.flatMap(AppLanguage.init(rawValue:)) { Language.shared.use(language) }
+        return snapshot
+    }
+
     func placeholder(in context: Context) -> SnapshotEntry { SnapshotEntry(date: .now, snapshot: .sample) }
 
     func getSnapshot(in context: Context, completion: @escaping (SnapshotEntry) -> Void) {
-        let loaded = WidgetSnapshot.load()
-        completion(SnapshotEntry(date: .now, snapshot: context.isPreview || !loaded.isSetUp ? .sample : loaded))
+        let loaded = load()
+        completion(SnapshotEntry(date: .now, snapshot: context.isPreview || !loaded.isSetUp ? .sample : loaded.on(.now)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        let entry = SnapshotEntry(date: .now, snapshot: WidgetSnapshot.load())
-        // The app reloads the widgets after every change; this is only a safety net for the day rolling over.
-        completion(Timeline(entries: [entry], policy: .after(Date.now.addingTimeInterval(30 * 60))))
+        let now = Date.now, loaded = load()
+        // The app reloads the widgets when it is left; at midnight they turn the page themselves.
+        let calendar = Calendar(identifier: .gregorian)
+        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(86_400)
+        let entries = [now, midnight].map { SnapshotEntry(date: $0, snapshot: loaded.on($0)) }
+        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
     }
 }
 
@@ -120,6 +130,7 @@ private struct Frame<Content: View>: View {
         Group {
             if entry.snapshot.isSetUp { content } else { NotSetUp() }
         }
+        .environment(\.locale, Language.shared.locale)
         .containerBackground(for: .widget) { Backdrop() }
         .widgetURL(url.map(link))
     }
@@ -148,12 +159,12 @@ private struct BalanceView: View {
         } else {
             Frame(entry: entry) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Caption("Баланс")
+                    Caption(tr("Баланс"))
                     Big(text: entry.snapshot.balance, size: 28)
                     Spacer(minLength: 0)
                     HStack(spacing: 8) {
-                        RoundButton(symbol: "minus", title: "Расход", tint: expense, url: "record?type=expense")
-                        RoundButton(symbol: "plus", title: "Доход", tint: income, url: "record?type=income")
+                        RoundButton(symbol: "minus", title: tr("Расход"), tint: expense, url: "record?type=expense")
+                        RoundButton(symbol: "plus", title: tr("Доход"), tint: income, url: "record?type=income")
                     }
                 }
             }
@@ -171,7 +182,7 @@ struct CalculatorKey: AppIntent {
     init() {}
     init(_ key: String) { self.key = key }
 
-    func perform() async throws -> some IntentResult {
+    @MainActor func perform() async throws -> some IntentResult {
         WidgetCalculator.typed = WidgetCalculator.press(WidgetCalculator.typed, key)
         return .result()
     }
@@ -184,19 +195,19 @@ private struct CalculatorView: View {
     var body: some View {
         let typed = WidgetCalculator.typed
         let value = WidgetCalculator.value(typed)
-        let result = value.map { WidgetCalculator.pretty(WidgetCalculator.plain($0)) } ?? (typed.isEmpty ? "0" : "Ошибка")
+        let result = value.map { WidgetCalculator.pretty(WidgetCalculator.plain($0)) } ?? (typed.isEmpty ? "0" : tr("Ошибка"))
         let amount = WidgetCalculator.amountForRecord(typed).flatMap { $0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) }
         Frame(entry: entry) {
             VStack(spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Caption("Баланс")
+                        Caption(tr("Баланс"))
                         Big(text: entry.snapshot.balance, size: 22)
                     }
                     Spacer(minLength: 6)
-                    RoundButton(symbol: "minus", title: "Расход", tint: expense, url: "record?type=expense" + (amount.map { "&amount=\($0)" } ?? ""))
+                    RoundButton(symbol: "minus", title: tr("Расход"), tint: expense, url: "record?type=expense" + (amount.map { "&amount=\($0)" } ?? ""))
                         .frame(width: 92)
-                    RoundButton(symbol: "plus", title: "Доход", tint: income, url: "record?type=income" + (amount.map { "&amount=\($0)" } ?? ""))
+                    RoundButton(symbol: "plus", title: tr("Доход"), tint: income, url: "record?type=income" + (amount.map { "&amount=\($0)" } ?? ""))
                         .frame(width: 92)
                 }
                 VStack(alignment: .trailing, spacing: 0) {
@@ -244,7 +255,7 @@ struct TrendWidget: Widget {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Caption("Баланс")
+                            Caption(tr("Баланс"))
                             Big(text: entry.snapshot.balance, size: 26)
                         }
                         Spacer()
@@ -287,12 +298,12 @@ struct QuickWidget: Widget {
             Frame(entry: entry) {
                 VStack(spacing: 8) {
                     HStack(spacing: 8) {
-                        RoundButton(symbol: "minus", title: "Расход", tint: expense, url: "record?type=expense")
-                        RoundButton(symbol: "plus", title: "Доход", tint: income, url: "record?type=income")
+                        RoundButton(symbol: "minus", title: tr("Расход"), tint: expense, url: "record?type=expense")
+                        RoundButton(symbol: "plus", title: tr("Доход"), tint: income, url: "record?type=income")
                     }
                     HStack(spacing: 8) {
-                        RoundButton(symbol: "arrow.left.arrow.right", title: "Перевод", tint: accent, url: "record?type=transfer")
-                        RoundButton(symbol: "person.2", title: "Долг", tint: palette[3], url: "quick/debt")
+                        RoundButton(symbol: "arrow.left.arrow.right", title: tr("Перевод"), tint: accent, url: "record?type=transfer")
+                        RoundButton(symbol: "person.2", title: tr("Долг"), tint: palette[3], url: "quick/debt")
                     }
                 }
                 .frame(maxHeight: .infinity)
@@ -311,10 +322,10 @@ struct TodayWidget: Widget {
         StaticConfiguration(kind: "today", provider: SnapshotProvider()) { entry in
             Frame(entry: entry, url: "screen/records") {
                 VStack(alignment: .leading, spacing: 4) {
-                    Caption("Сегодня потрачено")
+                    Caption(tr("Сегодня потрачено"))
                     Big(text: entry.snapshot.spentToday, color: expense, size: 26)
                     Spacer(minLength: 0)
-                    Caption("За месяц")
+                    Caption(tr("За месяц"))
                     Text(entry.snapshot.spentMonth).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
                     Text("Доход \(entry.snapshot.incomeMonth)").font(.system(size: 12)).foregroundStyle(income).lineLimit(1).minimumScaleFactor(0.6)
                 }
@@ -334,11 +345,11 @@ struct ForecastWidget: Widget {
         StaticConfiguration(kind: "forecast", provider: SnapshotProvider()) { entry in
             Frame(entry: entry, url: "screen/statistics") {
                 VStack(alignment: .leading, spacing: 4) {
-                    Caption("Прогноз")
+                    Caption(tr("Прогноз"))
                     Big(text: entry.snapshot.forecast, size: 26)
                     Text(entry.snapshot.forecastNote).font(.system(size: 12)).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
-                    Caption("Сейчас")
+                    Caption(tr("Сейчас"))
                     Text(entry.snapshot.balance).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -357,7 +368,7 @@ struct PaymentsWidget: Widget {
         StaticConfiguration(kind: "payments", provider: SnapshotProvider()) { entry in
             Frame(entry: entry, url: "screen/planned") {
                 VStack(alignment: .leading, spacing: 6) {
-                    Caption("Ближайшие платежи")
+                    Caption(tr("Ближайшие платежи"))
                     if entry.snapshot.payments.isEmpty {
                         Spacer()
                         Text("Платежей по графику нет").font(.system(size: 13)).foregroundStyle(.secondary)
@@ -393,7 +404,7 @@ struct BudgetsWidget: Widget {
         StaticConfiguration(kind: "budgets", provider: SnapshotProvider()) { entry in
             Frame(entry: entry, url: "screen/budgets") {
                 VStack(alignment: .leading, spacing: 7) {
-                    Caption("Бюджеты")
+                    Caption(tr("Бюджеты"))
                     if entry.snapshot.budgets.isEmpty {
                         Spacer()
                         Text("Бюджетов нет").font(.system(size: 13)).foregroundStyle(.secondary)

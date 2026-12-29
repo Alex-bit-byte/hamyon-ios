@@ -8,15 +8,15 @@ enum ThemeColor: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .green: "Зелёный"
-        case .blue: "Синий"
-        case .purple: "Фиолетовый"
-        case .pink: "Розовый"
-        case .orange: "Оранжевый"
-        case .teal: "Бирюзовый"
-        case .red: "Красный"
-        case .yellow: "Жёлтый"
-        case .white: "Белый"
+        case .green: tr("Зелёный")
+        case .blue: tr("Синий")
+        case .purple: tr("Фиолетовый")
+        case .pink: tr("Розовый")
+        case .orange: tr("Оранжевый")
+        case .teal: tr("Бирюзовый")
+        case .red: tr("Красный")
+        case .yellow: tr("Жёлтый")
+        case .white: tr("Белый")
         }
     }
 
@@ -102,10 +102,10 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .system: "Система"
-        case .light: "Светлый"
-        case .dark: "Тёмный"
-        case .black: "Чёрный"
+        case .system: tr("Система")
+        case .light: tr("Светлый")
+        case .dark: tr("Тёмный")
+        case .black: tr("Чёрный")
         }
     }
 
@@ -183,8 +183,8 @@ struct ThemeForm: View {
     var body: some View {
         @Bindable var theme = theme
         Form {
-            ListSection("Режим") {
-                SegmentedChoice("Режим", selection: Binding(
+            ListSection(tr("Режим")) {
+                SegmentedChoice(tr("Режим"), selection: Binding(
                     get: { theme.appearance },
                     set: { new in
                         if Entitlements.shared.allows(appearance: new) { theme.appearance = new } else { paywall = .theme }
@@ -193,7 +193,7 @@ struct ThemeForm: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
-            ListSection("Цвет") {
+            ListSection(tr("Цвет")) {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 12)], spacing: 14) {
                     ForEach(ThemeColor.allCases) { option in
                         let allowed = Entitlements.shared.allows(color: option)
@@ -216,7 +216,7 @@ struct ThemeForm: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(allowed ? option.title : "\(option.title), нужна подписка")
+                        .accessibilityLabel(allowed ? option.title : tr("\(option.title), нужна подписка"))
                         .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
                     }
                 }
@@ -242,8 +242,8 @@ private struct ThemePreview: View {
             header
             chart
             HStack(spacing: 5) {
-                account("banknote.fill", "Наличные", 32_000)
-                account("creditcard.fill", "Карта", 216_050)
+                account("banknote.fill", tr("Наличные"), 32_000)
+                account("creditcard.fill", tr("Карта"), 216_050)
             }
             .padding(.horizontal, 6)
             .padding(.bottom, 6)
@@ -322,7 +322,7 @@ extension View {
     /// inherit the window's choice, so each one applies it itself.
     func appAppearance() -> some View {
         preferredColorScheme(AppTheme.shared.shownAppearance.scheme)
-            .environment(\.locale, Locale(identifier: "ru_RU"))
+            .environment(\.locale, Language.shared.locale)
     }
 }
 

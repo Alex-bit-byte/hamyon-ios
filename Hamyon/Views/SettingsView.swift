@@ -9,7 +9,7 @@ struct SettingsView: View {
     private var remindersLine: String {
         let settings = ReminderSettings.shared
         let on = [settings.payments, settings.debts, settings.budgets, settings.loans].filter { $0 }.count
-        return on == 0 ? "Выключены" : "\(on) из 4"
+        return on == 0 ? tr("Выключены") : tr("\(on) из 4")
     }
 
     var body: some View {
@@ -23,40 +23,41 @@ struct SettingsView: View {
             }
             ListSection {
                 Button { showingPlus = true } label: {
-                    label("Hamyon Плюс", "star.fill", AppColors.color(8), detail: Entitlements.shared.isPlus ? "Подключён" : nil)
+                    label(tr("Hamyon Плюс"), "star.fill", AppColors.color(8), detail: Entitlements.shared.isPlus ? tr("Подключён") : nil)
                 }
                 .buttonStyle(.plain)
             }
             .cardRows()
             ListSection {
-                row("Общие", "slider.horizontal.3", AppColors.color(1)) { GeneralSettings() }
-                Button { editingWidgets = true } label: { label("Главная", "rectangle.3.group.fill", AppColors.color(2), detail: "Виджеты") }
+                row(tr("Общие"), "slider.horizontal.3", AppColors.color(1)) { GeneralSettings() }
+                Button { editingWidgets = true } label: { label(tr("Главная"), "rectangle.3.group.fill", AppColors.color(2), detail: tr("Виджеты")) }
                     .buttonStyle(.plain)
-                row("Тема", "paintpalette.fill", AppTheme.shared.shownColor.accent, detail: AppTheme.shared.shownColor.title) { ThemeForm().navigationTitle("Тема").inlineTitle() }
+                row(tr("Язык"), "globe", AppColors.color(4), detail: Language.shared.current.title) { LanguageSettings() }
+                row(tr("Тема"), "paintpalette.fill", AppTheme.shared.shownColor.accent, detail: AppTheme.shared.shownColor.title) { ThemeForm().navigationTitle(tr("Тема")).inlineTitle() }
                 #if os(iOS)
-                row("Быстрый доступ", "hand.tap.fill", AppColors.color(2)) { QuickAccessSettings() }
+                row(tr("Быстрый доступ"), "hand.tap.fill", AppColors.color(2)) { QuickAccessSettings() }
                 #endif
             }
             .cardRows()
             ListSection {
-                row("Счета", "wallet.bifold.fill", AppColors.color(0), detail: "\(book.accounts.count)") { AccountsManager() }
-                row("Валюты", "dollarsign.arrow.circlepath", AppColors.color(4), detail: book.baseCurrency) { CurrenciesManager() }
-                row("Категории", "square.grid.2x2.fill", AppColors.color(1), detail: "\(book.categories.filter { $0.parentID == nil }.count)") { CategoriesManager() }
-                row("Метки", "tag.fill", AppColors.color(3), detail: book.labels.isEmpty ? nil : "\(book.labels.count)") { LabelsManager() }
-                row("Шаблоны", "doc.on.doc.fill", AppColors.color(6), detail: book.templates.isEmpty ? nil : "\(book.templates.count)") { TemplatesManager() }
+                row(tr("Счета"), "wallet.bifold.fill", AppColors.color(0), detail: "\(book.accounts.count)") { AccountsManager() }
+                row(tr("Валюты"), "dollarsign.arrow.circlepath", AppColors.color(4), detail: book.baseCurrency) { CurrenciesManager() }
+                row(tr("Категории"), "square.grid.2x2.fill", AppColors.color(1), detail: "\(book.categories.filter { $0.parentID == nil }.count)") { CategoriesManager() }
+                row(tr("Метки"), "tag.fill", AppColors.color(3), detail: book.labels.isEmpty ? nil : "\(book.labels.count)") { LabelsManager() }
+                row(tr("Шаблоны"), "doc.on.doc.fill", AppColors.color(6), detail: book.templates.isEmpty ? nil : "\(book.templates.count)") { TemplatesManager() }
             }
             .cardRows()
             ListSection {
-                row("Уведомления", "bell.badge.fill", AppColors.color(5), detail: remindersLine) { RemindersForm() }
-                row("Безопасность", "lock.fill", AppColors.color(7), detail: AppSettings.shared.requireUnlock ? "Включена" : "Выключена") { SecuritySettings() }
-                row("Данные", "externaldrive.fill", AppColors.color(9)) { DataManager() }
-                row("О приложении", "info.circle.fill", AppColors.color(4)) { AboutView() }
+                row(tr("Уведомления"), "bell.badge.fill", AppColors.color(5), detail: remindersLine) { RemindersForm() }
+                row(tr("Безопасность"), "lock.fill", AppColors.color(7), detail: AppSettings.shared.requireUnlock ? tr("Включена") : tr("Выключена")) { SecuritySettings() }
+                row(tr("Данные"), "externaldrive.fill", AppColors.color(9)) { DataManager() }
+                row(tr("О приложении"), "info.circle.fill", AppColors.color(4)) { AboutView() }
             }
             .cardRows()
             #if DEBUG
             ListSection {
                 @Bindable var entitlements = Entitlements.shared
-                Toggle(isOn: $entitlements.debugPlus) { label("Плюс без покупки", "hammer.fill", AppColors.color(8)) }
+                Toggle(isOn: $entitlements.debugPlus) { label(tr("Плюс без покупки"), "hammer.fill", AppColors.color(8)) }
             } header: {
                 Text("Для разработки")
             } footer: {
@@ -66,7 +67,7 @@ struct SettingsView: View {
             #endif
         }
         .appListStyle()
-        .navigationTitle("Настройки")
+        .navigationTitle(tr("Настройки"))
         .inlineTitle()
         .entryPanel(isPresented: $editingWidgets, height: 600) {
             WidgetSettings().appAppearance()
@@ -123,7 +124,7 @@ struct GeneralSettings: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background { AppBackground() }
-        .navigationTitle("Общие")
+        .navigationTitle(tr("Общие"))
         .inlineTitle()
     }
 }
@@ -140,24 +141,24 @@ struct SecuritySettings: View {
                     get: { settings.requireUnlock },
                     set: { enable in
                         if enable, AppLock.available() == nil {
-                            message = "На устройстве не настроен код-пароль. Задайте его в настройках системы, чтобы защитить Hamyon."
+                            message = tr("На устройстве не настроен код-пароль. Задайте его в настройках системы, чтобы защитить Hamyon.")
                         } else {
                             settings.requireUnlock = enable
                         }
                     }
                 ))
             } footer: {
-                Text("Hamyon открывается по \(AppLock.available() ?? "коду устройства"), в том числе после возвращения из фона. Отдельный пароль приложения не нужен.")
+                Text("Hamyon открывается по \(AppLock.available() ?? tr("коду устройства")), в том числе после возвращения из фона. Отдельный пароль приложения не нужен.")
             }
             .cardRows()
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background { AppBackground() }
-        .navigationTitle("Безопасность")
+        .navigationTitle(tr("Безопасность"))
         .inlineTitle()
-        .alert("Безопасность", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("Понятно", role: .cancel) {}
+        .alert(tr("Безопасность"), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button(tr("Понятно"), role: .cancel) {}
         } message: { Text(message ?? "") }
     }
 }
@@ -177,10 +178,10 @@ struct NotificationsView: View {
 
     private func heading(for day: Date) -> String {
         let calendar = AppCalendar.current
-        let raw = day.formatted(.dateTime.day().month(.wide).weekday(.wide).locale(Locale(identifier: "ru_RU")))
+        let raw = day.formatted(.dateTime.day().month(.wide).weekday(.wide).locale(Language.shared.locale))
         let text = raw.prefix(1).uppercased() + raw.dropFirst()
-        if calendar.isDateInToday(day) { return "Сегодня, " + raw }
-        if calendar.isDateInTomorrow(day) { return "Завтра, " + raw }
+        if calendar.isDateInToday(day) { return tr("Сегодня") + ", " + raw }
+        if calendar.isDateInTomorrow(day) { return tr("Завтра") + ", " + raw }
         return text
     }
 
@@ -202,7 +203,7 @@ struct NotificationsView: View {
             .cardRows()
             if notices.isEmpty {
                 ListSection {
-                    EmptyHint(title: "Пока ничего", message: "Напоминания появятся здесь в назначенный день и время. Смахните влево, чтобы убрать.", icon: "bell")
+                    EmptyHint(title: tr("Пока ничего"), message: tr("Напоминания появятся здесь в назначенный день и время. Смахните влево, чтобы убрать."), icon: "bell")
                 }
                 .cardRows()
             } else {
@@ -219,7 +220,7 @@ struct NotificationsView: View {
                                         Text(notice.body).font(.app(.subheadline)).foregroundStyle(Palette.note)
                                     }
                                     Spacer(minLength: 8)
-                                    Text(notice.date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "ru_RU"))))
+                                    Text(notice.date.formatted(.dateTime.hour().minute().locale(Language.shared.locale)))
                                         .font(.app(.caption)).foregroundStyle(Palette.note)
                                 }
                                 .padding(.vertical, 2)
@@ -238,7 +239,7 @@ struct NotificationsView: View {
             }
         }
         .appListStyle()
-        .navigationTitle("Уведомления")
+        .navigationTitle(tr("Уведомления"))
         .inlineTitle()
         .onAppear { inbox.sync(store.book) }
         .toolbar {

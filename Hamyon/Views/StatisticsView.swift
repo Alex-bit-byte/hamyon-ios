@@ -8,10 +8,10 @@ enum StatisticsPage: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .balance: "Баланс"
-        case .spending: "Категории"
-        case .flow: "Обзор"
-        case .report: "Отчёт"
+        case .balance: tr("Баланс")
+        case .spending: tr("Категории")
+        case .flow: tr("Обзор")
+        case .report: tr("Отчёт")
         }
     }
 }
@@ -33,7 +33,7 @@ struct StatisticsView: View {
     private var ids: Set<UUID>? { accountIDs.isEmpty ? nil : accountIDs }
 
     private var pagePicker: some View {
-        SettledChoice("Раздел", selection: $page, options: StatisticsPage.allCases.map { ($0, $0.title) })
+        SettledChoice(tr("Раздел"), selection: $page, options: StatisticsPage.allCases.map { ($0, $0.title) })
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .guideMark(.balancePage, .spendingPage, .flowPage, .reportPage)
@@ -74,7 +74,7 @@ struct StatisticsView: View {
         .onChange(of: Guide.shared.step) { old, new in
             if let shown = new?.page { page = shown } else if old?.page != nil { page = .spending }
         }
-        .screenTitle("Статистика")
+        .screenTitle(tr("Статистика"))
         .guideScreen(.statistics)
         .toolbar {
             ToolbarItemGroup(placement: .automatic) {
@@ -131,13 +131,13 @@ struct StatisticsView: View {
         return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
-                    HeroAmount(caption: "Баланс на конец периода", amount: end, currency: book.baseCurrency)
+                    HeroAmount(caption: tr("Баланс на конец периода"), amount: end, currency: book.baseCurrency)
                     ChangeBadge(current: end, previous: start)
                 }
                 if points.count > 1 {
                     BalanceChart(points: points).frame(height: 240)
                 } else {
-                    EmptyHint(title: "Мало данных", message: "График появится, когда наберётся несколько дней записей.", icon: "chart.line.uptrend.xyaxis")
+                    EmptyHint(title: tr("Мало данных"), message: tr("График появится, когда наберётся несколько дней записей."), icon: "chart.line.uptrend.xyaxis")
                 }
             }
             .card()
@@ -146,8 +146,8 @@ struct StatisticsView: View {
                 SavingsCard(forecast: forecast, currency: book.baseCurrency)
             }
             VStack(spacing: 10) {
-                AmountLine(title: "В начале периода", amount: Money.double(start))
-                AmountLine(title: "Изменение", amount: Money.double(end - start), tint: end >= start ? Palette.income : Palette.expense)
+                AmountLine(title: tr("В начале периода"), amount: Money.double(start))
+                AmountLine(title: tr("Изменение"), amount: Money.double(end - start), tint: end >= start ? Palette.income : Palette.expense)
             }
             .card()
         }
@@ -160,14 +160,14 @@ struct StatisticsView: View {
         let previous = book.total(type, in: period.previous.range, accounts: ids)
         let chartOpen = Entitlements.shared.allowsCategoryChart(period)
         return VStack(alignment: .leading, spacing: 16) {
-            SettledChoice("Что показать", selection: $showIncome, options: [(false, "Расходы"), (true, "Доходы")])
+            SettledChoice(tr("Что показать"), selection: $showIncome, options: [(false, tr("Расходы")), (true, tr("Доходы"))])
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    HeroAmount(caption: showIncome ? "Пришло за период" : "Потрачено за период", amount: total, currency: book.baseCurrency)
+                    HeroAmount(caption: showIncome ? tr("Пришло за период") : tr("Потрачено за период"), amount: total, currency: book.baseCurrency)
                     if period.mode != .all { ChangeBadge(current: total, previous: previous, growthIsGood: showIncome) }
                 }
                 if shares.isEmpty {
-                    EmptyHint(title: showIncome ? "Доходов нет" : "Трат нет", message: "За выбранный период записей нет.", icon: "chart.pie")
+                    EmptyHint(title: showIncome ? tr("Доходов нет") : tr("Трат нет"), message: tr("За выбранный период записей нет."), icon: "chart.pie")
                 } else {
                     SpendingDonut(shares: shares, currency: book.baseCurrency, limit: 0)
                         .frame(maxWidth: .infinity)
@@ -182,7 +182,7 @@ struct StatisticsView: View {
                             VStack(spacing: 8) {
                                 IconBadge(icon: share.category?.icon ?? "questionmark",
                                           tint: share.category.map { AppColors.color($0.color) } ?? .gray, size: 44)
-                                Text(share.category?.name ?? "Без категории")
+                                Text(share.category?.name ?? tr("Без категории"))
                                     .font(.app(.footnote).weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
                                     .frame(height: 34, alignment: .top)
                                 Text(Money.format(share.amount, book.baseCurrency))
@@ -208,7 +208,7 @@ struct StatisticsView: View {
                                 IconBadge(icon: share.category?.icon ?? "questionmark", tint: share.category.map { AppColors.color($0.color) } ?? .gray)
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
-                                        Text(share.category?.name ?? "Без категории").lineLimit(1)
+                                        Text(share.category?.name ?? tr("Без категории")).lineLimit(1)
                                         Spacer()
                                         Text(Money.format(share.amount, book.baseCurrency)).fontWeight(.semibold).monospacedDigit()
                                     }
@@ -236,10 +236,10 @@ struct StatisticsView: View {
         let incomeRows = reportRows(.income, current: current, previous: previous)
         let expenseRows = reportRows(.expense, current: current, previous: previous)
         return VStack(alignment: .leading, spacing: 16) {
-            IncomeExpenseChart(points: book.cashFlow(in: period, accounts: ids), mode: period.mode)
+            IncomeExpenseChart(points: book.cashFlow(in: period, accounts: ids), mode: period.mode, byMonth: period.flowsByMonth)
                 .plusLocked(.charts, height: 380)
-            reportTable(title: "Доходы", rows: incomeRows, type: .income)
-            reportTable(title: "Расходы", rows: expenseRows, type: .expense)
+            reportTable(title: tr("Доходы"), rows: incomeRows, type: .income)
+            reportTable(title: tr("Расходы"), rows: expenseRows, type: .expense)
             if period.mode != .all {
                 Text("Проценты сравнивают с таким же периодом раньше: (сейчас − тогда) ÷ тогда.")
                     .font(.app(.footnote)).foregroundStyle(Palette.note)
@@ -282,7 +282,7 @@ struct StatisticsView: View {
             ForEach(rows) { row in
                 HStack(spacing: 10) {
                     IconBadge(icon: row.category?.icon ?? "questionmark", tint: row.category.map { AppColors.color($0.color) } ?? .gray, size: 28)
-                    Text(row.category?.name ?? "Без категории").lineLimit(1)
+                    Text(row.category?.name ?? tr("Без категории")).lineLimit(1)
                     Spacer()
                     if period.mode != .all { ChangeBadge(current: row.current, previous: row.previous, growthIsGood: type == .income) }
                     Text(Money.format(row.current, book.baseCurrency)).monospacedDigit().frame(minWidth: 90, alignment: .trailing)
@@ -298,9 +298,9 @@ struct StatisticsView: View {
 private struct IncomeExpenseChart: View {
     let points: [FlowPoint]
     let mode: PeriodMode
+    let byMonth: Bool
     @Environment(Store.self) private var store
 
-    private var byMonth: Bool { mode == .year || mode == .all }
     private var hasData: Bool { points.contains { $0.income > 0 || $0.expense > 0 } }
 
     var body: some View {
@@ -310,8 +310,8 @@ private struct IncomeExpenseChart: View {
             HStack {
                 Text("Доходы и расходы").headingFont()
                 Spacer()
-                legend("Доходы", Palette.income)
-                legend("Расходы", Palette.expense)
+                legend(tr("Доходы"), Palette.income)
+                legend(tr("Расходы"), Palette.expense)
             }
             if hasData {
                 Chart {
@@ -321,13 +321,13 @@ private struct IncomeExpenseChart: View {
                         .foregroundStyle(.secondary.opacity(0.55))
                     ForEach(points) { point in
                         LineMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day),
-                                 y: .value("Сумма", Money.double(point.income)), series: .value("Ряд", "Доходы"))
-                            .foregroundStyle(by: .value("Тип", "Доходы"))
+                                 y: .value("Сумма", Money.double(point.income)), series: .value("Ряд", tr("Доходы")))
+                            .foregroundStyle(by: .value("Тип", tr("Доходы")))
                             .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                             .interpolationMethod(.monotone)
                         LineMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day),
-                                 y: .value("Сумма", Money.double(point.expense)), series: .value("Ряд", "Расходы"))
-                            .foregroundStyle(by: .value("Тип", "Расходы"))
+                                 y: .value("Сумма", Money.double(point.expense)), series: .value("Ряд", tr("Расходы")))
+                            .foregroundStyle(by: .value("Тип", tr("Расходы")))
                             .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                             .interpolationMethod(.monotone)
                         if points.count <= 31 {
@@ -338,7 +338,7 @@ private struct IncomeExpenseChart: View {
                         }
                     }
                 }
-                .chartForegroundStyleScale(["Доходы": Palette.income, "Расходы": Palette.expense])
+                .chartForegroundStyleScale([tr("Доходы"): Palette.income, tr("Расходы"): Palette.expense])
                 .chartLegend(.hidden)
                 .chartYAxis {
                     AxisMarks(position: .leading) { value in
@@ -377,7 +377,7 @@ private struct IncomeExpenseChart: View {
                 }
                 .font(.app(.subheadline))
             } else {
-                EmptyHint(title: "Пока пусто", message: "График появится, когда за период будут записи.", icon: "chart.bar")
+                EmptyHint(title: tr("Пока пусто"), message: tr("График появится, когда за период будут записи."), icon: "chart.bar")
             }
         }
         .card()
@@ -404,7 +404,7 @@ private struct IncomeExpenseChart: View {
     }
 
     private var axisFormat: Date.FormatStyle {
-        let style = Date.FormatStyle().locale(Locale(identifier: "ru_RU"))
+        let style = Date.FormatStyle().locale(Language.shared.locale)
         if byMonth { return style.month(.abbreviated) }
         return mode == .week ? style.weekday(.abbreviated) : style.day()
     }
@@ -446,7 +446,7 @@ struct CategoryRecordsView: View {
             }
         }
         .appListStyle()
-        .navigationTitle(book.category(categoryID)?.name ?? "Без категории")
+        .navigationTitle(book.category(categoryID)?.name ?? tr("Без категории"))
         .inlineTitle()
     }
 }
@@ -459,7 +459,7 @@ struct ForecastCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                HeroAmount(caption: "К концу периода останется", amount: forecast.end, currency: currency)
+                HeroAmount(caption: tr("К концу периода останется"), amount: forecast.end, currency: currency)
                 ChangeBadge(current: forecast.end, previous: forecast.now)
             }
             Text("Баланс, плановые платежи, записи с будущей датой, кредиты и долги до конца периода и обычные траты в темпе последних 30 дней (без плановых платежей, долгов, кредитов и вкладов в цели). Дней до конца: \(forecast.daysLeft).")
@@ -482,19 +482,19 @@ struct SavingsCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Сколько можно отложить на цели", systemImage: "flag.fill").headingFont()
             VStack(spacing: 8) {
-                line("На счетах", forecast.now, tint: .primary)
-                if forecast.loans != 0 { line("Кредиты", forecast.loans, tint: Palette.expense, signed: true) }
-                if forecast.debts != 0 { line("Долги", forecast.debts, tint: Palette.expense, signed: true) }
-                if forecast.budgets != 0 { line("Бюджеты", forecast.budgets, tint: Palette.expense, signed: true) }
+                line(tr("На счетах"), forecast.now, tint: .primary)
+                if forecast.loans != 0 { line(tr("Кредиты"), forecast.loans, tint: Palette.expense, signed: true) }
+                if forecast.debts != 0 { line(tr("Долги"), forecast.debts, tint: Palette.expense, signed: true) }
+                if forecast.budgets != 0 { line(tr("Бюджеты"), forecast.budgets, tint: Palette.expense, signed: true) }
                 if forecast.plannedOutside != 0 {
-                    line("Плановые платежи вне бюджетов", forecast.plannedOutside,
+                    line(tr("Плановые платежи вне бюджетов"), forecast.plannedOutside,
                          tint: forecast.plannedOutside < 0 ? Palette.expense : Palette.income, signed: true)
                 }
                 if forecast.scheduled != 0 {
-                    line("Записи с будущей датой", forecast.scheduled,
+                    line(tr("Записи с будущей датой"), forecast.scheduled,
                          tint: forecast.scheduled < 0 ? Palette.expense : Palette.income, signed: true)
                 }
-                if forecast.uncovered != 0 { line("Остальные траты вне бюджетов", forecast.uncovered, tint: Palette.expense, signed: true) }
+                if forecast.uncovered != 0 { line(tr("Остальные траты вне бюджетов"), forecast.uncovered, tint: Palette.expense, signed: true) }
             }
             Divider()
             HStack(alignment: .firstTextBaseline) {
@@ -505,7 +505,7 @@ struct SavingsCard: View {
                     .foregroundStyle(forecast.remainder < 0 ? Palette.expense : .primary)
             }
             if forecast.savings > 0 {
-                SegmentedChoice("Срок", selection: $days, options: [(1, "В день"), (7, "В неделю"), (Int.max, "За месяц")])
+                SegmentedChoice(tr("Срок"), selection: $days, options: [(1, tr("В день")), (7, tr("В неделю")), (Int.max, tr("За месяц"))])
                 HStack(alignment: .firstTextBaseline) {
                     Text("Можно отложить").font(.app(.headline))
                     Spacer()

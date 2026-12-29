@@ -102,14 +102,14 @@ enum Reminders {
                 let wide = DateRange(start: now.startOfDay, end: horizon.end)
                 for date in book.occurrences(of: payment, in: wide).prefix(3) {
                     let amount = Money.format(payment.amount, book.currency(of: payment.accountID))
-                    let action = payment.autoConfirm ? "запишется сам" : "подтвердите в «Планах»"
+                    let action = payment.autoConfirm ? tr("запишется сам") : tr("подтвердите в «Планах»")
                     if payment.remindsDayBefore, let before = at(date, hour: payment.reminderMinutes / 60, minute: payment.reminderMinutes % 60, dayOffset: -1), horizon.contains(before) {
                         result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).before", target: .payment(payment.id), date: before,
-                                             title: "Завтра: \(payment.name)", body: "\(amount), \(action)."))
+                                             title: tr("Завтра: \(payment.name)"), body: "\(amount), \(action)."))
                     }
                     if payment.remindsOnDay, let onDay = at(date, hour: payment.reminderMinutes / 60, minute: payment.reminderMinutes % 60, dayOffset: 0), horizon.contains(onDay) {
                         result.append(Notice(id: "payment.\(payment.id).\(Int(date.timeIntervalSince1970)).day", target: .payment(payment.id), date: onDay,
-                                             title: "Сегодня: \(payment.name)", body: "\(amount), \(action)."))
+                                             title: tr("Сегодня: \(payment.name)"), body: "\(amount), \(action)."))
                     }
                 }
             }
@@ -120,14 +120,14 @@ enum Reminders {
                 let currency = book.currency(of: loan.accountID)
                 for installment in book.summary(of: loan).schedule.filter({ !$0.isPaid }).prefix(3) {
                     let amount = Money.format(installment.payment, currency)
-                    let action = loan.autoPay ? "спишется сам" : "подтвердите в «Планах»"
+                    let action = loan.autoPay ? tr("спишется сам") : tr("подтвердите в «Планах»")
                     if let before = at(installment.date, hour: 10, dayOffset: -1), horizon.contains(before) {
                         result.append(Notice(id: "loan.\(loan.id).\(installment.index).before", target: .loan(loan.id), date: before,
-                                             title: "Завтра платёж по кредиту", body: "\(loan.name): \(amount), \(action)."))
+                                             title: tr("Завтра платёж по кредиту"), body: "\(loan.name): \(amount), \(action)."))
                     }
                     if let onDay = at(installment.date, hour: 9, dayOffset: 0), horizon.contains(onDay) {
                         result.append(Notice(id: "loan.\(loan.id).\(installment.index).day", target: .loan(loan.id), date: onDay,
-                                             title: "Сегодня платёж по кредиту", body: "\(loan.name): \(amount), \(action)."))
+                                             title: tr("Сегодня платёж по кредиту"), body: "\(loan.name): \(amount), \(action)."))
                     }
                 }
             }
@@ -137,12 +137,12 @@ enum Reminders {
             for debt in book.debts where debt.state == .active {
                 guard let due = debt.dueDate else { continue }
                 let left = Money.format(book.remaining(debt), book.currency(of: debt.accountID))
-                let who = debt.direction == .lent ? "\(debt.person) должен вернуть \(left)" : "Вернуть \(debt.person): \(left)"
+                let who = debt.direction == .lent ? tr("\(debt.person) должен вернуть \(left)") : tr("Вернуть \(debt.person): \(left)")
                 if let before = at(due, hour: 10, dayOffset: -1), horizon.contains(before) {
-                    result.append(Notice(id: "debt.\(debt.id).before", target: .debt(debt.id), date: before, title: "Завтра срок долга", body: who))
+                    result.append(Notice(id: "debt.\(debt.id).before", target: .debt(debt.id), date: before, title: tr("Завтра срок долга"), body: who))
                 }
                 if let onDay = at(due, hour: 9, dayOffset: 0), horizon.contains(onDay) {
-                    result.append(Notice(id: "debt.\(debt.id).day", target: .debt(debt.id), date: onDay, title: "Сегодня срок долга", body: who))
+                    result.append(Notice(id: "debt.\(debt.id).day", target: .debt(debt.id), date: onDay, title: tr("Сегодня срок долга"), body: who))
                 }
             }
         }
@@ -165,13 +165,15 @@ enum Reminders {
             guard is_.range.contains(now) else { return nil }
             let warn = Double(budget.alertPercent) / 100
             let currency = after.baseCurrency
+            // The period is a part of the identifier: next month's alert is another one.
+            let id = "budget.\(budget.id).\(Int(is_.range.start.timeIntervalSince1970))"
             if was.progress <= 1, is_.progress > 1 {
-                return Notice(id: "budget.\(budget.id).over", target: .budget(budget.id), date: now, title: "Бюджет «\(budget.name)» превышен",
-                              body: "Потрачено \(Money.format(is_.spent, currency)) из \(Money.format(is_.limit, currency)).")
+                return Notice(id: id + ".over", target: .budget(budget.id), date: now, title: tr("Бюджет «\(budget.name)» превышен"),
+                              body: tr("Потрачено \(Money.format(is_.spent, currency)) из \(Money.format(is_.limit, currency))."))
             }
             if was.progress < warn, is_.progress >= warn, is_.progress <= 1 {
-                return Notice(id: "budget.\(budget.id).warn", target: .budget(budget.id), date: now, title: "Бюджет «\(budget.name)»: \(Int((is_.progress * 100).rounded())) %",
-                              body: "Осталось \(Money.format(is_.remaining, currency)).")
+                return Notice(id: id + ".warn", target: .budget(budget.id), date: now, title: tr("Бюджет «\(budget.name)»: \(Int((is_.progress * 100).rounded())) %"),
+                              body: tr("Осталось \(Money.format(is_.remaining, currency))."))
             }
             return nil
         }

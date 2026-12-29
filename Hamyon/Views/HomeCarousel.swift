@@ -109,20 +109,20 @@ private struct ChartPage: View {
         case .balance:
             let month = Period(mode: .month)
             let change = store.cached("home.change") { Book.change(current: $0.totalBalance(), previous: $0.totalBalance(at: month.range.start)) }
-            frame(chart, note: change.map { "\($0 >= 0 ? "+" : "−")\(abs($0).formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "ru_RU")))) % с начала месяца" },
+            frame(chart, note: change.map { tr("\(($0 >= 0 ? "+" : "−") + abs($0).formatted(.number.precision(.fractionLength(0...1)).locale(Language.shared.locale))) % с начала месяца") },
                   tint: (change ?? 0) >= 0 ? Palette.income : Palette.expense) {
                 Trajectory(points: store.cached("home.trend") { $0.balanceTrend(in: month) }, range: month.range,
                            forecastEnd: store.cached("home.forecast") { $0.forecast(to: month.range) }?.end)
             }
         case .forecast:
             let forecast = store.cached("home.forecast") { $0.forecast(to: Period(mode: .month).range) }
-            frame(chart, note: forecast.map { $0.daysLeft > 1 ? "Ещё \(daysCount($0.daysLeft))" : "Последний день" }) {
+            frame(chart, note: forecast.map { $0.daysLeft > 1 ? tr("Ещё \(daysCount($0.daysLeft))") : tr("Последний день") }) {
                 if let forecast { MonthEnd(forecast: forecast, currency: book.baseCurrency) } else { nothing }
             }
         case .days:
             let days = store.cached("home.days") { $0.cashFlow(in: Period(mode: .month)) }
             let today = days.last { $0.start <= .now }?.expense ?? 0
-            frame(chart, note: "Сегодня \(Money.format(today, book.baseCurrency))") {
+            frame(chart, note: tr("Сегодня \(Money.format(today, book.baseCurrency))")) {
                 if days.contains(where: { $0.expense > 0 }) { DayBars(days: days) } else { nothing }
             }
         case .pace:
@@ -133,7 +133,7 @@ private struct ChartPage: View {
         case .months:
             let months = store.cached("home.months") { $0.monthlyFlow() }
             let saved = (months.last?.income ?? 0) - (months.last?.expense ?? 0)
-            frame(chart, note: "В этом месяце \(saved > 0 ? "+" : "")\(Money.format(saved, book.baseCurrency))", tint: saved >= 0 ? Palette.income : Palette.expense) {
+            frame(chart, note: tr("В этом месяце \(saved > 0 ? "+" : "")\(Money.format(saved, book.baseCurrency))"), tint: saved >= 0 ? Palette.income : Palette.expense) {
                 if months.contains(where: { $0.income > 0 || $0.expense > 0 }) { MonthPairs(months: months) } else { nothing }
             }
         case .categories:
@@ -171,8 +171,10 @@ private struct ChartPage: View {
     private func comparison(_ pace: SpendingPace) -> String? {
         guard let before = pace.spentBefore else { return nil }
         let gap = pace.spent - before
-        let day = pace.comparedDay.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "ru_RU")))
-        return gap == 0 ? "Столько же, как к \(day)" : "На \(Money.format(abs(gap), store.book.baseCurrency)) \(gap < 0 ? "меньше" : "больше"), чем к \(day)"
+        let day = pace.comparedDay.formatted(.dateTime.day().month(.wide).locale(Language.shared.locale))
+        if gap == 0 { return tr("Столько же, как к \(day)") }
+        let sum = Money.format(abs(gap), store.book.baseCurrency)
+        return gap < 0 ? tr("На \(sum) меньше, чем к \(day)") : tr("На \(sum) больше, чем к \(day)")
     }
 }
 
@@ -192,7 +194,7 @@ private struct MonthEdges: View {
     let last: Date
 
     var body: some View {
-        let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Locale(identifier: "ru_RU"))
+        let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Language.shared.locale)
         HStack {
             Text(first.formatted(style))
             Spacer()
@@ -205,15 +207,7 @@ private struct MonthEdges: View {
     }
 }
 
-private func daysCount(_ count: Int) -> String {
-    let word = switch (count % 10, count % 100) {
-    case (_, 11...14): "дней"
-    case (1, _): "день"
-    case (2...4, _): "дня"
-    default: "дней"
-    }
-    return "\(count) \(word)"
-}
+private func daysCount(_ count: Int) -> String { tr("\(count) дней") }
 
 /// What will be left at the month's end and how much of it can be put aside, then today's money as one bar:
 /// what can be put aside, the reserve, and what will still go (or come).
@@ -229,9 +223,9 @@ private struct MonthEnd: View {
         let changeTint = change < 0 ? Palette.expense : Palette.income
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
-                number("Останется", forecast.end, tint: forecast.end < 0 ? Palette.expense : .primary)
+                number(tr("Останется"), forecast.end, tint: forecast.end < 0 ? Palette.expense : .primary)
                 if forecast.savings > 0 {
-                    number("Можно отложить", forecast.savings, tint: accent)
+                    number(tr("Можно отложить"), forecast.savings, tint: accent)
                 } else {
                     Text("Откладывать пока нечего").font(.app(size: 13)).foregroundStyle(Palette.note)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -241,9 +235,9 @@ private struct MonthEnd: View {
             bar([(aside, accent), (kept - aside, accent.opacity(0.3)), (abs(change), changeTint.opacity(0.75))])
             Spacer(minLength: 8)
             HStack(spacing: 14) {
-                if aside > 0 { legend("Отложить", accent) }
-                if kept > aside { legend("Запас", accent.opacity(0.3)) }
-                if change != 0 { legend("\(change < 0 ? "Уйдёт" : "Придёт") \(rounded(abs(change)))", changeTint.opacity(0.75)) }
+                if aside > 0 { legend(tr("Отложить"), accent) }
+                if kept > aside { legend(tr("Запас"), accent.opacity(0.3)) }
+                if change != 0 { legend(change < 0 ? tr("Уйдёт \(rounded(abs(change)))") : tr("Придёт \(rounded(abs(change)))"), changeTint.opacity(0.75)) }
                 Spacer(minLength: 0)
             }
             .lineLimit(1)
@@ -384,7 +378,7 @@ private struct PaceLines: View {
     private func legend(_ date: Date, _ color: Color) -> some View {
         HStack(spacing: 5) {
             Capsule().fill(color).frame(width: 12, height: 3)
-            Text(date.formatted(.dateTime.month(.wide).locale(Locale(identifier: "ru_RU")))).font(.app(size: 11)).foregroundStyle(Palette.note)
+            Text(date.formatted(.dateTime.month(.wide).locale(Language.shared.locale))).font(.app(size: 11)).foregroundStyle(Palette.note)
         }
     }
 }
@@ -402,7 +396,7 @@ private struct MonthPairs: View {
                         bar(month.income, top, Palette.income)
                         bar(month.expense, top, Palette.expense)
                     }
-                    Text(month.start.formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "ru_RU"))))
+                    Text(month.start.formatted(.dateTime.month(.abbreviated).locale(Language.shared.locale)))
                         .font(.app(size: 11, weight: month.id == months.last?.id ? .bold : .regular))
                         .foregroundStyle(Palette.note)
                         .frame(height: 16)
@@ -441,9 +435,9 @@ private struct CategoryRing: View {
                 .frame(width: HomeCarousel.chartHeight, height: HomeCarousel.chartHeight)
             VStack(spacing: 9) {
                 ForEach(shares.prefix(3)) { share in
-                    line(share.category?.name ?? "Без категории", share.amount, share.category.map { AppColors.color($0.color) } ?? .gray)
+                    line(share.category?.name ?? tr("Без категории"), share.amount, share.category.map { AppColors.color($0.color) } ?? .gray)
                 }
-                if rest > 0 { line("Остальное", rest, Palette.mute) }
+                if rest > 0 { line(tr("Остальное"), rest, Palette.mute) }
             }
         }
         .padding(.horizontal, 4)

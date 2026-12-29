@@ -158,7 +158,7 @@ struct DashboardView: View {
     @State private var scroll = HomeScroll()
 
     private var today: String {
-        let text = Date.now.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).locale(Locale(identifier: "ru_RU")))
+        let text = Date.now.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).locale(Language.shared.locale))
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
@@ -347,7 +347,7 @@ struct WidgetCard: View {
     @ViewBuilder private var lastRecords: some View {
         let records = Array(book.records.sorted { $0.date > $1.date }.prefix(5))
         if records.isEmpty {
-            EmptyHint(title: "Записей пока нет", message: "Нажмите «+», чтобы записать первый расход или доход.", icon: "square.and.pencil")
+            EmptyHint(title: tr("Записей пока нет"), message: tr("Нажмите «+», чтобы записать первый расход или доход."), icon: "square.and.pencil")
         } else {
             VStack(spacing: 10) {
                 ForEach(records) { record in
@@ -361,7 +361,7 @@ struct WidgetCard: View {
     @ViewBuilder private var spending: some View {
         let shares = book.structure(.expense, in: month.range)
         if shares.isEmpty {
-            EmptyHint(title: "В этом месяце трат нет", message: "Здесь появится, на что уходят деньги.", icon: "chart.pie")
+            EmptyHint(title: tr("В этом месяце трат нет"), message: tr("Здесь появится, на что уходят деньги."), icon: "chart.pie")
         } else {
             SpendingDonut(shares: shares, currency: book.baseCurrency, limit: 5)
         }
@@ -371,8 +371,8 @@ struct WidgetCard: View {
         let income = book.total(.income, in: month.range)
         let expense = book.total(.expense, in: month.range)
         return VStack(alignment: .leading, spacing: 10) {
-            FlowLine(title: "Пришло", amount: income, total: max(income, expense), tint: Palette.income, currency: book.baseCurrency)
-            FlowLine(title: "Ушло", amount: expense, total: max(income, expense), tint: Palette.expense, currency: book.baseCurrency)
+            FlowLine(title: tr("Пришло"), amount: income, total: max(income, expense), tint: Palette.income, currency: book.baseCurrency)
+            FlowLine(title: tr("Ушло"), amount: expense, total: max(income, expense), tint: Palette.expense, currency: book.baseCurrency)
             HStack {
                 Text("Разница").foregroundStyle(Palette.note)
                 Spacer()
@@ -387,7 +387,7 @@ struct WidgetCard: View {
             .sorted { $0.1 < $1.1 }
             .prefix(4)
         if upcoming.isEmpty {
-            EmptyHint(title: "Нет плановых платежей", message: "Добавьте аренду, связь или зарплату во вкладке «Планы».", icon: "calendar.badge.plus")
+            EmptyHint(title: tr("Нет плановых платежей"), message: tr("Добавьте аренду, связь или зарплату во вкладке «Планы»."), icon: "calendar.badge.plus")
         } else {
             VStack(spacing: 10) {
                 ForEach(Array(upcoming), id: \.0.id) { payment, date in
@@ -399,7 +399,7 @@ struct WidgetCard: View {
 
     @ViewBuilder private var budgetList: some View {
         if book.budgets.isEmpty {
-            EmptyHint(title: "Бюджетов нет", message: "Задайте лимит на месяц для продуктов, кафе или всего сразу.", icon: "gauge.with.dots.needle.33percent")
+            EmptyHint(title: tr("Бюджетов нет"), message: tr("Задайте лимит на месяц для продуктов, кафе или всего сразу."), icon: "gauge.with.dots.needle.33percent")
         } else {
             VStack(spacing: 14) {
                 ForEach(book.budgets.prefix(4)) { budget in
@@ -412,7 +412,7 @@ struct WidgetCard: View {
     @ViewBuilder private var goalList: some View {
         let goals = book.goals.filter { $0.state == .active }
         if goals.isEmpty {
-            EmptyHint(title: "Целей нет", message: "Копите на что-то? Заведите цель во вкладке «Планы».", icon: "flag")
+            EmptyHint(title: tr("Целей нет"), message: tr("Копите на что-то? Заведите цель во вкладке «Планы»."), icon: "flag")
         } else {
             VStack(spacing: 14) {
                 ForEach(goals.prefix(3)) { GoalSummary(goal: $0, currency: book.baseCurrency) }
@@ -438,7 +438,7 @@ struct ChangeBadge: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background((good ? Palette.income : Palette.expense).opacity(0.14), in: Capsule())
-                .accessibilityLabel("\(up ? "Больше" : "Меньше") на \(Int(abs(change).rounded())) процентов, чем в прошлом периоде")
+                .accessibilityLabel(up ? "Больше на \(Int(abs(change).rounded())) процентов, чем в прошлом периоде" : "Меньше на \(Int(abs(change).rounded())) процентов, чем в прошлом периоде")
         }
     }
 }
@@ -483,7 +483,7 @@ struct BalanceChart: View {
         }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) {
-                AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Locale(identifier: "ru_RU"))).foregroundStyle(Palette.note)
+                AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Language.shared.locale)).foregroundStyle(Palette.note)
             }
         }
         .accessibilityLabel("График баланса")
@@ -571,7 +571,7 @@ struct SpendingDonut: View {
             ForEach(shown) { share in
                 HStack(spacing: 8) {
                     IconBadge(icon: share.category?.icon ?? "questionmark", tint: share.category.map { AppColors.color($0.color) } ?? .gray, size: 26)
-                    Text(share.category?.name ?? "Без категории").lineLimit(1)
+                    Text(share.category?.name ?? tr("Без категории")).lineLimit(1)
                     Spacer(minLength: 6)
                     Text(share.share > 0 && share.share < 0.01 ? "<1 %" : "\(Int((share.share * 100).rounded())) %").font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note)
                     Text(Money.format(share.amount, currency)).fontWeight(.semibold).monospacedDigit().lineLimit(1)
@@ -655,7 +655,7 @@ struct WidgetSettings: View {
         FormChrome {
             List {
                 carouselSection
-                ListSection("На главной") {
+                ListSection(tr("На главной")) {
                     ForEach(widgets) { widget in
                         HStack {
                             Label(widget.title, systemImage: widget.icon)
@@ -672,7 +672,7 @@ struct WidgetSettings: View {
                 .cardRows()
                 let hidden = DashboardWidget.allCases.filter { !widgets.contains($0) && $0 != .balanceTrend }
                 if !hidden.isEmpty {
-                    ListSection("Можно добавить") {
+                    ListSection(tr("Можно добавить")) {
                         ForEach(hidden) { widget in
                             Button { widgets.append(widget) } label: {
                                 HStack {
@@ -688,7 +688,7 @@ struct WidgetSettings: View {
                 }
             }
             .appListStyle()
-            .formChrome("Главная") {
+            .formChrome(tr("Главная")) {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Готово") {

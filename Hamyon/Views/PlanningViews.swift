@@ -10,12 +10,12 @@ enum PlanningSection: String, Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .budgets: "Бюджеты"
-        case .planned: "Платежи"
-        case .goals: "Цели"
-        case .debts: "Долги"
-        case .loans: "Кредиты"
-        case .shopping: "Список покупок"
+        case .budgets: tr("Бюджеты")
+        case .planned: tr("Платежи")
+        case .goals: tr("Цели")
+        case .debts: tr("Долги")
+        case .loans: tr("Кредиты")
+        case .shopping: tr("Список покупок")
         }
     }
 }
@@ -75,7 +75,7 @@ struct PlanningView: View {
             .frame(maxWidth: .infinity)
         }
         .background { AppBackground() }
-        .screenTitle("Планы")
+        .screenTitle(tr("Планы"))
         .guideScreen(.plans)
         .toolbar {
             ToolbarItemGroup(placement: toolbarPlacement) {
@@ -163,33 +163,33 @@ struct PlanningView: View {
 
     private var budgetsLine: String {
         let over = book.budgets.filter { book.status(of: $0).remaining < 0 }.count
-        if book.budgets.isEmpty { return "Лимиты трат на неделю, месяц или год" }
-        return over > 0 ? "Превышено: \(over) из \(book.budgets.count)" : "Все в норме: \(book.budgets.count)"
+        if book.budgets.isEmpty { return tr("Лимиты трат на неделю, месяц или год") }
+        return over > 0 ? tr("Превышено: \(over) из \(book.budgets.count)") : tr("Все в норме: \(book.budgets.count)")
     }
 
     private var plannedLine: String {
-        guard let next = book.planned.compactMap({ book.nextDate(of: $0) }).min() else { return "Аренда, связь, зарплата по графику" }
-        return next < Date.now.startOfDay ? "Просрочен: \(next.dayTitle.lowercased())" : "Ближайший: \(next.dayTitle.lowercased())"
+        guard let next = book.planned.compactMap({ book.nextDate(of: $0) }).min() else { return tr("Аренда, связь, зарплата по графику") }
+        return next < Date.now.startOfDay ? tr("Просрочен: \(next.dayTitle.lowercased())") : tr("Ближайший: \(next.dayTitle.lowercased())")
     }
 
     private var goalsLine: String {
         let active = book.goals.filter { $0.state == .active }
-        if active.isEmpty { return "Копите на что-то важное" }
+        if active.isEmpty { return tr("Копите на что-то важное") }
         let saved = active.reduce(Minor(0)) { $0 + $1.saved }
-        return "Накоплено \(Money.format(saved, book.baseCurrency))"
+        return tr("Накоплено \(Money.format(saved, book.baseCurrency))")
     }
 
     private var loansLine: String {
         let active = book.allLoans.filter { book.summary(of: $0).remaining > 0 }
-        if active.isEmpty { return "Платёж по ставке, график и напоминания" }
+        if active.isEmpty { return tr("Платёж по ставке, график и напоминания") }
         let left = active.reduce(Minor(0)) { $0 + book.toBase(book.summary(of: $1).remaining, book.currency(of: $1.accountID)) }
-        return "Осталось \(Money.format(left, book.baseCurrency))"
+        return tr("Осталось \(Money.format(left, book.baseCurrency))")
     }
 
     private var debtsLine: String {
         let active = book.debts.filter { $0.state == .active }
-        if active.isEmpty { return "Кто кому и сколько должен" }
-        return "Открытых: \(active.count)"
+        if active.isEmpty { return tr("Кто кому и сколько должен") }
+        return tr("Открытых: \(active.count)")
     }
 }
 
@@ -298,8 +298,8 @@ struct BudgetsView: View {
             .cardRows()
             if book.budgets.isEmpty {
                 ListSection {
-                    EmptyHint(title: "Бюджетов нет", message: "Бюджет — это лимит трат по категориям, счетам или меткам на неделю, месяц, год или свои даты.",
-                              icon: "gauge.with.dots.needle.33percent", actionTitle: "Создать бюджет") { Entitlements.shared.attempt(.budgets, in: book, paywall: { paywall = $0 }) { adding = true } }
+                    EmptyHint(title: tr("Бюджетов нет"), message: tr("Бюджет — это лимит трат по категориям, счетам или меткам на неделю, месяц, год или свои даты."),
+                              icon: "gauge.with.dots.needle.33percent", actionTitle: tr("Создать бюджет")) { Entitlements.shared.attempt(.budgets, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
                 .cardRows()
             }
@@ -323,10 +323,10 @@ struct BudgetsView: View {
             Entitlements.shared.attempt(.budgets, in: store.book, paywall: { paywall = $0 }) { adding = true }
         }
         .guideScreen(.budgets)
-        .navigationTitle("Бюджеты")
+        .navigationTitle(tr("Бюджеты"))
         .inlineTitle()
-        .appDialog(item: $deleting, title: { "Удалить бюджет «\($0.name)»?" }, message: { _ in "Записи останутся." },
-                   choices: { budget in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(budget: budget.id) }] })
+        .appDialog(item: $deleting, title: { tr("Удалить бюджет «\($0.name)»?") }, message: { _ in tr("Записи останутся.") },
+                   choices: { budget in [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(budget: budget.id) }] })
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { Entitlements.shared.attempt(.budgets, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый бюджет", systemImage: "plus") }
@@ -356,35 +356,35 @@ struct BudgetDetailView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         if budget.period != .once {
                             HStack {
-                                CircleIconButton(icon: "chevron.left", label: "Предыдущий период") { shift(budget, -1) }
+                                CircleIconButton(icon: "chevron.left", label: tr("Предыдущий период")) { shift(budget, -1) }
                                 Spacer()
                                 Text(rangeTitle(status.range)).font(.app(.headline))
                                 Spacer()
                                 let atNow = status.range.contains(.now)
-                                CircleIconButton(icon: "chevron.right", label: "Следующий период") { shift(budget, 1) }
+                                CircleIconButton(icon: "chevron.right", label: tr("Следующий период")) { shift(budget, 1) }
                                     .disabled(atNow).opacity(atNow ? 0.3 : 1)
                             }
                         } else {
                             Text(rangeTitle(status.range)).font(.app(.headline))
                         }
                         // The plain answer first: what can still be spent once the planned payments are paid.
-                        HeroAmount(caption: status.freeAfterPlanned >= 0 ? "Свободно после плановых платежей" : "Не хватит на плановые платежи",
+                        HeroAmount(caption: status.freeAfterPlanned >= 0 ? tr("Свободно после плановых платежей") : tr("Не хватит на плановые платежи"),
                                    amount: abs(status.freeAfterPlanned), currency: book.baseCurrency)
                         ProgressBar(value: status.limit > 0 ? Double(status.spent + status.planned) / Double(status.limit) : 0,
                                     warnAt: Double(budget.alertPercent) / 100)
-                        AmountLine(title: "Лимит", amount: Money.double(status.limit))
-                        AmountLine(title: "Потрачено", amount: Money.double(status.spent), tint: Palette.expense)
-                        AmountLine(title: "Плановые платежи до конца", amount: Money.double(status.planned), tint: Palette.loan)
-                        AmountLine(title: status.remaining >= 0 ? "Осталось без учёта плановых" : "Перерасход",
+                        AmountLine(title: tr("Лимит"), amount: Money.double(status.limit))
+                        AmountLine(title: tr("Потрачено"), amount: Money.double(status.spent), tint: Palette.expense)
+                        AmountLine(title: tr("Плановые платежи до конца"), amount: Money.double(status.planned), tint: Palette.loan)
+                        AmountLine(title: status.remaining >= 0 ? tr("Осталось без учёта плановых") : tr("Перерасход"),
                                    amount: Money.double(abs(status.remaining)))
                     }
                 }
                 .cardRows()
                 if status.range.contains(.now) {
                     ListSection {
-                        AmountLine(title: "Обычные траты до конца, в среднем", amount: Money.double(status.usual))
-                        AmountLine(title: "Ожидается всего", amount: Money.double(status.predicted), tint: Palette.loan)
-                        AmountLine(title: "Ожидаемый остаток", amount: Money.double(status.expectedBalance),
+                        AmountLine(title: tr("Обычные траты до конца, в среднем"), amount: Money.double(status.usual))
+                        AmountLine(title: tr("Ожидается всего"), amount: Money.double(status.predicted), tint: Palette.loan)
+                        AmountLine(title: tr("Ожидаемый остаток"), amount: Money.double(status.expectedBalance),
                                    tint: status.expectedBalance >= 0 ? Palette.income : Palette.expense)
                     } header: {
                         Text("Прогноз по средним тратам")
@@ -393,7 +393,7 @@ struct BudgetDetailView: View {
                     }
                     .cardRows()
                 }
-                ListSection("Записи") {
+                ListSection(tr("Записи")) {
                     if records.isEmpty { Text("В этом периоде трат по бюджету нет").foregroundStyle(Palette.note) }
                     ForEach(records) { record in
                         Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book) }.buttonStyle(.plain)
@@ -409,7 +409,7 @@ struct BudgetDetailView: View {
             }
             .entryPanel(isPresented: $editing, height: 760) { BudgetScreen(budget: budget, onDelete: { dismiss() }).appAppearance() }
         } else {
-            EmptyHint(title: "Бюджет удалён", message: "", icon: "trash")
+            EmptyHint(title: tr("Бюджет удалён"), message: "", icon: "trash")
         }
     }
 
@@ -421,7 +421,7 @@ struct BudgetDetailView: View {
     private func rangeTitle(_ range: DateRange) -> String {
         let last = AppCalendar.current.date(byAdding: .day, value: -1, to: range.end) ?? range.end
         // Day and month fit the bar; the year only when the range is not this year.
-        var style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Locale(identifier: "ru_RU"))
+        var style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Language.shared.locale)
         if !AppCalendar.current.isDate(last, equalTo: .now, toGranularity: .year) { style = style.year() }
         return "\(range.start.formatted(style)) – \(last.formatted(style))"
     }
@@ -432,6 +432,7 @@ struct BudgetForm: View {
     var onDelete: () -> Void = {}
     @Environment(Store.self) private var store
     private let close = SheetCloser()
+    @State private var leaving = LeaveQuestion()
     @State private var draft = Budget(name: "", amount: 0)
     @State private var amountText = ""
     @State private var keypadShown = false
@@ -442,6 +443,8 @@ struct BudgetForm: View {
 
     private var book: Book { store.book }
 
+    private var entry: [AnyHashable] { [draft, Money.parse(amountText) ?? 0] }
+
     var body: some View {
         FormChrome {
             Form {
@@ -449,7 +452,7 @@ struct BudgetForm: View {
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Еда и кафе»"))
                         .accessibilityLabel("Название")
                         .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
-                    AmountInput(title: "Лимит", text: $amountText, tint: Palette.accent, currency: book.baseCurrency, keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
+                    AmountInput(title: tr("Лимит"), text: $amountText, tint: Palette.accent, currency: book.baseCurrency, keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                     Picker("Период", selection: $draft.period) {
                         ForEach(BudgetPeriod.allCases) { Text($0.title).tag($0) }
                     }
@@ -503,7 +506,7 @@ struct BudgetForm: View {
                 }
                 .cardRows()
                 if !book.labels.isEmpty {
-                    ListSection("Метки") {
+                    ListSection(tr("Метки")) {
                         ForEach(book.labels) { label in
                             checkRow(label.name, icon: "tag.fill", tint: AppColors.color(label.color), on: draft.labelIDs.contains(label.id)) {
                                 toggle(&draft.labelIDs, label.id)
@@ -512,7 +515,7 @@ struct BudgetForm: View {
                     }
                     .cardRows()
                 }
-                ListSection("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                ListSection(tr("Цвет")) { ColorChoice(selection: $draft.color) }.cardRows()
                 if let budget {
                     ListSection {
                         Button(role: .destructive) { confirmingDelete = true } label: {
@@ -520,24 +523,26 @@ struct BudgetForm: View {
                         }
                     }
                     .cardRows()
-                    .appDialog(isPresented: $confirmingDelete, title: "Удалить бюджет «\(budget.name)»?", message: "Записи останутся.",
-                               choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(budget: budget.id); close(); onDelete() }])
+                    .appDialog(isPresented: $confirmingDelete, title: tr("Удалить бюджет «\(budget.name)»?"), message: tr("Записи останутся."),
+                               choices: [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(budget: budget.id); close(); onDelete() }])
                 }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(budget == nil ? "Новый бюджет" : "Бюджет") {
-                Button("Отмена") { close() }
+            .formChrome(budget == nil ? tr("Новый бюджет") : tr("Бюджет")) {
+                Button("Отмена") { leaving.cancel(entry) { close() } }
             } confirm: {
                 Button("Сохранить", action: save).keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
-            .onAppear {
+            .leaveGuard($leaving, entry: entry, isNew: budget == nil) { close() }
+            .onFirstAppear {
                 if let budget { draft = budget; amountText = Money.editable(budget.amount) } else { draft.color = book.budgets.count }
+                leaving.open(with: entry)
             }
-            .alert("Проверьте бюджет", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("Понятно", role: .cancel) {}
+            .alert(tr("Проверьте бюджет"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(problem ?? "") }
         }
     }
@@ -553,9 +558,9 @@ struct BudgetForm: View {
 
     private func save() {
         let name = draft.name.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { problem = "Введите название."; return }
-        guard let amount = Money.parse(amountText), amount > 0 else { problem = "Введите лимит больше нуля."; return }
-        if draft.period == .once, (draft.end ?? .now) < (draft.start ?? .now) { problem = "Дата окончания раньше начала."; return }
+        guard !name.isEmpty else { problem = tr("Введите название."); return }
+        guard let amount = Money.parse(amountText), amount > 0 else { problem = tr("Введите лимит больше нуля."); return }
+        if draft.period == .once, (draft.end ?? .now) < (draft.start ?? .now) { problem = tr("Дата окончания раньше начала."); return }
         var budget = draft
         budget.name = name
         budget.amount = amount
@@ -599,7 +604,7 @@ struct PlannedRow: View {
                       tint: category.map { AppColors.color($0.color) } ?? Palette.balance, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(payment.name).font(.rowTitle).lineLimit(1)
-                Text("\(date.dayTitle) · \(payment.autoConfirm ? "автоматически" : "по подтверждению")")
+                Text("\(date.dayTitle) · \(payment.autoConfirm ? tr("автоматически") : tr("по подтверждению"))")
                     .font(.rowDetail)
                     .foregroundStyle(overdue ? Palette.expense : Palette.note)
             }
@@ -647,12 +652,12 @@ struct PaymentConfirmView: View {
                              ? "Платёж запишется сам в день оплаты. Можно записать сейчас или пропустить этот раз."
                              : "Запишите платёж, когда он оплачен, или пропустите этот раз.")
                             .font(.app(.footnote)).foregroundStyle(Palette.note)
-                        Button { store.confirm(planned: payment.id); finish("Записано") } label: {
+                        Button { store.confirm(planned: payment.id); finish(tr("Записано")) } label: {
                             Label("Записать", systemImage: "checkmark").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(Palette.accentStrong)
-                        Button { store.skip(planned: payment.id); finish("Пропущено") } label: {
+                        Button { store.skip(planned: payment.id); finish(tr("Пропущено")) } label: {
                             Label("Пропустить", systemImage: "forward.end").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
@@ -664,7 +669,7 @@ struct PaymentConfirmView: View {
                     }
                     .card()
                 } else {
-                    EmptyHint(title: "Платёж уже обработан", message: "Он записан, пропущен или удалён.", icon: "checkmark.circle")
+                    EmptyHint(title: tr("Платёж уже обработан"), message: tr("Он записан, пропущен или удалён."), icon: "checkmark.circle")
                         .card()
                 }
             }
@@ -673,7 +678,7 @@ struct PaymentConfirmView: View {
             .frame(maxWidth: .infinity)
         }
         .background { AppBackground() }
-        .navigationTitle("Платёж")
+        .navigationTitle(tr("Платёж"))
         .inlineTitle()
         .entryPanel(item: $editing, height: 780) { PlannedScreen(payment: $0.payment).appAppearance() }
     }
@@ -693,9 +698,9 @@ struct PlannedPaymentsView: View {
         List {
             if book.planned.isEmpty {
                 ListSection {
-                    EmptyHint(title: "Плановых платежей нет",
-                              message: "Повторяющиеся траты и доходы по графику: приложение напомнит о них или запишет само.",
-                              icon: "calendar.badge.plus", actionTitle: "Добавить платёж") { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } }
+                    EmptyHint(title: tr("Плановых платежей нет"),
+                              message: tr("Повторяющиеся траты и доходы по графику: приложение напомнит о них или запишет само."),
+                              icon: "calendar.badge.plus", actionTitle: tr("Добавить платёж")) { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } }
                 }
                 .cardRows()
             }
@@ -707,13 +712,13 @@ struct PlannedPaymentsView: View {
                     return sum + Minor(count) * book.toBase(payment.amount, book.currency(of: payment.accountID))
                 }
                 ListSection {
-                    AmountLine(title: "Плановых трат до конца месяца", amount: Money.double(thisMonth), tint: Palette.expense)
+                    AmountLine(title: tr("Плановых трат до конца месяца"), amount: Money.double(thisMonth), tint: Palette.expense)
                 }
                 .cardRows()
                 if GuideTipCard.due(.planned) {
                     ListSection { GuideTipCard(tip: .planned) }.cardRows()
                 }
-                ListSection("Предстоящие") {
+                ListSection(tr("Предстоящие")) {
                     ForEach(active, id: \.0.id) { payment, date in
                         VStack(alignment: .leading, spacing: 10) {
                             Button { editing = PlannedEditorRequest(payment: payment) } label: {
@@ -750,7 +755,7 @@ struct PlannedPaymentsView: View {
                 .cardRows()
             }
             if !finished.isEmpty {
-                ListSection("Завершённые") {
+                ListSection(tr("Завершённые")) {
                     ForEach(finished) { payment in
                         Button { editing = PlannedEditorRequest(payment: payment) } label: {
                             HStack {
@@ -768,15 +773,15 @@ struct PlannedPaymentsView: View {
         }
         .appListStyle()
         .pullToAdd { Entitlements.shared.attempt(.payments, in: store.book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } }
-        .navigationTitle("Плановые платежи")
+        .navigationTitle(tr("Плановые платежи"))
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } } label: { Label("Новый платёж", systemImage: "plus") }
             }
         }
-        .appDialog(item: $deleting, title: { "Удалить «\($0.name)»?" }, message: { _ in "Уже сделанные записи останутся." },
-                   choices: { payment in [DialogChoice(title: "Удалить", icon: "trash") { store.delete(planned: payment.id) }] })
+        .appDialog(item: $deleting, title: { tr("Удалить «\($0.name)»?") }, message: { _ in tr("Уже сделанные записи останутся.") },
+                   choices: { payment in [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(planned: payment.id) }] })
         .entryPanel(item: $editing, height: 780) { PlannedScreen(payment: $0.payment).appAppearance() }
         .paywall($paywall)
     }
@@ -791,6 +796,7 @@ struct PlannedForm: View {
     let payment: PlannedPayment?
     @Environment(Store.self) private var store
     private let close = SheetCloser()
+    @State private var leaving = LeaveQuestion()
     @State private var draft = PlannedPayment(name: "", amount: 0, accountID: UUID(), startDate: .now)
     @State private var amountText = ""
     @State private var keypadShown = false
@@ -802,15 +808,22 @@ struct PlannedForm: View {
 
     private var book: Book { store.book }
 
+    /// The count of handled payments is not typed: undoing the last payment changes it and is saved at once.
+    private var entry: [AnyHashable] {
+        var typed = draft
+        typed.handled = 0
+        return [typed, Money.parse(amountText) ?? 0, hasEnd]
+    }
+
     var body: some View {
         FormChrome {
             Form {
                 ListSection {
-                    SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
+                    SegmentedChoice(tr("Тип"), selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
                     TextField("Название", text: $draft.name, prompt: Text("Например, «Аренда»"))
                         .accessibilityLabel("Название")
                         .firstField($nameFocused, goToAmount: $amountFocus, startsFocused: draft.name.isEmpty)
-                    AmountInput(title: "Сумма", text: $amountText, tint: draft.type.tint, currency: book.currency(of: draft.accountID), keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
+                    AmountInput(title: tr("Сумма"), text: $amountText, tint: draft.type.tint, currency: book.currency(of: draft.accountID), keypadShown: $keypadShown, autofocus: false, takeFocus: $amountFocus)
                 }
                 .cardRows()
                 ListSection {
@@ -827,7 +840,7 @@ struct PlannedForm: View {
                             CategoryPicker(kind: draft.type == .income ? .income : .expense, selection: $draft.categoryID)
                         } label: {
                             let category = book.category(draft.categoryID)
-                            PickerRow(title: "Категория", value: category?.name ?? "Выберите", icon: category?.icon ?? "square.grid.2x2",
+                            PickerRow(title: tr("Категория"), value: category?.name ?? tr("Выберите"), icon: category?.icon ?? "square.grid.2x2",
                                       tint: category.map { AppColors.color($0.color) } ?? Palette.accent)
                         }
                     }
@@ -868,7 +881,7 @@ struct PlannedForm: View {
                 ListSection {
                     TextField("Заметка", text: $draft.note, axis: .vertical)
                     PickerLink { LabelPicker(selection: $draft.labelIDs) } label: {
-                        PickerRow(title: "Метки", value: draft.labelIDs.compactMap { book.label($0)?.name }.joined(separator: ", ").nilIfEmpty ?? "Нет", icon: "tag")
+                        PickerRow(title: tr("Метки"), value: draft.labelIDs.compactMap { book.label($0)?.name }.joined(separator: ", ").nilIfEmpty ?? tr("Нет"), icon: "tag")
                     }
                 }
                 .cardRows()
@@ -879,12 +892,13 @@ struct PlannedForm: View {
                                 store.undoLast(planned: payment.id)
                                 draft.handled = store.book.planned.first(where: { $0.id == payment.id })?.handled ?? draft.handled
                             } label: {
-                                Label("\(last.record == nil ? "Отменить пропуск" : "Отменить запись") за \(last.date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "ru_RU"))))",
+                                let day = last.date.formatted(.dateTime.day().month(.wide).locale(Language.shared.locale))
+                                Label(last.record == nil ? "Отменить пропуск за \(day)" : "Отменить запись за \(day)",
                                       systemImage: "arrow.uturn.backward")
                             }
                         } footer: {
-                            Text("Платёж снова будет ждать подтверждения" + (last.record == nil ? "." : ", а запись удалится из списка.")
-                                 + (current.autoConfirm ? " При автозаписи он запишется снова, если срок уже наступил: выключите её выше." : ""))
+                            Text((last.record == nil ? tr("Платёж снова будет ждать подтверждения.") : tr("Платёж снова будет ждать подтверждения, а запись удалится из списка."))
+                                 + (current.autoConfirm ? " " + tr("При автозаписи он запишется снова, если срок уже наступил: выключите её выше.") : ""))
                         }
                         .cardRows()
                     }
@@ -894,20 +908,21 @@ struct PlannedForm: View {
                         }
                     }
                     .cardRows()
-                    .appDialog(isPresented: $confirmingDelete, title: "Удалить «\(payment.name)»?", message: "Уже сделанные записи останутся.",
-                               choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(planned: payment.id); close() }])
+                    .appDialog(isPresented: $confirmingDelete, title: tr("Удалить «\(payment.name)»?"), message: tr("Уже сделанные записи останутся."),
+                               choices: [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(planned: payment.id); close() }])
                 }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(payment == nil ? "Новый платёж" : "Плановый платёж") {
-                Button("Отмена") { close() }
+            .formChrome(payment == nil ? tr("Новый платёж") : tr("Плановый платёж")) {
+                Button("Отмена") { leaving.cancel(entry) { close() } }
             } confirm: {
                 Button("Сохранить", action: save).keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
-            .onAppear {
+            .leaveGuard($leaving, entry: entry, isNew: payment == nil) { close() }
+            .onFirstAppear {
                 if let payment {
                     draft = payment
                     amountText = Money.editable(payment.amount)
@@ -915,9 +930,10 @@ struct PlannedForm: View {
                 } else if let first = book.sortedAccounts().first {
                     draft.accountID = first.id
                 }
+                leaving.open(with: entry)
             }
-            .alert("Проверьте платёж", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("Понятно", role: .cancel) {}
+            .alert(tr("Проверьте платёж"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(problem ?? "") }
         }
     }
@@ -925,27 +941,28 @@ struct PlannedForm: View {
     private var unitName: String {
         switch draft.repeatUnit {
         case .none: ""
-        case .day: "дн."
-        case .week: "нед."
-        case .month: "мес."
-        case .year: "г."
+        case .day: tr("дн.")
+        case .week: tr("нед.")
+        case .month: tr("мес.")
+        case .year: tr("г.")
         }
     }
 
     private func save() {
         let name = draft.name.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { problem = "Введите название."; return }
-        guard let amount = Money.parse(amountText), amount > 0 else { problem = "Введите сумму больше нуля."; return }
-        guard book.account(draft.accountID) != nil else { problem = "Выберите счёт."; return }
+        guard !name.isEmpty else { problem = tr("Введите название."); return }
+        guard let amount = Money.parse(amountText), amount > 0 else { problem = tr("Введите сумму больше нуля."); return }
+        guard book.account(draft.accountID) != nil else { problem = tr("Выберите счёт."); return }
         if draft.type == .transfer, draft.toAccountID == nil || draft.toAccountID == draft.accountID {
-            problem = "Выберите другой счёт для перевода."
+            problem = tr("Выберите другой счёт для перевода.")
             return
         }
-        if draft.type != .transfer, book.category(draft.categoryID) == nil { problem = "Выберите категорию."; return }
+        if draft.type != .transfer, book.category(draft.categoryID) == nil { problem = tr("Выберите категорию."); return }
         var payment = draft
         payment.name = name
         payment.amount = amount
-        if !hasEnd || payment.repeatUnit == .none { payment.endDate = nil }
+        // The picker shows today until it is touched.
+        payment.endDate = hasEnd && payment.repeatUnit != .none ? payment.endDate ?? .now : nil
         if payment.type == .transfer { payment.categoryID = nil } else { payment.toAccountID = nil }
         store.save(payment)
         close()
@@ -969,10 +986,10 @@ struct BudgetTotals: View {
         let left = limit - spent
         VStack(alignment: .leading, spacing: 10) {
             Text("Всего по бюджетам").headingFont()
-            AmountRow(title: "Выделено", value: Money.format(limit, book.baseCurrency), tint: .primary)
-            AmountRow(title: "Потрачено", value: Money.format(spent, book.baseCurrency), tint: Palette.expense)
+            AmountRow(title: tr("Выделено"), value: Money.format(limit, book.baseCurrency), tint: .primary)
+            AmountRow(title: tr("Потрачено"), value: Money.format(spent, book.baseCurrency), tint: Palette.expense)
             Divider()
-            AmountRow(title: "Осталось", value: Money.format(left, book.baseCurrency), tint: left < 0 ? Palette.expense : Palette.income, bold: true)
+            AmountRow(title: tr("Осталось"), value: Money.format(left, book.baseCurrency), tint: left < 0 ? Palette.expense : Palette.income, bold: true)
         }
         .card()
         .accessibilityElement(children: .combine)

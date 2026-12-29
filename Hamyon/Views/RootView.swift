@@ -125,7 +125,7 @@ struct NewRecordButton: View {
         .tint(ink ?? Palette.accent)
         .accessibilityLabel("Новая запись")
         #if os(macOS)
-        .help("Новая запись (⌘N)")
+        .help(tr("Новая запись (⌘N)"))
         #endif
     }
 }

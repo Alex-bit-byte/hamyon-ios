@@ -161,7 +161,7 @@ struct RecordRow: View {
             let to = book.account(record.toAccountID)?.name ?? "?"
             return "\(from) → \(to)"
         }
-        return category?.name ?? "Без категории"
+        return category?.name ?? tr("Без категории")
     }
 
     private var subtitle: String {
@@ -198,7 +198,7 @@ struct PeriodBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            CircleIconButton(icon: "chevron.left", label: "Предыдущий период") { period = period.shifted(by: -1) }
+            CircleIconButton(icon: "chevron.left", label: tr("Предыдущий период")) { period = period.shifted(by: -1) }
                 .disabled(period.mode == .all)
                 .opacity(period.mode == .all ? 0.3 : 1)
             Spacer(minLength: 0)
@@ -225,7 +225,7 @@ struct PeriodBar: View {
             .fixedSize()
             Spacer(minLength: 0)
             let atNow = period.mode == .all || (period.range.end > .now && (latest ?? .distantPast) < period.range.end)
-            CircleIconButton(icon: "chevron.right", label: "Следующий период") { period = period.shifted(by: 1) }
+            CircleIconButton(icon: "chevron.right", label: tr("Следующий период")) { period = period.shifted(by: 1) }
                 .disabled(atNow)
                 .opacity(atNow ? 0.3 : 1)
         }
@@ -258,7 +258,7 @@ private struct CustomPeriodForm: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
-            .navigationTitle("Свой период")
+            .navigationTitle(tr("Свой период"))
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
@@ -367,7 +367,7 @@ struct PrivacyEye: View {
         .buttonStyle(.plain)
         .accessibilityLabel(privacy.hidden ? "Показать суммы" : "Скрыть суммы")
         #if os(macOS)
-        .help(privacy.hidden ? "Показать суммы" : "Скрыть суммы")
+        .help(privacy.hidden ? tr("Показать суммы") : tr("Скрыть суммы"))
         #endif
     }
 }
@@ -420,7 +420,7 @@ struct IconChoice: View {
                         ForEach(CategoryIcons.groups) { item in
                             let on = item.id == group.id
                             Button { opened = item.id } label: {
-                                Text(item.title)
+                                Text(item.name)
                                     .font(.app(.footnote).weight(.semibold))
                                     .foregroundStyle(on ? .white : Palette.note)
                                     .padding(.horizontal, 12)
@@ -551,7 +551,7 @@ struct AmountInput: View {
             .font(.app(size: 34, weight: .bold).monospacedDigit())
             // VoiceOver reads "Сумма, 450", not a bare number that sounds like a keypad key.
             .accessibilityLabel(title)
-            .accessibilityValue(text.isEmpty ? "ноль" : text)
+            .accessibilityValue(text.isEmpty ? tr("ноль") : text)
             .accessibilityHint("Вводится на цифровой панели")
             #else
             // No title: a grouped Mac form would show it as a label beside the field.
@@ -611,6 +611,9 @@ extension View {
             }
     }
 
+    /// Fills a form once. `onAppear` runs again when a pushed picker goes back, and would undo what was typed.
+    func onFirstAppear(_ action: @escaping () -> Void) -> some View { modifier(FirstAppear(action: action)) }
+
     /// Keeps a text field to an amount: digits and one comma, nothing else.
     func amountOnly(_ text: Binding<String>, decimals: Int = 2) -> some View {
         onChange(of: text.wrappedValue) { _, value in
@@ -620,7 +623,7 @@ extension View {
     }
 
     /// iPhone: the app's number pad under the form while `shown` is on. The Mac types into the field.
-    func amountKeypad(text: Binding<String>, shown: Binding<Bool>, doneTitle: String = "Готово") -> some View {
+    func amountKeypad(text: Binding<String>, shown: Binding<Bool>, doneTitle: String = tr("Готово")) -> some View {
         #if os(iOS)
         safeAreaInset(edge: .bottom, spacing: 0) {
             if shown.wrappedValue {
@@ -657,6 +660,19 @@ extension Font {
     static let rowDetail = adaptive(.app(.footnote), mac: .app(size: 14))
     /// Small captions in rows and tiles.
     static let rowCaption = adaptive(.app(.caption), mac: .app(size: 12))
+}
+
+private struct FirstAppear: ViewModifier {
+    let action: () -> Void
+    @State private var done = false
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            guard !done else { return }
+            done = true
+            action()
+        }
+    }
 }
 
 /// The container of every add and edit form. On the iPhone a navigation stack for the bar and pushed pickers;

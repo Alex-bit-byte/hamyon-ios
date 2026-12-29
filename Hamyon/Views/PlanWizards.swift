@@ -29,7 +29,7 @@ struct BudgetWizard: View {
 
     private var name: String {
         if let typedName { return typedName }
-        if top.isEmpty { return "Все расходы" }
+        if top.isEmpty { return tr("Все расходы") }
         let names = top.map(\.name)
         return names.count <= 2 ? names.joined(separator: ", ") : names.prefix(2).joined(separator: ", ") + " +\(names.count - 2)"
     }
@@ -45,26 +45,26 @@ struct BudgetWizard: View {
 
     var body: some View {
         let icons = top.map { ($0.icon, $0.color) }
-        WizardScreen(firstTitle: "Новый бюджет", title: "Бюджет", count: 3,
+        WizardScreen(firstTitle: tr("Новый бюджет"), title: tr("Бюджет"), count: 3,
                      dirty: !amountText.isEmpty || !draft.categoryIDs.isEmpty || typedName != nil,
-                     problemTitle: "Проверьте бюджет",
+                     problemTitle: tr("Проверьте бюджет"),
                      problem: { step in
-                         if step == 1, (Money.parse(amountText) ?? 0) <= 0 { return "Введите лимит больше нуля." }
-                         if step == 1, draft.period == .once, (draft.end ?? .now) < (draft.start ?? .now) { return "Дата окончания раньше начала." }
-                         if step == 2, name.trimmingCharacters(in: .whitespaces).isEmpty { return "Введите название." }
+                         if step == 1, (Money.parse(amountText) ?? 0) <= 0 { return tr("Введите лимит больше нуля.") }
+                         if step == 1, draft.period == .once, (draft.end ?? .now) < (draft.start ?? .now) { return tr("Дата окончания раньше начала.") }
+                         if step == 2, name.trimmingCharacters(in: .whitespaces).isEmpty { return tr("Введите название.") }
                          return nil
                      },
                      onSave: save) { step in
             switch step {
             case 0:
                 WizardPage {
-                    WizardQuestion("На что бюджет?", hint: "Выберите одну. Без выбора посчитаются все расходы.")
+                    WizardQuestion(tr("На что бюджет?"), hint: tr("Выберите одну. Без выбора посчитаются все расходы."))
                     CategoryTiles(kind: .expense, selected: draft.categoryIDs, onPick: pick, onCreated: pick, lockSubcategories: false)
                 }
             case 1:
                 VStack(spacing: 10) {
                     WizardSummary(text: name, icons: icons).padding(.horizontal, 16)
-                    SegmentedChoice("Период", selection: $draft.period, options: BudgetPeriod.allCases.map { ($0, $0.title) })
+                    SegmentedChoice(tr("Период"), selection: $draft.period, options: BudgetPeriod.allCases.map { ($0, $0.title) })
                     .padding(.horizontal, 16)
                     if draft.period == .once {
                         VStack(spacing: 8) {
@@ -89,32 +89,32 @@ struct BudgetWizard: View {
                 }
             default:
                 let per: String = switch draft.period {
-                case .week: "в неделю"
-                case .month: "в месяц"
-                case .year: "в год"
-                case .once: "разовый"
+                case .week: tr("в неделю")
+                case .month: tr("в месяц")
+                case .year: tr("в год")
+                case .once: tr("разовый")
                 }
                 WizardPageWithSummary {
                     WizardSummary(text: Money.format(Money.parse(amountText) ?? 0, book.baseCurrency), icons: icons, note: per)
                 } content: {
-                    WizardQuestion("Готово, проверьте")
+                    WizardQuestion(tr("Готово, проверьте"))
                     TextField("Название", text: Binding(get: { name }, set: { typedName = $0 }))
                         .card(padding: 14)
                     VStack(spacing: 12) {
                         Stepper("Предупредить с \(draft.alertPercent) %", value: $draft.alertPercent, in: 10...100, step: 5)
                         PickerLink {
-                            WizardChecklist(title: "Счета", footer: "Ничего не выбрано — учитываются все счета.",
+                            WizardChecklist(title: tr("Счета"), footer: tr("Ничего не выбрано — учитываются все счета."),
                                             rows: book.sortedAccounts().map { ($0.id, $0.name, $0.kind.icon, AppColors.color($0.color)) },
                                             selection: $draft.accountIDs)
                         } label: {
-                            PickerRow(title: "Счета", value: book.sortedAccounts().filter { draft.accountIDs.contains($0.id) }.map(\.name).joined(separator: ", ").nilIfEmpty ?? "Все", icon: "wallet.bifold")
+                            PickerRow(title: tr("Счета"), value: book.sortedAccounts().filter { draft.accountIDs.contains($0.id) }.map(\.name).joined(separator: ", ").nilIfEmpty ?? tr("Все"), icon: "wallet.bifold")
                         }
                         if !book.labels.isEmpty {
                             PickerLink {
-                                WizardChecklist(title: "Метки", rows: book.labels.map { ($0.id, $0.name, "tag", AppColors.color($0.color)) },
+                                WizardChecklist(title: tr("Метки"), rows: book.labels.map { ($0.id, $0.name, "tag", AppColors.color($0.color)) },
                                                 selection: $draft.labelIDs)
                             } label: {
-                                PickerRow(title: "Метки", value: labelSummary(draft.labelIDs, book).nilIfEmpty ?? "Любые", icon: "tag")
+                                PickerRow(title: tr("Метки"), value: labelSummary(draft.labelIDs, book).nilIfEmpty ?? tr("Любые"), icon: "tag")
                             }
                         }
                     }
@@ -166,16 +166,16 @@ struct PlannedWizard: View {
     private var currency: String { book.currency(of: draft.accountID) }
 
     var body: some View {
-        WizardScreen(firstTitle: "Новый платёж", title: draft.type.title, count: steps.count,
+        WizardScreen(firstTitle: tr("Новый платёж"), title: draft.type.title, count: steps.count,
                      dirty: !amountText.isEmpty || draft.categoryID != nil || typedName != nil,
-                     problemTitle: "Проверьте платёж",
+                     problemTitle: tr("Проверьте платёж"),
                      problem: { index in
                          switch steps[index] {
-                         case .amount: return (Money.parse(amountText) ?? 0) > 0 ? nil : "Введите сумму больше нуля."
-                         case .category: return category == nil ? "Выберите категорию." : nil
-                         case .from: return book.account(draft.accountID) == nil ? "Выберите счёт." : nil
-                         case .to: return draft.toAccountID == nil || draft.toAccountID == draft.accountID ? "Выберите другой счёт для перевода." : nil
-                         case .when: return name.trimmingCharacters(in: .whitespaces).isEmpty ? "Введите название." : nil
+                         case .amount: return (Money.parse(amountText) ?? 0) > 0 ? nil : tr("Введите сумму больше нуля.")
+                         case .category: return category == nil ? tr("Выберите категорию.") : nil
+                         case .from: return book.account(draft.accountID) == nil ? tr("Выберите счёт.") : nil
+                         case .to: return draft.toAccountID == nil || draft.toAccountID == draft.accountID ? tr("Выберите другой счёт для перевода.") : nil
+                         case .when: return name.trimmingCharacters(in: .whitespaces).isEmpty ? tr("Введите название.") : nil
                          }
                      },
                      onSave: save) { index in
@@ -185,31 +185,31 @@ struct PlannedWizard: View {
             switch step {
             case .amount:
                 VStack(spacing: 10) {
-                    SegmentedChoice("Тип", selection: Binding(get: { draft.type }, set: { draft.type = $0; draft.categoryID = nil; draft.toAccountID = nil }), options: RecordType.allCases.map { ($0, $0.title) })
+                    SegmentedChoice(tr("Тип"), selection: Binding(get: { draft.type }, set: { draft.type = $0; draft.categoryID = nil; draft.toAccountID = nil }), options: RecordType.allCases.map { ($0, $0.title) })
                     .padding(.horizontal, 16)
                     WizardAmount(text: $amountText, currency: currency)
                 }
             case .category:
                 WizardPageWithSummary { summary } content: {
-                    WizardQuestion("Категория")
+                    WizardQuestion(tr("Категория"))
                     let pick: (UUID) -> Void = { draft.categoryID = $0 }
                     CategoryTiles(kind: draft.type == .income ? .income : .expense, selected: [draft.categoryID].compactMap { $0 }, onPick: pick, onCreated: pick)
                 }
             case .from:
                 WizardPageWithSummary { summary } content: {
-                    WizardQuestion(draft.type == .income ? "Куда придут деньги" : "Откуда платим")
+                    WizardQuestion(draft.type == .income ? tr("Куда придут деньги") : tr("Откуда платим"))
                     AccountTiles(selection: draft.accountID) { draft.accountID = $0 }
                 }
             case .to:
                 WizardPageWithSummary { summary } content: {
-                    WizardQuestion("Куда")
+                    WizardQuestion(tr("Куда"))
                     AccountTiles(selection: draft.toAccountID, blocked: draft.accountID) { draft.toAccountID = $0 }
                 }
             case .when:
                 WizardPageWithSummary { summary } content: {
-                    WizardQuestion("Как часто?")
+                    WizardQuestion(tr("Как часто?"))
                     let units: [RepeatUnit] = [.month, .week, .year, .none]
-                    WizardChips(titles: ["Каждый месяц", "Неделя", "Год", "Один раз"],
+                    WizardChips(titles: [tr("Каждый месяц"), tr("Неделя"), tr("Год"), tr("Один раз")],
                                 selected: draft.repeatEvery == 1 ? (units.firstIndex(of: draft.repeatUnit) ?? -1) : -1) {
                         draft.repeatUnit = units[$0]
                         draft.repeatEvery = 1
@@ -265,7 +265,7 @@ struct PlannedWizard: View {
         PickerLink {
             LabelPicker(selection: $draft.labelIDs)
         } label: {
-            PickerRow(title: "Метки", value: labelSummary(draft.labelIDs, book).nilIfEmpty ?? "Нет", icon: "tag")
+            PickerRow(title: tr("Метки"), value: labelSummary(draft.labelIDs, book).nilIfEmpty ?? tr("Нет"), icon: "tag")
         }
     }
 
@@ -288,26 +288,26 @@ private struct Preset {
     var name: String?
 }
 
-private let goalPresets = [
-    Preset(title: "Отпуск", icon: "airplane", color: 2, name: "Отпуск"),
-    Preset(title: "Телефон", icon: "iphone", color: 3, name: "Телефон"),
-    Preset(title: "Машина", icon: "car.fill", color: 4, name: "Машина"),
-    Preset(title: "Ремонт", icon: "wrench.and.screwdriver.fill", color: 1, name: "Ремонт"),
-    Preset(title: "Свадьба", icon: "heart.fill", color: 5, name: "Свадьба"),
-    Preset(title: "Подушка", icon: "leaf.fill", color: 0, name: "Подушка"),
-    Preset(title: "Учёба", icon: "graduationcap.fill", color: 6, name: "Учёба"),
-    Preset(title: "Жильё", icon: "house.fill", color: 9, name: "Жильё"),
-    Preset(title: "Своё", icon: "star.fill", color: 7, name: nil),
-]
+private var goalPresets: [Preset] { [
+    Preset(title: tr("Отпуск"), icon: "airplane", color: 2, name: tr("Отпуск")),
+    Preset(title: tr("Телефон"), icon: "iphone", color: 3, name: tr("Телефон")),
+    Preset(title: tr("Машина"), icon: "car.fill", color: 4, name: tr("Машина")),
+    Preset(title: tr("Ремонт"), icon: "wrench.and.screwdriver.fill", color: 1, name: tr("Ремонт")),
+    Preset(title: tr("Свадьба"), icon: "heart.fill", color: 5, name: tr("Свадьба")),
+    Preset(title: tr("Подушка"), icon: "leaf.fill", color: 0, name: tr("Подушка")),
+    Preset(title: tr("Учёба"), icon: "graduationcap.fill", color: 6, name: tr("Учёба")),
+    Preset(title: tr("Жильё"), icon: "house.fill", color: 9, name: tr("Жильё")),
+    Preset(title: tr("Своё"), icon: "star.fill", color: 7, name: nil),
+] }
 
-private let loanPresets = [
-    Preset(title: "Телефон", icon: "iphone", color: 3, name: "Кредит за телефон"),
-    Preset(title: "Машина", icon: "car.fill", color: 4, name: "Автокредит"),
-    Preset(title: "Ипотека", icon: "house.fill", color: 2, name: "Ипотека"),
-    Preset(title: "Рассрочка", icon: "bag.fill", color: 7, name: "Рассрочка"),
-    Preset(title: "Наличными", icon: "banknote.fill", color: 0, name: "Кредит наличными"),
-    Preset(title: "Свой", icon: "star.fill", color: 9, name: nil),
-]
+private var loanPresets: [Preset] { [
+    Preset(title: tr("Телефон"), icon: "iphone", color: 3, name: tr("Кредит за телефон")),
+    Preset(title: tr("Машина"), icon: "car.fill", color: 4, name: tr("Автокредит")),
+    Preset(title: tr("Ипотека"), icon: "house.fill", color: 2, name: tr("Ипотека")),
+    Preset(title: tr("Рассрочка"), icon: "bag.fill", color: 7, name: tr("Рассрочка")),
+    Preset(title: tr("Наличными"), icon: "banknote.fill", color: 0, name: tr("Кредит наличными")),
+    Preset(title: tr("Свой"), icon: "star.fill", color: 9, name: nil),
+] }
 
 private struct PresetTiles: View {
     let presets: [Preset]
@@ -354,19 +354,19 @@ struct GoalWizard: View {
     var body: some View {
         let icons = [(draft.icon, draft.color)]
         let currency = book.baseCurrency
-        WizardScreen(firstTitle: "Новая цель", title: "Цель", count: 3,
+        WizardScreen(firstTitle: tr("Новая цель"), title: tr("Цель"), count: 3,
                      dirty: !draft.name.isEmpty || !targetText.isEmpty,
-                     problemTitle: "Проверьте цель",
+                     problemTitle: tr("Проверьте цель"),
                      problem: { step in
-                         if step == 0, draft.name.trimmingCharacters(in: .whitespaces).isEmpty { return "Введите название." }
-                         if step == 1, target <= 0 { return "Введите сумму цели больше нуля." }
+                         if step == 0, draft.name.trimmingCharacters(in: .whitespaces).isEmpty { return tr("Введите название.") }
+                         if step == 1, target <= 0 { return tr("Введите сумму цели больше нуля.") }
                          return nil
                      },
                      onSave: { store.save(result()) }) { step in
             switch step {
             case 0:
                 WizardPage {
-                    WizardQuestion("На что копим?")
+                    WizardQuestion(tr("На что копим?"))
                     PresetTiles(presets: goalPresets, selected: preset) { i in
                         preset = i
                         draft.icon = goalPresets[i].icon
@@ -378,10 +378,10 @@ struct GoalWizard: View {
             case 1:
                 VStack(spacing: 10) {
                     WizardSummary(text: draft.name, icons: icons).padding(.horizontal, 16)
-                    WizardQuestion(editingSaved ? "Сколько уже есть?" : "Сколько нужно?").padding(.horizontal, 12)
+                    WizardQuestion(editingSaved ? tr("Сколько уже есть?") : tr("Сколько нужно?")).padding(.horizontal, 12)
                     WizardAmount(text: editingSaved ? $savedText : $targetText, currency: currency) {
-                        let other = editingSaved ? "К сумме цели: \(Money.format(target, currency))"
-                            : saved > 0 ? "Уже есть: \(Money.format(saved, currency))" : "Уже есть сколько-то"
+                        let other = editingSaved ? tr("К сумме цели: \(Money.format(target, currency))")
+                            : saved > 0 ? tr("Уже есть: \(Money.format(saved, currency))") : tr("Уже есть сколько-то")
                         WizardChips(titles: [other], selected: -1) { _ in editingSaved.toggle() }
                     }
                 }
@@ -389,9 +389,9 @@ struct GoalWizard: View {
                 WizardPageWithSummary {
                     WizardSummary(text: Money.format(target, currency), icons: icons, note: draft.name)
                 } content: {
-                    WizardQuestion("Когда нужны деньги?")
+                    WizardQuestion(tr("Когда нужны деньги?"))
                     let options = [3, 6, 12, -1]
-                    WizardChips(titles: ["3 месяца", "6 месяцев", "Год", "Без срока"], selected: options.firstIndex(of: months) ?? -1) {
+                    WizardChips(titles: [tr("3 месяца"), tr("6 месяцев"), tr("Год"), tr("Без срока")], selected: options.firstIndex(of: months) ?? -1) {
                         months = options[$0]
                         if months > 0 { date = shifted(.now, .month, months) }
                     }
@@ -400,8 +400,8 @@ struct GoalWizard: View {
                             .card(padding: 14)
                     }
                     if let monthly = Book.monthlyNeeded(for: result()) {
-                        WizardResult(title: "Откладывать в месяц", value: "≈ " + Money.format(monthly, currency),
-                                     note: "осталось собрать \(Money.format(max(0, target - saved), currency))")
+                        WizardResult(title: tr("Откладывать в месяц"), value: "≈ " + Money.format(monthly, currency),
+                                     note: tr("осталось собрать \(Money.format(max(0, target - saved), currency))"))
                     }
                     VStack(spacing: 12) {
                         Button { withAnimation { more.toggle() } } label: {
@@ -457,28 +457,28 @@ struct DebtWizard: View {
 
     var body: some View {
         let money = Money.format(Money.parse(amountText) ?? 0, book.currency(of: draft.accountID))
-        WizardScreen(firstTitle: "Новый долг", title: "Долг", count: 3,
+        WizardScreen(firstTitle: tr("Новый долг"), title: tr("Долг"), count: 3,
                      dirty: !amountText.isEmpty || !draft.person.isEmpty,
-                     problemTitle: "Проверьте долг",
+                     problemTitle: tr("Проверьте долг"),
                      problem: { step in
-                         if step == 0, (Money.parse(amountText) ?? 0) <= 0 { return "Введите сумму больше нуля." }
-                         if step == 1, draft.person.trimmingCharacters(in: .whitespaces).isEmpty { return "Укажите, кто должен или кому." }
-                         if step == 2, book.account(draft.accountID) == nil { return "Выберите счёт." }
+                         if step == 0, (Money.parse(amountText) ?? 0) <= 0 { return tr("Введите сумму больше нуля.") }
+                         if step == 1, draft.person.trimmingCharacters(in: .whitespaces).isEmpty { return tr("Укажите, кто должен или кому.") }
+                         if step == 2, book.account(draft.accountID) == nil { return tr("Выберите счёт.") }
                          return nil
                      },
                      onSave: save) { step in
             switch step {
             case 0:
                 VStack(spacing: 10) {
-                    SegmentedChoice("Направление", selection: $draft.direction, options: [(DebtDirection.lent, "Я дал в долг"), (DebtDirection.borrowed, "Я взял в долг")])
+                    SegmentedChoice(tr("Направление"), selection: $draft.direction, options: [(DebtDirection.lent, tr("Я дал в долг")), (DebtDirection.borrowed, tr("Я взял в долг"))])
                     .padding(.horizontal, 16)
                     WizardAmount(text: $amountText, currency: book.currency(of: draft.accountID), tint: Palette.loan)
                 }
             case 1:
                 WizardPageWithSummary {
-                    WizardSummary(text: money, note: lent ? "дал в долг" : "взял в долг")
+                    WizardSummary(text: money, note: lent ? tr("дал в долг") : tr("взял в долг"))
                 } content: {
-                    WizardQuestion(lent ? "Кому дали?" : "У кого взяли?")
+                    WizardQuestion(lent ? tr("Кому дали?") : tr("У кого взяли?"))
                     TextField("Имя", text: $draft.person, prompt: Text("Например, «Брат»")).accessibilityLabel("Имя")
                         .focused($personFocused)
                         .card(padding: 14)
@@ -488,7 +488,7 @@ struct DebtWizard: View {
                         }
                     let people = Array(NSOrderedSet(array: book.debts.sorted { $0.date > $1.date }.map(\.person)).compactMap { $0 as? String }.prefix(8))
                     if !people.isEmpty {
-                        WizardCaption("Раньше записывали")
+                        WizardCaption(tr("Раньше записывали"))
                         WizardChips(titles: people, selected: people.firstIndex(of: draft.person) ?? -1) { draft.person = people[$0] }
                     }
                 }
@@ -496,10 +496,10 @@ struct DebtWizard: View {
                 WizardPageWithSummary {
                     WizardSummary(text: money, note: "→ " + draft.person.trimmingCharacters(in: .whitespaces))
                 } content: {
-                    WizardQuestion(lent ? "С какого счёта?" : "На какой счёт?")
+                    WizardQuestion(lent ? tr("С какого счёта?") : tr("На какой счёт?"))
                     AccountTiles(selection: draft.accountID) { draft.accountID = $0 }
-                    WizardCaption("Вернуть до")
-                    WizardChips(titles: ["Неделя", "Месяц", "Дата", "Без срока"], selected: due) { due = $0 }
+                    WizardCaption(tr("Вернуть до"))
+                    WizardChips(titles: [tr("Неделя"), tr("Месяц"), tr("Дата"), tr("Без срока")], selected: due) { due = $0 }
                     VStack(spacing: 10) {
                         if due == 2 { DatePicker("Вернуть до", selection: $customDue, displayedComponents: .date) }
                         DatePicker("Дата долга", selection: $draft.date, displayedComponents: .date)
@@ -570,30 +570,30 @@ struct LoanWizard: View {
         let rows = schedule
         let payment = rows.first?.payment ?? 0
         let icons = preset >= 0 ? [(loanPresets[preset].icon, loanPresets[preset].color)] : []
-        WizardScreen(firstTitle: "Новый кредит", title: "Кредит", count: 4,
+        WizardScreen(firstTitle: tr("Новый кредит"), title: tr("Кредит"), count: 4,
                      dirty: !principalText.isEmpty || !draft.name.isEmpty,
-                     problemTitle: "Проверьте кредит",
+                     problemTitle: tr("Проверьте кредит"),
                      problem: { step in
-                         if step == 0, principal <= 0 { return "Введите сумму кредита больше нуля." }
-                         if step == 1, draft.name.trimmingCharacters(in: .whitespaces).isEmpty { return "Введите название кредита." }
-                         if step == 2, rate == nil { return "Ставка должна быть числом от 0 до 1000." }
-                         if step == 2, term <= 0 { return "Укажите срок кредита." }
+                         if step == 0, principal <= 0 { return tr("Введите сумму кредита больше нуля.") }
+                         if step == 1, draft.name.trimmingCharacters(in: .whitespaces).isEmpty { return tr("Введите название кредита.") }
+                         if step == 2, rate == nil { return tr("Ставка должна быть числом от 0 до 1000.") }
+                         if step == 2, term <= 0 { return tr("Укажите срок кредита.") }
                          if step == 2, let custom, let rate, Decimal(custom) <= Decimal(principal) * rate / 100 / 12 {
-                             return "Платёж меньше процентов за первый месяц: так кредит не погасится."
+                             return tr("Платёж меньше процентов за первый месяц: так кредит не погасится.")
                          }
-                         if step == 3, book.account(draft.accountID) == nil { return "Выберите счёт." }
+                         if step == 3, book.account(draft.accountID) == nil { return tr("Выберите счёт.") }
                          return nil
                      },
                      onSave: save) { step in
             switch step {
             case 0:
                 VStack(spacing: 10) {
-                    WizardQuestion("Сколько взяли?").padding(.horizontal, 12)
+                    WizardQuestion(tr("Сколько взяли?")).padding(.horizontal, 12)
                     WizardAmount(text: $principalText, currency: currency, tint: Palette.expense)
                 }
             case 1:
                 WizardPageWithSummary { WizardSummary(text: Money.format(principal, currency)) } content: {
-                    WizardQuestion("Какой кредит?")
+                    WizardQuestion(tr("Какой кредит?"))
                     PresetTiles(presets: loanPresets, selected: preset) { i in
                         preset = i
                         draft.name = loanPresets[i].name ?? ""
@@ -606,8 +606,8 @@ struct LoanWizard: View {
                 WizardPageWithSummary {
                     WizardSummary(text: Money.format(principal, currency), icons: icons, note: preset >= 0 ? loanPresets[preset].title : "")
                 } content: {
-                    WizardQuestion("Ставка в год")
-                    WizardChips(titles: rateOptions.map { "\($0) %" } + ["Своя"], selected: ownRate ? rateOptions.count : (rateOptions.firstIndex(of: rateText) ?? -1)) {
+                    WizardQuestion(tr("Ставка в год"))
+                    WizardChips(titles: rateOptions.map { "\($0) %" } + [tr("Своя")], selected: ownRate ? rateOptions.count : (rateOptions.firstIndex(of: rateText) ?? -1)) {
                         ownRate = $0 == rateOptions.count
                         rateText = ownRate ? "" : rateOptions[$0]
                     }
@@ -617,8 +617,8 @@ struct LoanWizard: View {
                             .keyboardType(.decimalPad)
                             #endif
                     }
-                    WizardQuestion("Срок")
-                    WizardChips(titles: termOptions.map { "\($0) мес." } + ["Свой"], selected: ownTerm ? termOptions.count : (termOptions.firstIndex(of: term) ?? -1)) {
+                    WizardQuestion(tr("Срок"))
+                    WizardChips(titles: termOptions.map { tr("\($0) мес.") } + [tr("Свой")], selected: ownTerm ? termOptions.count : (termOptions.firstIndex(of: term) ?? -1)) {
                         ownTerm = $0 == termOptions.count
                         termText = ownTerm ? "" : String(termOptions[$0])
                     }
@@ -633,11 +633,11 @@ struct LoanWizard: View {
                             .keyboardType(.numberPad)
                             #endif
                     }
-                    SegmentedChoice("Схема", selection: $draft.scheme, options: [(LoanScheme.annuity, "Равные платежи"), (LoanScheme.differentiated, "Убывающие")])
+                    SegmentedChoice(tr("Схема"), selection: $draft.scheme, options: [(LoanScheme.annuity, tr("Равные платежи")), (LoanScheme.differentiated, tr("Убывающие"))])
                     if payment > 0 {
                         let total = rows.reduce(Minor(0)) { $0 + $1.payment }
-                        WizardResult(title: "Платёж в месяц", value: "≈ " + Money.format(payment, currency),
-                                     note: "всего ≈ \(Money.format(total, currency)) · переплата ≈ \(Money.format(max(0, total - principal), currency))")
+                        WizardResult(title: tr("Платёж в месяц"), value: "≈ " + Money.format(payment, currency),
+                                     note: tr("всего ≈ \(Money.format(total, currency)) · переплата ≈ \(Money.format(max(0, total - principal), currency))"))
                     }
                     if draft.scheme == .annuity {
                         VStack(spacing: 10) {
@@ -662,9 +662,9 @@ struct LoanWizard: View {
                 }
             default:
                 WizardPageWithSummary {
-                    WizardSummary(text: Money.format(payment, currency), icons: icons, note: "в месяц · \(term) мес.")
+                    WizardSummary(text: Money.format(payment, currency), icons: icons, note: tr("в месяц · \(term) мес."))
                 } content: {
-                    WizardQuestion("Откуда платить?")
+                    WizardQuestion(tr("Откуда платить?"))
                     AccountTiles(selection: draft.accountID) { draft.accountID = $0 }
                     VStack(spacing: 10) {
                         DatePicker("Получен", selection: Binding(get: { draft.start }, set: {

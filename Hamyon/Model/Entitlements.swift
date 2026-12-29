@@ -11,20 +11,20 @@ enum PlusFeature: String, Identifiable {
 
     var title: String {
         switch self {
-        case .accounts: "Больше счетов"
-        case .budgets: "Больше бюджетов"
-        case .payments: "Больше плановых платежей"
-        case .goals: "Больше целей"
-        case .debts: "Больше долгов"
-        case .loans: "Больше кредитов"
-        case .subcategories: "Подкатегории"
-        case .theme: "Цвета и чёрный режим"
-        case .charts: "Графики"
-        case .overview: "Обзор года"
-        case .amountSearch: "Поиск по сумме"
-        case .photos: "Больше места для фото"
-        case .csv: "Выгрузка в CSV"
-        case .smartBudget: "Бюджет по моим тратам"
+        case .accounts: tr("Больше счетов")
+        case .budgets: tr("Больше бюджетов")
+        case .payments: tr("Больше плановых платежей")
+        case .goals: tr("Больше целей")
+        case .debts: tr("Больше долгов")
+        case .loans: tr("Больше кредитов")
+        case .subcategories: tr("Подкатегории")
+        case .theme: tr("Цвета и чёрный режим")
+        case .charts: tr("Графики")
+        case .overview: tr("Обзор года")
+        case .amountSearch: tr("Поиск по сумме")
+        case .photos: tr("Больше места для фото")
+        case .csv: tr("Выгрузка в CSV")
+        case .smartBudget: tr("Бюджет по моим тратам")
         }
     }
 
@@ -63,17 +63,17 @@ enum PlusFeature: String, Identifiable {
     /// One line for the paywall: what is free and what the subscription changes.
     var message: String {
         if let limit = freeLimit {
-            return "Без подписки можно держать до \(limit). С подпиской — без ограничений."
+            return tr("Без подписки можно держать до \(limit). С подпиской — без ограничений.")
         }
         switch self {
-        case .subcategories: return "Подкатегории можно создавать в настройках, а выбирать их в записях — по подписке. Уже выбранные остаются."
-        case .theme: return "Без подписки доступны бирюзовый цвет и режимы «Система», «Светлый», «Тёмный»."
-        case .charts: return "Диаграмма по категориям за текущий месяц бесплатная. Другие периоды и график в отчёте открываются по подписке."
-        case .overview: return "Обзор года открывается по подписке."
-        case .amountSearch: return "Поиск по тексту бесплатный, поиск по сумме — по подписке."
-        case .photos: return "Без подписки на фото отведено \(Entitlements.freePhotoBytes / 1_048_576) МБ, с подпиской — \(PhotoStore.maxTotalBytes / 1_048_576) МБ."
-        case .csv: return "Выгрузка записей в таблицу CSV доступна по подписке."
-        case .smartBudget: return "Приложение само предложит лимиты по вашим тратам за последние месяцы. Подсказка в форме бюджета бесплатна."
+        case .subcategories: return tr("Подкатегории можно создавать в настройках, а выбирать их в записях — по подписке. Уже выбранные остаются.")
+        case .theme: return tr("Без подписки доступны бирюзовый цвет и режимы «Система», «Светлый», «Тёмный».")
+        case .charts: return tr("Диаграмма по категориям за текущий месяц бесплатная. Другие периоды и график в отчёте открываются по подписке.")
+        case .overview: return tr("Обзор года открывается по подписке.")
+        case .amountSearch: return tr("Поиск по тексту бесплатный, поиск по сумме — по подписке.")
+        case .photos: return tr("Без подписки на фото отведено \(Entitlements.freePhotoBytes / 1_048_576) МБ, с подпиской — \(PhotoStore.maxTotalBytes / 1_048_576) МБ.")
+        case .csv: return tr("Выгрузка записей в таблицу CSV доступна по подписке.")
+        case .smartBudget: return tr("Приложение само предложит лимиты по вашим тратам за последние месяцы. Подсказка в форме бюджета бесплатна.")
         default: return ""
         }
     }

@@ -27,8 +27,8 @@ struct PlusOffers: View {
             }
         }
         .task { await shop.loadPrices() }
-        .alert("Hamyon Плюс", isPresented: Binding(get: { shop.message != nil }, set: { if !$0 { shop.message = nil } })) {
-            Button("Понятно", role: .cancel) {}
+        .alert(tr("Hamyon Плюс"), isPresented: Binding(get: { shop.message != nil }, set: { if !$0 { shop.message = nil } })) {
+            Button(tr("Понятно"), role: .cancel) {}
         } message: {
             Text(shop.message ?? "")
         }
@@ -41,7 +41,7 @@ struct PlusOffers: View {
         ForEach(shop.products) { card($0) }
         if let product = shop.products.first(where: { $0.id == chosen }) ?? shop.products.first {
             Button { buy(product) } label: {
-                PrimaryLabel(title: "Оформить за \(product.displayPrice) \(term(product))")
+                PrimaryLabel(title: tr("Оформить за \(product.displayPrice) \(term(product))"))
                     .opacity(busy ? 0.5 : 1)
                     .overlay { if busy { ProgressView().tint(.white) } }
             }
@@ -95,7 +95,7 @@ struct PlusOffers: View {
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
-    private func term(_ product: Product) -> String { product.id == PlusShop.yearID ? "в год" : "в месяц" }
+    private func term(_ product: Product) -> String { product.id == PlusShop.yearID ? tr("в год") : tr("в месяц") }
 
     private var saving: Int? {
         guard let year = shop.products.first(where: { $0.id == PlusShop.yearID }),
@@ -118,7 +118,7 @@ struct PlusOffers: View {
     private var failed: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Цены не загрузились. Проверьте интернет и попробуйте ещё раз.").foregroundStyle(Palette.note)
-            Button("Повторить") { Task { await shop.loadPrices() } }
+            Button("Попробовать снова") { Task { await shop.loadPrices() } }
                 .buttonStyle(.plain).foregroundStyle(Palette.accent)
             links
         }
@@ -154,7 +154,7 @@ struct PlusOffers: View {
             Label("Плюс подключён", systemImage: "checkmark.seal.fill")
                 .font(.app(.headline)).foregroundStyle(Palette.accent)
             if let until = plan.until {
-                let day = until.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "ru_RU")))
+                let day = until.formatted(.dateTime.day().month(.wide).year().locale(Language.shared.locale))
                 Text(plan.renews ? "Продлится \(day)" : "Действует до \(day), дальше не продлится")
                     .foregroundStyle(Palette.note)
             }

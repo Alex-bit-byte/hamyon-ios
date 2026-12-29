@@ -8,21 +8,21 @@ nonisolated enum Cloud: String, CaseIterable, Sendable {
     var name: String {
         switch self {
         case .icloud: "iCloud"
-        case .google: "Google Диск"
+        case .google: tr("Google Диск")
         }
     }
     /// «Удалить из …»
     var from: String {
         switch self {
         case .icloud: "iCloud"
-        case .google: "Google Диска"
+        case .google: tr("Google Диска")
         }
     }
     /// «Данные лежат …»
     var inside: String {
         switch self {
-        case .icloud: "в вашем iCloud"
-        case .google: "на вашем Google Диске"
+        case .icloud: tr("в вашем iCloud")
+        case .google: tr("на вашем Google Диске")
         }
     }
 }
@@ -40,15 +40,15 @@ nonisolated enum CloudProblem: Error, Equatable {
 
     func text(_ cloud: Cloud) -> String {
         switch self {
-        case .changed: "Другое устройство сейчас тоже обновляет данные. Hamyon повторит сам."
-        case .offline: "Нет связи с \(cloud == .icloud ? "iCloud" : "Google"). Изменения уйдут, когда она появится."
-        case .busy: "\(cloud.name) сейчас не отвечает. Hamyon повторит сам."
-        case .noAccount: cloud == .icloud ? "Войдите в iCloud в настройках устройства." : "Google просит войти заново."
-        case .full: cloud == .icloud ? "В iCloud закончилось место. Освободите его, и обмен продолжится."
-                                     : "На Google Диске закончилось место. Освободите его, и обмен продолжится."
-        case .cancelled: "Вход не завершён."
-        case .denied: "Без доступа к Google Диску хранить данные негде. Войдите ещё раз и разрешите его на странице Google."
-        case .other(let reason): "Обмен не удался: \(reason)"
+        case .changed: tr("Другое устройство сейчас тоже обновляет данные. Hamyon повторит сам.")
+        case .offline: tr("Нет связи с \(cloud == .icloud ? String("iCloud") : String("Google")). Изменения уйдут, когда она появится.")
+        case .busy: tr("\(cloud.name) сейчас не отвечает. Hamyon повторит сам.")
+        case .noAccount: cloud == .icloud ? tr("Войдите в iCloud в настройках устройства.") : tr("Google просит войти заново.")
+        case .full: cloud == .icloud ? tr("В iCloud закончилось место. Освободите его, и обмен продолжится.")
+                                     : tr("На Google Диске закончилось место. Освободите его, и обмен продолжится.")
+        case .cancelled: tr("Вход не завершён.")
+        case .denied: tr("Без доступа к Google Диску хранить данные негде. Войдите ещё раз и разрешите его на странице Google.")
+        case .other(let reason): tr("Обмен не удался: \(reason)")
         }
     }
 }
@@ -126,7 +126,7 @@ nonisolated struct ICloudDrive: CloudDrive {
             guard let head = try await record(bookID, keys: []) else { return .empty }
             if let tag, head.recordChangeTag == tag { return .unchanged }
             guard let full = try await record(bookID, keys: nil) else { return .empty }
-            guard let url = (full["file"] as? CKAsset)?.fileURL, let newTag = full.recordChangeTag else { throw CloudProblem.other("файл в iCloud повреждён") }
+            guard let url = (full["file"] as? CKAsset)?.fileURL, let newTag = full.recordChangeTag else { throw CloudProblem.other(tr("файл в iCloud повреждён")) }
             return .book(try Data(contentsOf: url), tag: newTag)
         }
     }

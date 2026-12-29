@@ -16,8 +16,9 @@ struct SplitAmount: View {
         // Everything from the comma (or after the last digit) is written smaller.
         let cut = text.lastIndex(of: ",") ?? text.lastIndex(where: \.isNumber).map(text.index(after:)) ?? text.endIndex
         let big = text[..<cut].count > 11 ? size * 0.8 : size
-        (Text(String(text[..<cut])).font(.app(size: big, weight: .bold)).foregroundStyle(color)
-            + Text(String(text[cut...])).font(.app(size: size * 0.52, weight: .bold)).foregroundStyle(minor))
+        let whole = Text(verbatim: String(text[..<cut])).font(.app(size: big, weight: .bold)).foregroundStyle(color)
+        let rest = Text(verbatim: String(text[cut...])).font(.app(size: size * 0.52, weight: .bold)).foregroundStyle(minor)
+        Text("\(whole)\(rest)")
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
@@ -89,7 +90,7 @@ struct Trajectory: View {
                 }
                 .frame(height: 96)
                 GeometryReader { area in
-                    let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Locale(identifier: "ru_RU"))
+                    let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Language.shared.locale)
                     let x = today * area.size.width
                     ZStack {
                         HStack {

@@ -4,7 +4,7 @@ import Foundation
 enum AppCalendar {
     static var current: Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "ru_RU")
+        calendar.locale = Language.shared.locale
         calendar.timeZone = .current
         calendar.firstWeekday = 2
         return calendar
@@ -21,11 +21,11 @@ enum PeriodMode: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .week: "Неделя"
-        case .month: "Месяц"
-        case .year: "Год"
-        case .all: "Всё время"
-        case .custom: "Свой период"
+        case .week: tr("Неделя")
+        case .month: tr("Месяц")
+        case .year: tr("Год")
+        case .all: tr("Всё время")
+        case .custom: tr("Свой период")
         }
     }
 }
@@ -64,6 +64,9 @@ struct Period: Hashable {
         period.customEnd = max(start, end).startOfDay
         return period
     }
+
+    /// Charts of income and expense show such a period month by month: hundreds of days say nothing.
+    var flowsByMonth: Bool { mode == .year || mode == .all || (mode == .custom && range.days > 120) }
 
     var range: DateRange {
         let calendar = AppCalendar.current
@@ -111,18 +114,18 @@ struct Period: Hashable {
         switch mode {
         case .week:
             let last = AppCalendar.current.date(byAdding: .day, value: -1, to: range.end) ?? range.end
-            let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Locale(identifier: "ru_RU"))
+            let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Language.shared.locale)
             return "\(range.start.formatted(style)) – \(last.formatted(style))"
         case .month:
-            let text = anchor.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "ru_RU")))
+            let text = anchor.formatted(.dateTime.month(.wide).year().locale(Language.shared.locale))
             return text.prefix(1).uppercased() + text.dropFirst()
         case .year:
-            return anchor.formatted(.dateTime.year().locale(Locale(identifier: "ru_RU")))
+            return anchor.formatted(.dateTime.year().locale(Language.shared.locale))
         case .all:
-            return "Всё время"
+            return tr("Всё время")
         case .custom:
             let last = AppCalendar.current.date(byAdding: .day, value: -1, to: range.end) ?? range.end
-            let style = Date.FormatStyle.dateTime.day().month(.abbreviated).year(.twoDigits).locale(Locale(identifier: "ru_RU"))
+            let style = Date.FormatStyle.dateTime.day().month(.abbreviated).year(.twoDigits).locale(Language.shared.locale)
             return "\(range.start.formatted(style)) – \(last.formatted(style))"
         }
     }
@@ -132,16 +135,22 @@ extension Date {
     /// "Сегодня", "Вчера" or "пн, 3 ноября" (with the year when it is not this year).
     var dayTitle: String {
         let calendar = AppCalendar.current
-        if calendar.isDateInToday(self) { return "Сегодня" }
-        if calendar.isDateInYesterday(self) { return "Вчера" }
-        if calendar.isDateInTomorrow(self) { return "Завтра" }
-        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.wide).locale(Locale(identifier: "ru_RU"))
+        if calendar.isDateInToday(self) { return tr("Сегодня") }
+        if calendar.isDateInYesterday(self) { return tr("Вчера") }
+        if calendar.isDateInTomorrow(self) { return tr("Завтра") }
+        return dayName
+    }
+
+    /// The same without "today" and its neighbours: "пн, 3 ноября".
+    var dayName: String {
+        let calendar = AppCalendar.current
+        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.wide).locale(Language.shared.locale)
         if !calendar.isDate(self, equalTo: .now, toGranularity: .year) { style = style.year() }
         return formatted(style)
     }
 
     var shortDate: String {
-        formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "ru_RU")))
+        formatted(.dateTime.day().month(.abbreviated).year().locale(Language.shared.locale))
     }
 
     var startOfDay: Date { AppCalendar.current.startOfDay(for: self) }

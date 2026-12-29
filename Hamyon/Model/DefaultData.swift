@@ -1,6 +1,7 @@
 import Foundation
 
 /// The starting categories, written for this app: a top level with a few subcategories each.
+/// The Russian names are the keys: the identifiers come from them in every language, the shown names from the translations.
 enum DefaultData {
     private struct Seed {
         let name: String
@@ -42,17 +43,24 @@ enum DefaultData {
         var result: [Category] = []
         for seed in seeds {
             // The same identifiers on every device, so two devices set up apart do not double the list.
-            let parent = Category(id: categoryID(seed.name, kind: seed.kind), name: seed.name, kind: seed.kind, icon: seed.icon, color: seed.color)
+            let parent = Category(id: categoryID(seed.name, kind: seed.kind), name: Language.shared.text(seed.name), kind: seed.kind, icon: seed.icon, color: seed.color)
             result.append(parent)
             for (name, icon) in seed.children {
-                result.append(Category(id: categoryID(name, kind: seed.kind, parent: seed.name), name: name, parentID: parent.id,
+                result.append(Category(id: categoryID(name, kind: seed.kind, parent: seed.name), name: Language.shared.text(name), parentID: parent.id,
                                        kind: seed.kind, icon: icon, color: seed.color))
             }
         }
         return result
     }
 
-    static func cashAccount(_ currency: String) -> Account { Account(name: "Наличные", kind: .cash, currency: currency, color: 0) }
+    /// The Russian names of the starting categories by their identifiers, the one for goals included.
+    static var nameKeys: [UUID: String] {
+        var keys = Dictionary(stableCategories.map { (categoryID($0.name, kind: $0.kind, parent: $0.parent), $0.name) }) { first, _ in first }
+        for kind in CategoryKind.allCases { keys[categoryID(goalsCategoryName, kind: kind)] = goalsCategoryName }
+        return keys
+    }
+
+    static func cashAccount(_ currency: String) -> Account { Account(name: tr("Наличные"), kind: .cash, currency: currency, color: 0) }
 
     /// A fresh book: the base currency, one cash account and the starting categories.
     static func book(base: String) -> Book {
@@ -63,5 +71,17 @@ enum DefaultData {
         book.categories = categories()
         book.isSetUp = true
         return book
+    }
+}
+
+extension Book {
+    /// Puts the starting names into the language of the app. What the user renamed stays as it is.
+    mutating func translateStartingNames() {
+        let keys = DefaultData.nameKeys
+        for index in categories.indices {
+            guard let key = keys[categories[index].id], spellings(key).contains(categories[index].name) else { continue }
+            categories[index].name = Language.shared.text(key)
+        }
+        for index in accounts.indices where spellings("Наличные").contains(accounts[index].name) { accounts[index].name = tr("Наличные") }
     }
 }

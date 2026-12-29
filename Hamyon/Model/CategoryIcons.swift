@@ -2,12 +2,19 @@ import Foundation
 
 /// The icons to choose from, by subject, and the words each one fits: they find an icon from a category's name.
 enum CategoryIcons {
+    /// The Russian titles are the keys of the translations; the words of other languages are in `IconWords.xcstrings`, by symbol.
     nonisolated struct Icon {
         let symbol: String
         /// Read aloud by VoiceOver.
         let title: String
         /// Beginnings of words, lower case, "е" for "ё". With "=" the whole word: "=кот" is not "котлеты".
         let words: [String]
+
+        /// The same in the language of the app. A name is often typed in Russian whatever that language is, so `words` count too.
+        var translatedWords: [String] {
+            let line = Language.shared.bundle.localizedString(forKey: symbol, value: "", table: "IconWords")
+            return line == symbol ? [] : line.split(separator: " ").map(String.init)
+        }
 
         init(_ symbol: String, _ title: String, _ words: String) {
             self.symbol = symbol
@@ -20,6 +27,7 @@ enum CategoryIcons {
         let title: String
         let icons: [Icon]
         var id: String { title }
+        var name: String { Language.shared.text(title) }
     }
 
     static let groups: [Group] = [
@@ -383,7 +391,7 @@ enum CategoryIcons {
 
     private static let all = groups.flatMap(\.icons)
 
-    static func title(of symbol: String) -> String { all.first { $0.symbol == symbol }?.title ?? "Значок" }
+    static func title(of symbol: String) -> String { Language.shared.text(all.first { $0.symbol == symbol }?.title ?? "Значок") }
 
     /// The icons that fit a name, the best first. The last word may be unfinished: they show up while it is typed.
     static func suggestions(for name: String, limit: Int = 6) -> [String] {
@@ -401,7 +409,7 @@ enum CategoryIcons {
             var score = 0
             for (place, word) in words.enumerated() {
                 let last = unfinished && place == words.count - 1
-                score += icon.words.map { fit(word, $0, unfinished: last) }.max() ?? 0
+                score += (icon.words + icon.translatedWords).map { fit(word, $0, unfinished: last) }.max() ?? 0
             }
             return score > 0 ? (icon.symbol, score, index) : nil
         }

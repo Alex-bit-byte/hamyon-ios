@@ -106,7 +106,7 @@ final class AppLock {
         switch context.biometryType {
         case .faceID: return "Face ID"
         case .touchID: return "Touch ID"
-        default: return "код устройства"
+        default: return tr("код устройства")
         }
     }
 
@@ -148,12 +148,12 @@ final class AppLock {
         var error: NSError?
         if !context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error), AppLock.nothingToCheck(error) {
             locked = false
-            if !noticed { notice = "На устройстве нет код-пароля, поэтому Hamyon открылся без проверки. Когда код появится, вход снова будет защищён." }
+            if !noticed { notice = tr("На устройстве нет код-пароля, поэтому Hamyon открылся без проверки. Когда код появится, вход снова будет защищён.") }
             noticed = true
             return
         }
         do {
-            if try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Открыть Hamyon") { locked = false }
+            if try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: tr("Открыть Hamyon")) { locked = false }
         } catch {
             // Stays locked; the lock screen has a button to try again.
         }

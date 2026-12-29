@@ -193,9 +193,9 @@ private struct GuideTourOverlay: ViewModifier {
     private func findItems() {
         #if os(iOS)
         plus = TabBarItems.plus()
-        tabs[.records] = TabBarItems.item("Записи")
-        tabs[.statistics] = TabBarItems.item("Статистика")
-        tabs[.plans] = TabBarItems.item("Планы")
+        tabs[.records] = TabBarItems.item(tr("Записи"))
+        tabs[.statistics] = TabBarItems.item(tr("Статистика"))
+        tabs[.plans] = TabBarItems.item(tr("Планы"))
         if screen == .records { calendarButton = TabBarItems.headerButton() }
         #endif
     }
@@ -329,64 +329,64 @@ private struct GuideTourOverlay: ViewModifier {
 
     private func title(_ step: GuideStep) -> String {
         switch step {
-        case .cash: single ? "У вас уже есть счёт" : "Ваши счета"
-        case .account: "Создайте ещё один"
-        case .balance: "Сколько у вас наличных?"
-        case .carousel: "Графики листаются"
-        case .pull: "Потяните экран вниз"
-        case .hold: held ? "Получилось!" : "Зажмите «+»"
-        case .setup: "Настройте главную"
-        case .toRecords: "Откройте «Записи»"
-        case .toStatistics: "Откройте «Статистику»"
-        case .toPlans: "Откройте «Планы»"
-        case .calendar: "Календарь трат"
-        case .days: "Траты по дням"
+        case .cash: single ? tr("У вас уже есть счёт") : tr("Ваши счета")
+        case .account: tr("Создайте ещё один")
+        case .balance: tr("Сколько у вас наличных?")
+        case .carousel: tr("Графики листаются")
+        case .pull: tr("Потяните экран вниз")
+        case .hold: held ? tr("Получилось!") : tr("Зажмите «+»")
+        case .setup: tr("Настройте главную")
+        case .toRecords: tr("Откройте «Записи»")
+        case .toStatistics: tr("Откройте «Статистику»")
+        case .toPlans: tr("Откройте «Планы»")
+        case .calendar: tr("Календарь трат")
+        case .days: tr("Траты по дням")
         case .balancePage, .spendingPage, .flowPage, .reportPage: step.page?.title ?? ""
-        case .period: "Период"
-        case .sections: "Всё для планов"
-        case .openBudgets: "Зайдите в «Бюджеты»"
-        case .sectionPull: "Потяните вниз"
+        case .period: tr("Период")
+        case .sections: tr("Всё для планов")
+        case .openBudgets: tr("Зайдите в «Бюджеты»")
+        case .sectionPull: tr("Потяните вниз")
         }
     }
 
     /// One line each: the guide is read on the go.
     private func text(_ step: GuideStep) -> String {
         switch step {
-        case .cash: single ? onlyAccount : "Нажмите на счёт: внутри записи и остаток."
-        case .account: "Например, для карты или сбережений."
-        case .balance: "Иначе первая трата даст минус."
-        case .carousel: "Проведите вбок: там ещё графики."
-        case .pull: "Так быстрее всего добавить запись."
-        case .hold: held ? "Кнопки можно сменить в настройках." : "И ведите палец к кнопке. Это проба."
-        case .setup: "Что показывать и в каком порядке."
-        case .toRecords: "Там все траты и доходы."
-        case .toStatistics: "Там видно, куда уходят деньги."
-        case .toPlans: "Там бюджеты, платежи, цели и долги."
-        case .calendar: "Покажет траты за каждый день."
-        case .days: "Нажмите на день, чтобы увидеть записи."
-        case .balancePage: "Как меняется сумма на ваших счетах."
-        case .spendingPage: "На что уходят и откуда приходят деньги."
-        case .flowPage: "Доходы, долги и бюджет по месяцам."
-        case .reportPage: "Сравнение с прошлым таким же периодом."
-        case .period: "Неделя, месяц, год или свои даты."
-        case .sections: "Лимиты, платежи, накопления и долги."
-        case .openBudgets: "Попробуйте добавить новый бюджет."
-        case .sectionPull: "Добавит бюджет. Так и в целях, и в долгах."
+        case .cash: single ? onlyAccount : tr("Нажмите на счёт: внутри записи и остаток.")
+        case .account: tr("Например, для карты или сбережений.")
+        case .balance: tr("Иначе первая трата даст минус.")
+        case .carousel: tr("Проведите вбок: там ещё графики.")
+        case .pull: tr("Так быстрее всего добавить запись.")
+        case .hold: held ? tr("Кнопки можно сменить в настройках.") : tr("И ведите палец к кнопке. Это проба.")
+        case .setup: tr("Что показывать и в каком порядке.")
+        case .toRecords: tr("Там все траты и доходы.")
+        case .toStatistics: tr("Там видно, куда уходят деньги.")
+        case .toPlans: tr("Там бюджеты, платежи, цели и долги.")
+        case .calendar: tr("Покажет траты за каждый день.")
+        case .days: tr("Нажмите на день, чтобы увидеть записи.")
+        case .balancePage: tr("Как меняется сумма на ваших счетах.")
+        case .spendingPage: tr("На что уходят и откуда приходят деньги.")
+        case .flowPage: tr("Доходы, долги и бюджет по месяцам.")
+        case .reportPage: tr("Сравнение с прошлым таким же периодом.")
+        case .period: tr("Неделя, месяц, год или свои даты.")
+        case .sections: tr("Лимиты, платежи, накопления и долги.")
+        case .openBudgets: tr("Попробуйте добавить новый бюджет.")
+        case .sectionPull: tr("Добавит бюджет. Так и в целях, и в долгах.")
         }
     }
 
     private var onlyAccount: String {
         guard let account = store.book.sortedAccounts().first else { return "" }
-        return account.kind == .cash ? "Деньги, которые у вас на руках." : "Здесь виден его остаток."
+        return account.kind == .cash ? tr("Деньги, которые у вас на руках.") : tr("Здесь виден его остаток.")
     }
 
     private func button(_ step: GuideStep) -> String {
         switch step {
-        case .account: "Создать счёт"
-        case .balance: "Указать остаток"
-        case .toRecords, .toStatistics, .toPlans, .openBudgets: "Открыть"
-        case .calendar: "Показать"
-        default: step == guide.steps.last ? "Понятно" : "Дальше"
+        case .account: tr("Создать счёт")
+        case .balance: tr("Указать остаток")
+        case .toRecords, .toStatistics, .toPlans, .openBudgets: tr("Открыть")
+        case .calendar: tr("Показать")
+        default: step == guide.steps.last ? tr("Понятно") : tr("Дальше")
         }
     }
 }
@@ -457,10 +457,10 @@ private struct GuideBalance: View {
     var body: some View {
         FormChrome {
             VStack(spacing: 14) {
-                WizardQuestion("Сколько у вас наличных?", hint: "Можно примерно. Карты добавите позже.")
+                WizardQuestion(tr("Сколько у вас наличных?"), hint: tr("Можно примерно. Карты добавите позже."))
                     .padding(.horizontal, 16)
                 WizardAmount(text: $text, currency: store.book.accounts.first?.currency ?? store.book.baseCurrency)
-                Button(action: save) { PrimaryLabel(title: "Сохранить") }
+                Button(action: save) { PrimaryLabel(title: tr("Сохранить")) }
                     .buttonStyle(.plain)
                     .keyboardShortcut(.defaultAction)
                     .disabled(amount == nil)
@@ -469,7 +469,7 @@ private struct GuideBalance: View {
             }
             .padding(.vertical, 12)
             .background { AppBackground() }
-            .formChrome("Остаток") {
+            .formChrome(tr("Остаток")) {
                 Button("Отмена") { close() }
             } confirm: { EmptyView() }
         }

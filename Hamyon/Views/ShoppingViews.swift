@@ -18,17 +18,17 @@ private let ownIcon = "bag.fill"
 /// "Осталось 3 из 5", "Всё куплено", "Что нужно купить".
 private func line(of list: ShoppingList) -> String {
     let left = list.items.filter { !$0.done }.count
-    if list.items.isEmpty { return "Что нужно купить" }
-    if left == 0 { return "Всё куплено" }
-    return "Осталось \(left) из \(list.items.count)"
+    if list.items.isEmpty { return tr("Что нужно купить") }
+    if left == 0 { return tr("Всё куплено") }
+    return tr("Осталось \(left) из \(list.items.count)")
 }
 
 /// The line of the shopping tile in the Planning tab.
 func shoppingTileLine(_ book: Book) -> String {
     let items = (book.shopping ?? []).flatMap(\.items)
-    if items.isEmpty { return "Что нужно купить" }
+    if items.isEmpty { return tr("Что нужно купить") }
     let left = items.filter { !$0.done }.count
-    return left == 0 ? "Всё куплено" : "Осталось \(left) из \(items.count)"
+    return left == 0 ? tr("Всё куплено") : tr("Осталось \(left) из \(items.count)")
 }
 
 // MARK: - All lists
@@ -43,7 +43,7 @@ struct ShoppingView: View {
         ScrollView {
             VStack(spacing: 12) {
                 if lists.isEmpty {
-                    EmptyHint(title: "Списков пока нет", message: "Заведите первый: продукты, аптека, всё для дома.", icon: "cart")
+                    EmptyHint(title: tr("Списков пока нет"), message: tr("Заведите первый: продукты, аптека, всё для дома."), icon: "cart")
                         .padding(.top, 30)
                 }
                 ForEach(lists) { list in
@@ -56,10 +56,10 @@ struct ShoppingView: View {
             .frame(maxWidth: .infinity)
         }
         .background { AppBackground() }
-        .navigationTitle("Покупки")
+        .navigationTitle(tr("Покупки"))
         .inlineTitle()
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button { creating = true } label: { PrimaryLabel(title: "＋ Новый список") }
+            Button { creating = true } label: { PrimaryLabel(title: tr("＋ Новый список")) }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -77,7 +77,7 @@ struct ShoppingView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(list.name).font(.app(.headline))
                     let about = total > 0 && list.items.contains { !$0.done }
-                        ? line(of: list) + " · около " + Money.format(total, book.baseCurrency) : line(of: list)
+                        ? tr("\(line(of: list)) · около \(Money.format(total, book.baseCurrency))") : line(of: list)
                     Text(about).font(.app(.footnote)).foregroundStyle(Palette.note).lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -110,7 +110,7 @@ private struct NewShoppingList: View {
         FormChrome {
             Form {
                 if !recent.isEmpty {
-                    ListSection("Вы вводили") {
+                    ListSection(tr("Вы вводили")) {
                         ForEach(recent, id: \.self) { title in
                             Button(title) { create(title) }.foregroundStyle(.primary)
                         }
@@ -128,7 +128,7 @@ private struct NewShoppingList: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome("Новый список") {
+            .formChrome(tr("Новый список")) {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Создать") { create(name) }
@@ -201,7 +201,7 @@ struct ShoppingListView: View {
                 ListSection { rows(open, tint, book) }.cardRows()
             }
             if !done.isEmpty {
-                ListSection("В корзине · \(done.count)") { rows(done, tint, book) }.cardRows()
+                ListSection(tr("В корзине · \(done.count)")) { rows(done, tint, book) }.cardRows()
             }
         }
         .appListStyle()
@@ -235,8 +235,8 @@ struct ShoppingListView: View {
             }).appAppearance()
         }
         .sheet(isPresented: $renaming) { RenameShoppingList(current: list.name) { name in change { var l = $0; l.name = name; return l } }.appAppearance() }
-        .appDialog(isPresented: $deleting, title: "Удалить «\(list.name)»?",
-                   choices: [DialogChoice(title: "Удалить", icon: "trash") {
+        .appDialog(isPresented: $deleting, title: tr("Удалить «\(list.name)»?"),
+                   choices: [DialogChoice(title: tr("Удалить"), icon: "trash") {
                        dismiss()
                        store.update { $0.shopping?.removeAll { $0.id == listID } }
                    }])
@@ -265,7 +265,7 @@ struct ShoppingListView: View {
                         return list.changing(next)
                     }
                 }
-                CheckCircle(done: item.done, tint: tint, label: "Купил: \(item.name)") { change { $0.toggled(item.id) } }
+                CheckCircle(done: item.done, tint: tint, label: tr("Купил: \(item.name)")) { change { $0.toggled(item.id) } }
             }
             .swipeActions(edge: .trailing) {
                 Button { change { var l = $0; l.items.removeAll { $0.id == item.id }; return l } } label: { Label("Удалить", systemImage: "trash") }
@@ -297,7 +297,7 @@ struct ShoppingListView: View {
                 Button {
                     router.newRecord(type: .expense, amount: total > 0 ? total : nil, shoppingID: list.id)
                 } label: {
-                    PrimaryLabel(title: total > 0 ? "Записать расход · " + Money.format(total, book.baseCurrency) : "Записать расход")
+                    PrimaryLabel(title: total > 0 ? tr("Записать расход") + " · " + Money.format(total, book.baseCurrency) : tr("Записать расход"))
                 }
                 .buttonStyle(.plain)
             }
@@ -346,7 +346,7 @@ private struct PriceField: View {
         self.item = item
         self.currency = currency
         self.onPrice = onPrice
-        _text = State(initialValue: item.price.map(Money.editable) ?? "")
+        _text = State(initialValue: item.price.map { Money.editable($0) } ?? "")
     }
 
     var body: some View {
@@ -370,7 +370,7 @@ private struct PriceField: View {
         }
         // A price changed elsewhere (the sheet of the thing) shows here unless it is being typed.
         .onChange(of: item.price) { _, new in
-            if !focused { text = new.map(Money.editable) ?? "" }
+            if !focused { text = new.map { Money.editable($0) } ?? "" }
         }
         .accessibilityLabel("Цена: \(item.name)")
     }
@@ -394,7 +394,7 @@ private struct RenameShoppingList: View {
                     .padding(.top, 8)
                     .padding(.bottom, 24)
             }
-            .formChrome("Переименовать") {
+            .formChrome(tr("Переименовать")) {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Сохранить") { onSave(String(name.trimmingCharacters(in: .whitespaces).prefix(40))); close() }
@@ -441,7 +441,7 @@ struct ShoppingItemSheet: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome("Товар") {
+            .formChrome(tr("Товар")) {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Сохранить") {
@@ -457,7 +457,7 @@ struct ShoppingItemSheet: View {
             .onAppear {
                 name = item.name
                 quantity = item.quantity
-                price = item.price.map(Money.editable) ?? ""
+                price = item.price.map { Money.editable($0) } ?? ""
             }
         }
     }
@@ -507,7 +507,7 @@ private struct StaplesSheet: View {
                     .cardRows()
                 }
                 if !frequent.isEmpty {
-                    ListSection("Часто берёте") {
+                    ListSection(tr("Часто берёте")) {
                         ForEach(frequent) { item in
                             stapleRow(item, picked: flipped.contains(item.name.lowercased()), inList: false, tint: tint,
                                       onPick: { flip(item) }, onEdit: { flip(item) })
@@ -530,7 +530,7 @@ private struct StaplesSheet: View {
                 .cardRows()
             }
             .appListStyle()
-            .formChrome("Постоянные покупки") {
+            .formChrome(tr("Постоянные покупки")) {
                 Button("Закрыть") { close() }
             } confirm: {
                 Button("В список · \(chosen.count)") {
@@ -562,7 +562,7 @@ private struct StaplesSheet: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name).font(.app(.body).weight(.semibold))
-                        let note = [item.quantity.isEmpty ? nil : item.quantity, inList ? "уже в списке" : nil].compactMap { $0 }.joined(separator: " · ")
+                        let note = [item.quantity.isEmpty ? nil : item.quantity, inList ? tr("уже в списке") : nil].compactMap { $0 }.joined(separator: " · ")
                         if !note.isEmpty { Text(note).font(.app(.footnote)).foregroundStyle(Palette.note) }
                     }
                     Spacer()
@@ -573,7 +573,7 @@ private struct StaplesSheet: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            CheckCircle(done: picked, tint: tint, label: "Выбрать: \(item.name)", action: onPick)
+            CheckCircle(done: picked, tint: tint, label: tr("Выбрать: \(item.name)"), action: onPick)
         }
     }
 }

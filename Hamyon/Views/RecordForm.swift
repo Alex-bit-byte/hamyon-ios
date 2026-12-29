@@ -13,6 +13,12 @@ struct RecordForm: View {
     @State private var keypadShown: Bool
     @State private var showingDetails: Bool
     @State private var confirmingDelete = false
+    /// The question before leaving with something typed.
+    @State private var leaving = false
+    /// What the form held when it opened, with a template or a shopping list already filled in.
+    @State private var opened: Entry?
+    /// The step-by-step entry went on from the amount: from here on closing asks.
+    @State var pastAmount = false
     @State var problem: String?
     /// The currency the money was paid in, when it is not the account's. Nil means the account's currency.
     @State var paidCurrency: String?
@@ -34,7 +40,7 @@ struct RecordForm: View {
                             ? Money.editable(request.amount ?? 0) : Money.editable(base.originalAmount ?? base.amount))
         _paidCurrency = State(initialValue: base.originalAmount == nil ? nil : base.originalCurrency)
         _debitedText = State(initialValue: base.originalAmount == nil ? "" : Money.editable(base.amount))
-        _toAmountText = State(initialValue: base.toAmount.map(Money.editable) ?? "")
+        _toAmountText = State(initialValue: base.toAmount.map { Money.editable($0) } ?? "")
         _originalPhotos = State(initialValue: base.photoNames)
         _keypadShown = State(initialValue: request.existing == nil)
         _showingDetails = State(initialValue: request.existing.map { !$0.note.isEmpty || !$0.payee.isEmpty || !$0.labelIDs.isEmpty } ?? false)
@@ -57,13 +63,50 @@ struct RecordForm: View {
     var typedCurrency: String { draft.type == .transfer ? fromCurrency : (paidCurrency ?? fromCurrency) }
     var paidInOtherCurrency: Bool { typedCurrency != fromCurrency }
 
-    /// A new record is entered step by step; editing keeps the one form. UI tests ask for the form.
+    /// A new record is entered step by step; editing keeps the one form.
     private var stepByStep: Bool {
         #if os(iOS)
-        isNew && !LaunchArguments.contains("-HamyonClassicForm")
+        isNew
         #else
         false
         #endif
+    }
+
+    /// All that can be typed or chosen here.
+    private struct Entry: Equatable {
+        var record: Record
+        var amount, debited, arrived: Minor
+        var currency: String?
+    }
+
+    private var entry: Entry {
+        Entry(record: draft, amount: Money.parse(amountText) ?? 0, debited: Money.parse(debitedText) ?? 0,
+              arrived: Money.parse(toAmountText) ?? 0, currency: paidCurrency)
+    }
+
+    /// Something was typed or chosen since the form opened. The type alone of a new record is not worth a question,
+    /// and neither is the amount while the first step is open.
+    private var dirty: Bool {
+        guard var before = opened else { return false }
+        let now = entry
+        if isNew { before.record.type = now.record.type }
+        if stepByStep, !pastAmount {
+            before.amount = now.amount
+            before.debited = now.debited
+            before.arrived = now.arrived
+            before.currency = now.currency
+        }
+        return before != now || !addedPhotos.isEmpty
+    }
+
+    /// The cancel button: asks first when something would be lost.
+    func cancel() {
+        if dirty { leaving = true } else { leave() }
+    }
+
+    private func leave() {
+        discardNewPhotos()
+        close()
     }
 
     var body: some View {
@@ -82,7 +125,12 @@ struct RecordForm: View {
                 addedPhotos.append(name)
             }
             .paywall($paywall)
-            .onAppear(perform: prepare)
+            .leaveGuard(dirty: dirty, asking: $leaving,
+                        message: isNew ? tr("Введённое пропадёт.") : tr("Изменения не сохранятся."), leave: leave)
+            .onFirstAppear {
+                prepare()
+                opened = entry
+            }
             .onChange(of: draft.type) { _, type in
                 // A category of the other kind does not fit any more.
                 if let category = book.category(draft.categoryID), category.kind != (type == .income ? .income : .expense) {
@@ -93,8 +141,12 @@ struct RecordForm: View {
             .onChange(of: draft.accountID) { _, id in
                 if draft.toAccountID == id { draft.toAccountID = nil }
             }
-            .alert("Проверьте запись", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("Понятно", role: .cancel) {}
+            // What left or arrived in the other currency belongs to the amount it was typed for: a new amount
+            // or currency is counted at the rate again.
+            .onChange(of: [amountText, typedCurrency, fromCurrency]) { debitedText = "" }
+            .onChange(of: [amountText, fromCurrency, toCurrency]) { toAmountText = "" }
+            .alert(tr("Проверьте запись"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(problem ?? "") }
         }
     }
@@ -102,7 +154,7 @@ struct RecordForm: View {
     private var classicForm: some View {
             Form {
                 ListSection {
-                    SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
+                    SegmentedChoice(tr("Тип"), selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
                     // Switching between expense, income and transfer keeps the keypad open.
                     .inputZone()
                     if isNew, !book.templates.isEmpty {
@@ -114,7 +166,7 @@ struct RecordForm: View {
                             Label("Заполнить из шаблона", systemImage: "doc.on.doc")
                         }
                     }
-                    AmountInput(title: "Сумма", text: $amountText, tint: draft.type.tint, currency: typedCurrency,
+                    AmountInput(title: tr("Сумма"), text: $amountText, tint: draft.type.tint, currency: typedCurrency,
                                 keypadShown: $keypadShown)
                     if draft.type != .transfer, book.currencies.count > 1 {
                         currencyRow
@@ -137,7 +189,7 @@ struct RecordForm: View {
                     }
                     if crossCurrency {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Пришло на \(book.account(draft.toAccountID)?.name ?? "счёт")")
+                            Text("Пришло на \(book.account(draft.toAccountID)?.name ?? tr("счёт"))")
                                 .font(.app(.subheadline)).foregroundStyle(Palette.note)
                             TextField(suggestedToAmount, text: $toAmountText)
                                 .amountOnly($toAmountText)
@@ -172,7 +224,7 @@ struct RecordForm: View {
                             CategoryPicker(kind: draft.type == .income ? .income : .expense, selection: $draft.categoryID)
                         } label: {
                             let category = book.category(draft.categoryID)
-                            PickerRow(title: "Категория", value: category?.name ?? "Выберите",
+                            PickerRow(title: tr("Категория"), value: category?.name ?? tr("Выберите"),
                                       icon: category?.icon ?? "square.grid.2x2",
                                       tint: category.map { AppColors.color($0.color) } ?? Palette.accent)
                         }
@@ -190,7 +242,7 @@ struct RecordForm: View {
                         PickerLink {
                             LabelPicker(selection: $draft.labelIDs)
                         } label: {
-                            PickerRow(title: "Метки", value: labelSummary, icon: "tag")
+                            PickerRow(title: tr("Метки"), value: labelSummary, icon: "tag")
                         }
                         Picker("Способ оплаты", selection: $draft.paymentType) {
                             ForEach(PaymentType.allCases) { Text($0.title).tag($0) }
@@ -227,16 +279,16 @@ struct RecordForm: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(isNew ? "Новая запись" : "Запись") {
-                Button("Отмена") { discardNewPhotos(); close() }
+            .formChrome(isNew ? tr("Новая запись") : tr("Запись")) {
+                Button("Отмена") { cancel() }
             } confirm: {
                 Button("Сохранить") { save() }
                         .keyboardShortcut(.defaultAction)
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
-            .appDialog(isPresented: $confirmingDelete, title: "Удалить запись?",
-                       message: "Баланс счёта пересчитается." + (confirmingDelete ? book.deletionNote(for: [draft.id]) : ""),
-                       choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(record: draft.id); close() }])
+            .appDialog(isPresented: $confirmingDelete, title: tr("Удалить запись?"),
+                       message: tr("Баланс счёта пересчитается.") + (confirmingDelete ? book.deletionNote(for: [draft.id]) : ""),
+                       choices: [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(record: draft.id); close() }])
     }
 
     /// Which currency the money was paid in; in another currency than the account's, the converted amount shows below.
@@ -289,11 +341,11 @@ struct RecordForm: View {
 
     var labelSummary: String {
         let names = draft.labelIDs.compactMap { book.label($0)?.name }
-        return names.isEmpty ? "Нет" : names.joined(separator: ", ")
+        return names.isEmpty ? tr("Нет") : names.joined(separator: ", ")
     }
 
     var suggestedToAmount: String {
-        guard let amount = Money.parse(amountText) else { return "Сумма" }
+        guard let amount = Money.parse(amountText) else { return tr("Сумма") }
         let inBase = Money.decimal(amount) * book.rate(fromCurrency)
         let converted = inBase / book.rate(toCurrency)
         return Money.editable(Money.minor(converted))
@@ -323,16 +375,16 @@ struct RecordForm: View {
     @discardableResult
     func save(closeAfter: Bool = true) -> Bool {
         guard let amount = Money.parse(amountText), amount > 0 else {
-            problem = "Введите сумму больше нуля."
+            problem = tr("Введите сумму больше нуля.")
             keypadShown = true
             return false
         }
         guard book.account(draft.accountID) != nil else {
-            problem = "Выберите счёт."
+            problem = tr("Выберите счёт.")
             return false
         }
         if draft.type != .transfer, book.category(draft.categoryID) == nil {
-            problem = "Выберите категорию."
+            problem = tr("Выберите категорию.")
             return false
         }
         var record = draft
@@ -344,7 +396,7 @@ struct RecordForm: View {
             let typedDebit = Money.parse(debitedText) ?? 0
             let converted = typedDebit > 0 ? typedDebit : book.convert(amount, from: typedCurrency, to: fromCurrency)
             guard converted > 0 else {
-                problem = "Сумма слишком мала для пересчёта в валюту счёта."
+                problem = tr("Сумма слишком мала для пересчёта в валюту счёта.")
                 return false
             }
             record.amount = converted
@@ -353,7 +405,7 @@ struct RecordForm: View {
         }
         if record.type == .transfer {
             guard let to = record.toAccountID, to != record.accountID, book.account(to) != nil else {
-                problem = "Выберите счёт, на который переводятся деньги. Он должен отличаться от первого."
+                problem = tr("Выберите счёт, на который переводятся деньги. Он должен отличаться от первого.")
                 return false
             }
             if crossCurrency {
@@ -373,7 +425,7 @@ struct RecordForm: View {
             router.finishShopping()
         }
         // Photos taken off the record go; the ones added are kept now.
-        PhotoStore.delete(originalPhotos.filter { !record.photoNames.contains($0) })
+        PhotoStore.delete((originalPhotos + addedPhotos).filter { !record.photoNames.contains($0) })
         originalPhotos = record.photoNames
         addedPhotos = []
         draft = record
@@ -413,7 +465,7 @@ struct CategoryPicker: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(Palette.accent)
                     LazyVGrid(columns: columns, spacing: 14) {
-                        cell(opened, title: "Вся категория")
+                        cell(opened, title: tr("Вся категория"))
                         ForEach(store.book.children(of: opened.id).filter { !$0.hidden }) { cell($0, locked: isLocked($0)) }
                     }
                 }
@@ -428,7 +480,7 @@ struct CategoryPicker: View {
             }
         }
         .background { AppBackground() }
-        .navigationTitle(opened?.name ?? "Категория")
+        .navigationTitle(opened?.name ?? tr("Категория"))
         .inlineTitle()
         .paywall($paywall)
         .onAppear {
@@ -476,7 +528,7 @@ struct CategoryPicker: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(locked ? "\(title ?? category.name), по подписке" : (title ?? category.name))
+        .accessibilityLabel(locked ? tr("\(title ?? category.name), по подписке") : (title ?? category.name))
         .accessibilityAddTraits(selection == category.id ? .isSelected : [])
     }
 }
@@ -512,7 +564,7 @@ struct LabelPicker: View {
                 Text("К записи можно добавить до \(Record.maxLabels) меток.")
             }
             .cardRows()
-            ListSection("Новая метка") {
+            ListSection(tr("Новая метка")) {
                 HStack {
                     TextField("Название", text: $newName)
                         .onSubmit(addLabel)
@@ -525,7 +577,7 @@ struct LabelPicker: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background { AppBackground() }
-        .navigationTitle("Метки")
+        .navigationTitle(tr("Метки"))
         .inlineTitle()
     }
 

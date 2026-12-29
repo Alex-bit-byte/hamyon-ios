@@ -11,9 +11,9 @@ struct AboutView: View {
     var body: some View {
         List {
             ListSection {
-                AmountLineText(title: "Версия", value: version)
-                AmountLineText(title: "Данные", value: CloudSync.shared.place)
-                AmountLineText(title: "Аккаунт и реклама", value: "не нужны")
+                AmountLineText(title: tr("Версия"), value: version)
+                AmountLineText(title: tr("Данные"), value: CloudSync.shared.place)
+                AmountLineText(title: tr("Аккаунт и реклама"), value: tr("не нужны"))
             } footer: {
                 Text("Hamyon ведёт учёт личных финансов без подключения к банкам. Резервную копию можно сохранить в Настройки → Данные.")
             }
@@ -36,7 +36,7 @@ struct AboutView: View {
             }
         }
         .appListStyle()
-        .navigationTitle("О приложении")
+        .navigationTitle(tr("О приложении"))
         .inlineTitle()
     }
 }
@@ -65,14 +65,14 @@ struct AccountsManager: View {
             }
             .cardRows()
             if !archived.isEmpty {
-                ListSection("Архив") {
+                ListSection(tr("Архив")) {
                     ForEach(archived) { account in row(account, book: book) }
                 }
                 .cardRows()
             }
         }
         .appListStyle()
-        .navigationTitle("Счета")
+        .navigationTitle(tr("Счета"))
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -89,7 +89,7 @@ struct AccountsManager: View {
                 IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(account.name).foregroundStyle(.primary)
-                    Text(account.kind.title + (account.excludedFromStats ? " · вне статистики" : ""))
+                    Text(account.kind.title + (account.excludedFromStats ? " · " + tr("вне статистики") : ""))
                         .font(.app(.footnote)).foregroundStyle(Palette.note)
                 }
                 Spacer()
@@ -117,7 +117,7 @@ struct CategoriesManager: View {
         let book = store.book
         List {
             ListSection {
-                SegmentedChoice("Вид", selection: $kind, options: CategoryKind.allCases.map { ($0, $0.title) })
+                SegmentedChoice(tr("Вид"), selection: $kind, options: CategoryKind.allCases.map { ($0, $0.title) })
             }
             .listRowBackground(Color.clear)
             ForEach(book.topCategories(kind)) { category in
@@ -136,7 +136,7 @@ struct CategoriesManager: View {
             }
         }
         .appListStyle()
-        .navigationTitle("Категории")
+        .navigationTitle(tr("Категории"))
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -205,8 +205,8 @@ struct CategoryForm: View {
                     Toggle("Скрыть из выбора и графиков", isOn: $draft.hidden)
                 }
                 .cardRows()
-                ListSection("Значок") { IconChoice(selection: pickedIcon, tint: AppColors.color(draft.color)) }.cardRows()
-                ListSection("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                ListSection(tr("Значок")) { IconChoice(selection: pickedIcon, tint: AppColors.color(draft.color)) }.cardRows()
+                ListSection(tr("Цвет")) { ColorChoice(selection: $draft.color) }.cardRows()
                 if let category = request.category {
                     ListSection {
                         Button(role: .destructive) { confirmingDelete = true } label: {
@@ -214,18 +214,18 @@ struct CategoryForm: View {
                         }
                     }
                     .cardRows()
-                    .appDialog(isPresented: $confirmingDelete, title: "Удалить «\(category.name)»?",
+                    .appDialog(isPresented: $confirmingDelete, title: tr("Удалить «\(category.name)»?"),
                                message: (category.parentID == nil
-                                ? "Подкатегории удалятся тоже. Записи останутся без категории."
-                                : "Записи перейдут в родительскую категорию.")
+                                ? tr("Подкатегории удалятся тоже. Записи останутся без категории.")
+                                : tr("Записи перейдут в родительскую категорию."))
                                 + store.book.budgetsNote(removing: store.book.withChildren(category.id)),
-                               choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(category: category.id); close() }])
+                               choices: [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(category: category.id); close() }])
                 }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(request.category == nil ? (request.parent == nil ? "Новая категория" : "Новая подкатегория") : "Категория") {
+            .formChrome(request.category == nil ? (request.parent == nil ? tr("Новая категория") : tr("Новая подкатегория")) : tr("Категория")) {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Сохранить") {
@@ -244,7 +244,7 @@ struct CategoryForm: View {
                 guard request.category == nil, !iconPicked else { return }
                 draft.icon = CategoryIcons.best(for: name) ?? plainIcon
             }
-            .onAppear {
+            .onFirstAppear {
                 if let category = request.category {
                     draft = category
                 } else if let parent = request.parent {
@@ -295,7 +295,7 @@ struct LabelsManager: View {
             }
         }
         .appListStyle()
-        .navigationTitle("Метки")
+        .navigationTitle(tr("Метки"))
         .inlineTitle()
         .entryPanel(item: $editing, height: 520) { LabelForm(label: $0).appAppearance() }
     }
@@ -323,7 +323,7 @@ struct LabelForm: View {
                     Toggle("В архиве (не предлагать)", isOn: $draft.archived)
                 }
                 .cardRows()
-                ListSection("Цвет") { ColorChoice(selection: $draft.color) }.cardRows()
+                ListSection(tr("Цвет")) { ColorChoice(selection: $draft.color) }.cardRows()
                 ListSection {
                     Button(role: .destructive) { confirmingDelete = true } label: {
                         Label("Удалить метку", systemImage: "trash").foregroundStyle(Palette.expense)
@@ -334,14 +334,14 @@ struct LabelForm: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome("Метка") {
+            .formChrome(tr("Метка")) {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Сохранить") { store.save(draft); close() }
                         .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            .appDialog(isPresented: $confirmingDelete, title: "Удалить метку «\(label.name)»?", message: "Она снимется со всех записей." + store.book.budgetsNote(removing: [label.id]),
-                       choices: [DialogChoice(title: "Удалить", icon: "trash") { store.delete(label: label.id); close() }])
+            .appDialog(isPresented: $confirmingDelete, title: tr("Удалить метку «\(label.name)»?"), message: tr("Она снимется со всех записей.") + store.book.budgetsNote(removing: [label.id]),
+                       choices: [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(label: label.id); close() }])
             .onAppear { draft = label }
         }
     }
@@ -359,8 +359,8 @@ struct TemplatesManager: View {
         List {
             if book.templates.isEmpty {
                 ListSection {
-                    EmptyHint(title: "Шаблонов нет", message: "Шаблон заполняет запись за вас: кофе каждое утро, проезд, обед. Выбирается в форме новой записи.",
-                              icon: "doc.on.doc", actionTitle: "Создать шаблон") { editing = TemplateEditorRequest(template: nil) }
+                    EmptyHint(title: tr("Шаблонов нет"), message: tr("Шаблон заполняет запись за вас: кофе каждое утро, проезд, обед. Выбирается в форме новой записи."),
+                              icon: "doc.on.doc", actionTitle: tr("Создать шаблон")) { editing = TemplateEditorRequest(template: nil) }
                 }
                 .cardRows()
             } else {
@@ -394,7 +394,7 @@ struct TemplatesManager: View {
             }
         }
         .appListStyle()
-        .navigationTitle("Шаблоны")
+        .navigationTitle(tr("Шаблоны"))
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -428,9 +428,9 @@ struct TemplateForm: View {
                 ListSection {
                     TextField(expenseOnly ? "Название" : "Название шаблона", text: $draft.name)
                     if !expenseOnly {
-                        SegmentedChoice("Тип", selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
+                        SegmentedChoice(tr("Тип"), selection: $draft.type, options: RecordType.allCases.map { ($0, $0.title) })
                     }
-                    AmountInput(title: "Сумма (можно оставить пустой)", text: $amountText, tint: draft.type.tint,
+                    AmountInput(title: tr("Сумма (можно оставить пустой)"), text: $amountText, tint: draft.type.tint,
                                 currency: book.currency(of: draft.accountID), keypadShown: $keypadShown)
                     Picker("Счёт", selection: Binding(get: { draft.accountID }, set: { draft.accountID = $0 })) {
                         Text("Любой").tag(UUID?.none)
@@ -446,7 +446,7 @@ struct TemplateForm: View {
                             CategoryPicker(kind: draft.type == .income ? .income : .expense, selection: $draft.categoryID)
                         } label: {
                             let category = book.category(draft.categoryID)
-                            PickerRow(title: "Категория", value: category?.name ?? "Выберите", icon: category?.icon ?? "square.grid.2x2",
+                            PickerRow(title: tr("Категория"), value: category?.name ?? tr("Выберите"), icon: category?.icon ?? "square.grid.2x2",
                                       tint: category.map { AppColors.color($0.color) } ?? Palette.accent)
                         }
                     }
@@ -461,12 +461,12 @@ struct TemplateForm: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome(expenseOnly ? "Частая трата" : template == nil ? "Новый шаблон" : "Шаблон") {
+            .formChrome(expenseOnly ? tr("Частая трата") : template == nil ? tr("Новый шаблон") : tr("Шаблон")) {
                 Button("Отмена") { close() }
             } confirm: {
                 Button("Сохранить") {
                         if draft.type != .transfer, store.book.category(draft.categoryID) == nil {
-                            problem = "Выберите категорию."
+                            problem = tr("Выберите категорию.")
                             return
                         }
                         var saved = draft
@@ -479,9 +479,9 @@ struct TemplateForm: View {
             }
             .amountKeypad(text: $amountText, shown: $keypadShown)
             .alert(expenseOnly ? "Проверьте трату" : "Проверьте шаблон", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("Понятно", role: .cancel) {}
+                Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(problem ?? "") }
-            .onAppear {
+            .onFirstAppear {
                 if let template { draft = template; amountText = Money.editable(template.amount) }
             }
         }
@@ -498,20 +498,20 @@ struct CurrenciesManager: View {
 
     private func update() {
         guard store.book.currencies.contains(where: { $0.code != store.book.baseCurrency }) else {
-            status = "Нечего обновлять: добавьте валюту."
+            status = tr("Нечего обновлять: добавьте валюту.")
             return
         }
         loading = true
-        status = "Загружаем курсы…"
+        status = tr("Загружаем курсы…")
         Task {
             defer { loading = false }
             guard let rates = await ExchangeRates.fetch() else {
-                status = "Не удалось загрузить курсы. Проверьте интернет или введите курс вручную."
+                status = tr("Не удалось загрузить курсы. Проверьте интернет или введите курс вручную.")
                 return
             }
             let result = store.apply(rates)
-            status = "Обновлено валют: \(result.updated) (курсы на \(rates.date))"
-            if !result.missing.isEmpty { status! += "\nИсточник не знает: \(result.missing.joined(separator: ", ")). Курс остаётся прежним." }
+            status = tr("Обновлено валют: \(result.updated) (курсы на \(rates.date))")
+            if !result.missing.isEmpty { status! += "\n" + tr("Источник не знает: \(result.missing.joined(separator: ", ")). Курс остаётся прежним.") }
         }
     }
 
@@ -535,7 +535,7 @@ struct CurrenciesManager: View {
                         HStack {
                             Text("\(currency.code) · \(CurrencyCatalog.name(currency.code))").foregroundStyle(.primary)
                             Spacer()
-                            Text("1 = \(currency.rate.formatted(.number.precision(.significantDigits(1...6)).locale(Locale(identifier: "ru_RU")))) \(CurrencyCatalog.symbol(book.baseCurrency))")
+                            Text("1 = \(currency.rate.formatted(.number.precision(.significantDigits(1...6)).locale(Language.shared.locale))) \(CurrencyCatalog.symbol(book.baseCurrency))")
                                 .foregroundStyle(Palette.note).monospacedDigit()
                         }
                         .contentShape(Rectangle())
@@ -565,7 +565,7 @@ struct CurrenciesManager: View {
             .cardRows()
         }
         .appListStyle()
-        .navigationTitle("Валюты")
+        .navigationTitle(tr("Валюты"))
         .inlineTitle()
         .entryPanel(item: $editing, height: 420) { CurrencyForm(code: $0.code).appAppearance() }
     }
@@ -576,7 +576,7 @@ struct CurrencyEditorRequest: Identifiable {
     let code: String
 }
 
-private let ratesNote = "Курсы рыночные (открытый источник currency-api, обновляется раз в день), не курс вашего банка. Загрузка только по этой кнопке; в запросе нет данных о вас и ваших деньгах. Курс всегда можно поправить вручную."
+private var ratesNote: String { tr("Курсы рыночные (открытый источник currency-api, обновляется раз в день), не курс вашего банка. Загрузка только по этой кнопке; в запросе нет данных о вас и ваших деньгах. Курс всегда можно поправить вручную.") }
 
 struct CurrencyForm: View {
     let code: String
@@ -591,19 +591,19 @@ struct CurrencyForm: View {
 
     private func take() {
         loading = true
-        status = "Загружаем курсы…"
+        status = tr("Загружаем курсы…")
         Task {
             defer { loading = false }
             guard let rates = await ExchangeRates.fetch() else {
-                status = "Не удалось загрузить курсы. Проверьте интернет или введите курс вручную."
+                status = tr("Не удалось загрузить курсы. Проверьте интернет или введите курс вручную.")
                 return
             }
             guard let rate = rates.rate(code, in: store.book.baseCurrency) else {
-                status = "В источнике нет валюты \(code). Введите курс вручную."
+                status = tr("В источнике нет валюты \(code). Введите курс вручную.")
                 return
             }
-            rateText = rate.formatted(.number.grouping(.never).precision(.significantDigits(1...ExchangeRates.digits)).locale(Locale(identifier: "ru_RU")))
-            status = "Курс на \(rates.date). Нажмите «Сохранить»."
+            rateText = rate.formatted(.number.grouping(.never).precision(.significantDigits(1...ExchangeRates.digits)).locale(Language.shared.locale))
+            status = tr("Курс на \(rates.date). Нажмите «Сохранить».")
         }
     }
 
@@ -678,7 +678,7 @@ struct CurrencyForm: View {
                 Button("Сохранить") {
                         let normalized = rateText.replacingOccurrences(of: ",", with: ".").filter { !$0.isWhitespace }
                         guard let rate = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")), rate > 0 else {
-                            problem = "Введите курс больше нуля, например 10,95."
+                            problem = tr("Введите курс больше нуля, например 10,95.")
                             return
                         }
                         store.setRate(code, rate: rate)
@@ -686,9 +686,9 @@ struct CurrencyForm: View {
                     }
                     .keyboardShortcut(.defaultAction)
             }
-            .appDialog(isPresented: $confirmingBase, title: "Основная валюта — \(code)?",
-                       message: "Лимиты бюджетов и суммы целей пересчитаются по курсу 1 \(code) = \(rateText) \(CurrencyCatalog.symbol(book.baseCurrency)). Вернуть можно так же, через другую валюту.",
-                       choices: [DialogChoice(title: "Сделать основной", icon: "arrow.triangle.2.circlepath", kind: .primary) {
+            .appDialog(isPresented: $confirmingBase, title: tr("Основная валюта — \(code)?"),
+                       message: tr("Лимиты бюджетов и суммы целей пересчитаются по курсу 1 \(code) = \(rateText) \(CurrencyCatalog.symbol(book.baseCurrency)). Вернуть можно так же, через другую валюту."),
+                       choices: [DialogChoice(title: tr("Сделать основной"), icon: "arrow.triangle.2.circlepath", kind: .primary) {
                            guard let rate = typedRate else { return }
                            store.setRate(code, rate: rate)
                            store.changeBaseCurrency(to: code)
@@ -696,7 +696,7 @@ struct CurrencyForm: View {
                        }])
             .onAppear {
                 if let rate = book.currencies.first(where: { $0.code == code })?.rate {
-                    rateText = rate.formatted(.number.grouping(.never).precision(.significantDigits(1...ExchangeRates.digits)).locale(Locale(identifier: "ru_RU")))
+                    rateText = rate.formatted(.number.grouping(.never).precision(.significantDigits(1...ExchangeRates.digits)).locale(Language.shared.locale))
                 }
             }
         }
@@ -726,9 +726,9 @@ struct DataManager: View {
         let book = store.book
         List {
             ListSection {
-                AmountLineText(title: "Записей", value: "\(book.records.count)")
-                AmountLineText(title: "Счетов", value: "\(book.accounts.count)")
-                AmountLineText(title: "Хранятся", value: CloudSync.shared.place)
+                AmountLineText(title: tr("Записей"), value: "\(book.records.count)")
+                AmountLineText(title: tr("Счетов"), value: "\(book.accounts.count)")
+                AmountLineText(title: tr("Хранятся"), value: CloudSync.shared.place)
             }
             .cardRows()
             ListSection {
@@ -737,7 +737,7 @@ struct DataManager: View {
                         backup = BackupDocument(data: try store.backupData())
                         exportingBackup = true
                     } catch {
-                        message = "Не удалось собрать копию: \(error.localizedDescription)"
+                        message = tr("Не удалось собрать копию: \(error.localizedDescription)")
                     }
                 } label: { Label("Сохранить резервную копию…", systemImage: "square.and.arrow.down") }
                 Button { importing = true } label: { Label("Загрузить копию…", systemImage: "square.and.arrow.up") }
@@ -754,11 +754,11 @@ struct DataManager: View {
                             if let data = try? Data(contentsOf: snapshot.url), (try? Store.decode(data)) != nil {
                                 confirmingRestore = data
                             } else {
-                                message = "Эту копию не удалось прочитать."
+                                message = tr("Эту копию не удалось прочитать.")
                             }
                         } label: {
                             HStack {
-                                Text(snapshot.date.formatted(.dateTime.day().month(.wide).hour().minute().locale(Locale(identifier: "ru_RU"))))
+                                Text(snapshot.date.formatted(.dateTime.day().month(.wide).hour().minute().locale(Language.shared.locale)))
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 Text(ByteCountFormatter.string(fromByteCount: Int64(snapshot.bytes), countStyle: .file))
@@ -790,7 +790,7 @@ struct DataManager: View {
             .cardRows()
             if photoBytes > 0 {
                 ListSection {
-                    AmountLineText(title: "Занимают", value: "\(photoBytes / 1_048_576) МБ из \(Entitlements.shared.photoLimitBytes / 1_048_576)")
+                    AmountLineText(title: tr("Занимают"), value: tr("\(photoBytes / 1_048_576) МБ из \(Entitlements.shared.photoLimitBytes / 1_048_576)"))
                     Button(role: .destructive) { confirmingPhotoDelete = true } label: { Label("Удалить все фото…", systemImage: "photo.badge.minus") }
                 } header: {
                     Text("Фото")
@@ -807,16 +807,16 @@ struct DataManager: View {
             .cardRows()
         }
         .appListStyle()
-        .navigationTitle("Данные")
+        .navigationTitle(tr("Данные"))
         .inlineTitle()
         .paywall($paywall)
         .fileExporter(isPresented: $exportingBackup, document: backup, contentType: .json,
                       defaultFilename: "Hamyon \(Date.now.formatted(.iso8601.year().month().day()))") { result in
-            if case .failure(let error) = result { message = "Не удалось сохранить: \(error.localizedDescription)" }
+            if case .failure(let error) = result { message = tr("Не удалось сохранить: \(error.localizedDescription)") }
         }
         .fileExporter(isPresented: $exportingCSV, document: csv, contentType: .commaSeparatedText,
-                      defaultFilename: "Hamyon записи \(Date.now.formatted(.iso8601.year().month().day()))") { result in
-            if case .failure(let error) = result { message = "Не удалось сохранить: \(error.localizedDescription)" }
+                      defaultFilename: tr("Hamyon записи \(Date.now.formatted(.iso8601.year().month().day()))")) { result in
+            if case .failure(let error) = result { message = tr("Не удалось сохранить: \(error.localizedDescription)") }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
@@ -827,46 +827,46 @@ struct DataManager: View {
                 _ = try Store.decode(data)
                 confirmingRestore = data
             } catch {
-                message = "Файл не похож на копию Hamyon: \(error.localizedDescription)"
+                message = tr("Файл не похож на копию Hamyon: \(error.localizedDescription)")
             }
         }
         .appDialog(isPresented: Binding(get: { confirmingRestore != nil }, set: { if !$0 { confirmingRestore = nil } }),
-                   title: "Заменить данные копией?",
-                   message: "Всё, что сейчас в приложении, заменится данными из файла." + CloudSync.shared.everywhereNote,
-                   choices: [DialogChoice(title: "Заменить", icon: "arrow.triangle.2.circlepath") { [confirmingRestore] in
+                   title: tr("Заменить данные копией?"),
+                   message: tr("Всё, что сейчас в приложении, заменится данными из файла.") + CloudSync.shared.everywhereNote,
+                   choices: [DialogChoice(title: tr("Заменить"), icon: "arrow.triangle.2.circlepath") { [confirmingRestore] in
                        guard let data = confirmingRestore else { return }
-                       do { try store.restore(from: data); message = "Копия загружена." } catch { message = "Не удалось загрузить: \(error.localizedDescription)" }
+                       do { try store.restore(from: data); message = tr("Копия загружена.") } catch { message = tr("Не удалось загрузить: \(error.localizedDescription)") }
                    }])
         .appDialog(isPresented: $confirmingPhotoDelete,
-                   title: "Удалить все фото?",
-                   message: "Фото пропадут из всех записей. Это нельзя отменить.",
-                   choices: [DialogChoice(title: "Удалить фото", icon: "trash") { store.deleteAllPhotos(); photoBytes = 0 }])
+                   title: tr("Удалить все фото?"),
+                   message: tr("Фото пропадут из всех записей. Это нельзя отменить."),
+                   choices: [DialogChoice(title: tr("Удалить фото"), icon: "trash") { store.deleteAllPhotos(); photoBytes = 0 }])
         .onAppear { photoBytes = PhotoStore.totalBytes(); snapshots = store.snapshots() }
         .onChange(of: book) { snapshots = store.snapshots() }
         .appDialog(isPresented: $resetting,
-                   title: "Сброс данных",
-                   message: "«Стереть всё» удалит счета, записи, бюджеты, цели и долги, и приложение начнётся с самого начала. Это нельзя отменить." + CloudSync.shared.everywhereNote,
+                   title: tr("Сброс данных"),
+                   message: tr("«Стереть всё» удалит счета, записи, бюджеты, цели и долги, и приложение начнётся с самого начала. Это нельзя отменить.") + CloudSync.shared.everywhereNote,
                    choices: resetChoices(book))
         .entryPanel(isPresented: $choosingMonth, height: 560) {
             MonthPickerForm { monthToErase = $0 }.appAppearance()
         }
         .appDialog(isPresented: Binding(get: { monthToErase != nil }, set: { if !$0 { monthToErase = nil } }),
-                   title: "Стереть записи за \(monthToErase.map(Self.monthTitle) ?? "")?",
-                   message: "Удалятся только записи этого месяца. Счета и остальное останется." + eraseNote(book),
-                   choices: [DialogChoice(title: "Стереть записи", icon: "trash") { [monthToErase] in
+                   title: tr("Стереть записи за \(monthToErase.map { Self.monthTitle($0) } ?? "")?"),
+                   message: tr("Удалятся только записи этого месяца. Счета и остальное останется.") + eraseNote(book),
+                   choices: [DialogChoice(title: tr("Стереть записи"), icon: "trash") { [monthToErase] in
                        guard let month = monthToErase else { return }
                        let count = store.eraseRecords(inMonthOf: month)
-                       message = "Удалено записей: \(count)."
+                       message = tr("Удалено записей: \(count).")
                    }])
-        .alert("Данные", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("Понятно", role: .cancel) {}
+        .alert(tr("Данные"), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button(tr("Понятно"), role: .cancel) {}
         } message: { Text(message ?? "") }
     }
 }
 
 extension DataManager {
     static func monthTitle(_ date: Date) -> String {
-        date.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "ru_RU")))
+        date.formatted(.dateTime.month(.wide).year().locale(Language.shared.locale))
     }
 
 
@@ -879,10 +879,10 @@ extension DataManager {
     fileprivate func resetChoices(_ book: Book) -> [DialogChoice] {
         var choices: [DialogChoice] = []
         if !book.records.isEmpty {
-            choices.append(DialogChoice(title: "Выбрать месяц…", icon: "calendar", kind: .primary) { choosingMonth = true })
+            choices.append(DialogChoice(title: tr("Выбрать месяц…"), icon: "calendar", kind: .primary) { choosingMonth = true })
         }
         // This menu is the confirmation: a second one had the same button in the same place and looked like a missed tap.
-        choices.append(DialogChoice(title: "Стереть всё", icon: "trash") { store.eraseAll(); AppTheme.shared.reset() })
+        choices.append(DialogChoice(title: tr("Стереть всё"), icon: "trash") { store.eraseAll(); AppTheme.shared.reset() })
         return choices
     }
 }
@@ -919,7 +919,7 @@ struct MonthPickerForm: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { AppBackground() }
-            .formChrome("Какой месяц стереть") {
+            .formChrome(tr("Какой месяц стереть")) {
                 Button("Закрыть") { close() }
             } confirm: {
                 EmptyView()
@@ -988,7 +988,7 @@ struct RemindersForm: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background { AppBackground() }
-        .navigationTitle("Напоминания")
+        .navigationTitle(tr("Напоминания"))
         .inlineTitle()
         .task { allowed = await Notifier.shared.authorized() }
         .onChange(of: [settings.payments, settings.debts, settings.budgets, settings.loans]) {

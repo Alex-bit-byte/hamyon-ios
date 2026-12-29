@@ -12,29 +12,29 @@ enum QuickAction: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .expense: "Расход"
-        case .income: "Доход"
-        case .transfer: "Перевод"
-        case .debt: "Долг"
-        case .budget: "Бюджет"
-        case .planned: "Платёж"
-        case .goal: "Цель"
-        case .loan: "Кредит"
-        case .account: "Счёт"
-        case .template: "Шаблон"
+        case .expense: tr("Расход")
+        case .income: tr("Доход")
+        case .transfer: tr("Перевод")
+        case .debt: tr("Долг")
+        case .budget: tr("Бюджет")
+        case .planned: tr("Платёж")
+        case .goal: tr("Цель")
+        case .loan: tr("Кредит")
+        case .account: tr("Счёт")
+        case .template: tr("Шаблон")
         }
     }
 
     var longTitle: String {
         switch self {
         case .expense, .income, .transfer: title
-        case .debt: "Новый долг"
-        case .budget: "Новый бюджет"
-        case .planned: "Плановый платёж"
-        case .goal: "Новая цель"
-        case .loan: "Новый кредит"
-        case .account: "Новый счёт"
-        case .template: "Запись из шаблона"
+        case .debt: tr("Новый долг")
+        case .budget: tr("Новый бюджет")
+        case .planned: tr("Плановый платёж")
+        case .goal: tr("Новая цель")
+        case .loan: tr("Новый кредит")
+        case .account: tr("Новый счёт")
+        case .template: tr("Запись из шаблона")
         }
     }
 

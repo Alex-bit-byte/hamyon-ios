@@ -78,18 +78,18 @@ actor GoogleAccount {
             // Whoever signed out may want another account.
             URLQueryItem(name: "prompt", value: "select_account"),
         ]
-        guard let url = page.url else { throw CloudProblem.other("неверный адрес входа") }
+        guard let url = page.url else { throw CloudProblem.other(tr("неверный адрес входа")) }
         let answer = try await browser(url, scheme)
         let items = URLComponents(url: answer, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
-        guard value("state") == state else { throw CloudProblem.other("ответ пришёл не на этот вход") }
+        guard value("state") == state else { throw CloudProblem.other(tr("ответ пришёл не на этот вход")) }
         if let error = value("error") { throw error == "access_denied" ? CloudProblem.cancelled : CloudProblem.other("Google: \(error)") }
-        guard let code = value("code") else { throw CloudProblem.other("Google не подтвердил вход") }
+        guard let code = value("code") else { throw CloudProblem.other(tr("Google не подтвердил вход")) }
 
         let tokens = try await ask(["code": code, "code_verifier": verifier, "redirect_uri": back, "grant_type": "authorization_code"])
         // The page lets the person sign in and still refuse the access.
         guard tokens.scope?.split(separator: " ").contains(Substring(Self.scope)) == true else { throw CloudProblem.denied }
-        guard let refresh = tokens.refresh_token else { throw CloudProblem.other("Google не дал постоянный доступ") }
+        guard let refresh = tokens.refresh_token else { throw CloudProblem.other(tr("Google не дал постоянный доступ")) }
         let person = try await whoIs(tokens.access_token)
         let new = Session(refreshToken: refresh, id: person.permissionId, person: CloudPerson(name: person.displayName, email: person.emailAddress))
         try keep(new)
@@ -206,7 +206,7 @@ nonisolated struct Keychain: Safe {
         let value: [CFString: Any] = [kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
         var status = SecItemUpdate(place as CFDictionary, value as CFDictionary)
         if status == errSecItemNotFound { status = SecItemAdd(place.merging(value) { own, _ in own } as CFDictionary, nil) }
-        guard status == errSecSuccess else { throw CloudProblem.other("вход не сохранился на устройстве (\(status))") }
+        guard status == errSecSuccess else { throw CloudProblem.other(tr("вход не сохранился на устройстве (\(status))")) }
     }
 
     func remove() { SecItemDelete(place as CFDictionary) }

@@ -1,0 +1,20 @@
+{
+  "sourceLanguage" : "ru",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "To photograph a receipt or a purchase and attach it to a transaction." } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Чтобы снять чек или покупку и прикрепить фото к записи." } }
+      }
+    },
+    "NSFaceIDUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "So that only you can open Hamyon." } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Чтобы открывать Hamyon только вам." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

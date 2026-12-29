@@ -51,13 +51,13 @@ struct PlusStory: View {
         /// One word and one picture for the finale.
         var word: String {
             switch self {
-            case .accounts: "Счета"
-            case .plans: "Планы"
-            case .charts: "Графики"
-            case .smartBudget: "Бюджет"
-            case .theme: "Цвета"
-            case .photos: "Фото"
-            case .records: "Поиск"
+            case .accounts: tr("Счета")
+            case .plans: tr("Планы")
+            case .charts: tr("Графики")
+            case .smartBudget: tr("Бюджет")
+            case .theme: tr("Цвета")
+            case .photos: tr("Фото")
+            case .records: tr("Поиск")
             }
         }
 
@@ -87,36 +87,36 @@ struct PlusStory: View {
 
         var title: String {
             switch self {
-            case .accounts: "Любое число счетов"
-            case .plans: "Планы без ограничений"
-            case .charts: "Графики и обзор года"
-            case .smartBudget: "Бюджет по вашим тратам"
-            case .theme: "Все цвета и чёрный режим"
-            case .photos: "Больше места для фото"
-            case .records: "Подкатегории, поиск по сумме, CSV"
+            case .accounts: tr("Любое число счетов")
+            case .plans: tr("Планы без ограничений")
+            case .charts: tr("Графики и обзор года")
+            case .smartBudget: tr("Бюджет по вашим тратам")
+            case .theme: tr("Все цвета и чёрный режим")
+            case .photos: tr("Больше места для фото")
+            case .records: tr("Подкатегории, поиск по сумме, CSV")
             }
         }
 
         var free: String {
             switch self {
-            case .accounts: "3 счета"
-            case .plans: "1–3 каждого вида"
-            case .charts: "этот месяц"
-            case .smartBudget: "вручную"
-            case .theme: "1 цвет"
-            case .photos: "20 МБ"
-            case .records: "простой поиск"
+            case .accounts: tr("3 счета")
+            case .plans: tr("1–3 каждого вида")
+            case .charts: tr("этот месяц")
+            case .smartBudget: tr("вручную")
+            case .theme: tr("1 цвет")
+            case .photos: tr("20 МБ")
+            case .records: tr("простой поиск")
             }
         }
 
         var plus: String {
             switch self {
-            case .accounts, .plans: "сколько угодно"
-            case .charts: "любой период"
-            case .smartBudget: "подберём сами"
-            case .theme: "все цвета"
-            case .photos: "300 МБ"
-            case .records: "всё сразу"
+            case .accounts, .plans: tr("сколько угодно")
+            case .charts: tr("любой период")
+            case .smartBudget: tr("подберём сами")
+            case .theme: tr("все цвета")
+            case .photos: tr("300 МБ")
+            case .records: tr("всё сразу")
             }
         }
     }
@@ -141,7 +141,7 @@ struct PlusStory: View {
             }
             .onAppear { jump(to: 0) }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Плюс открывает: " + steps.map { "\($0.title), бесплатно \($0.free), в Плюсе \($0.plus)" }.joined(separator: "; "))
+            .accessibilityLabel(tr("Плюс открывает:") + " " + steps.map { tr("\($0.title), бесплатно \($0.free), в Плюсе \($0.plus)") }.joined(separator: "; "))
     }
 
     private func story(_ size: CGSize) -> some View {
@@ -587,7 +587,7 @@ private struct PlusPicture: View {
         }
     }
 
-    private static let colors: [Color] = [6, 2, 3, 7, 1].map(AppColors.color) + [.black]
+    private static let colors: [Color] = [6, 2, 3, 7, 1].map { AppColors.color($0) } + [.black]
 
     /// The colour being tried on and since when.
     static func tried(_ t: Double) -> (place: Int, since: Double, color: Color) {
@@ -678,7 +678,7 @@ private struct PlusPicture: View {
 
     /// Three glass plates turn over towards you one after another.
     private var records: some View {
-        let rows = [("square.grid.2x2.fill", "Продукты › Фрукты", 0), ("magnifyingglass", "от 100 до 500", 2), ("tablecells", "Записи.csv", 1)]
+        let rows = [("square.grid.2x2.fill", tr("Продукты › Фрукты"), 0), ("magnifyingglass", tr("от 100 до 500"), 2), ("tablecells", tr("Записи.csv"), 1)]
         return ZStack {
             halo(250)
             VStack(spacing: 14) {

@@ -92,6 +92,8 @@ final class CloudSync {
         problem = nil
         signingIn = cloud
         do {
+            // A sign-in left from before the app was deleted and installed again would be taken without asking.
+            await drive.signOut()
             try await drive.signIn(browser)
             // Another account than last time was chosen on purpose: the books are put together as at a first exchange.
             let account = try await drive.account()
@@ -181,7 +183,7 @@ final class CloudSync {
             try JSONEncoder().encode(memory).write(to: file, options: .atomic)
         } catch {
             // An older memory would only make the next merge compare with an older book: nothing is lost by it.
-            problem = "Не удалось запомнить состояние обмена: \(error.localizedDescription)"
+            problem = tr("Не удалось запомнить состояние обмена: \(error.localizedDescription)")
         }
     }
 
@@ -273,8 +275,8 @@ final class CloudSync {
         let account = try await drive.account()
         guard current == cloud else { return false }
         if let known = memories[cloud]?.account, known != account {
-            await stop(cloud, cloud == .icloud ? "На устройстве сменился аккаунт iCloud, поэтому вы вышли. Данные остались на этом устройстве."
-                                         : "Это другой аккаунт Google, поэтому вы вышли. Данные остались на этом устройстве. Войдите снова, если хотите соединить их с тем аккаунтом.")
+            await stop(cloud, cloud == .icloud ? tr("На устройстве сменился аккаунт iCloud, поэтому вы вышли. Данные остались на этом устройстве.")
+                                         : tr("Это другой аккаунт Google, поэтому вы вышли. Данные остались на этом устройстве. Войдите снова, если хотите соединить их с тем аккаунтом."))
             return false
         }
         for _ in 0..<8 {
@@ -284,7 +286,7 @@ final class CloudSync {
             switch content {
             case .empty:
                 if memories[cloud]?.tag != nil {
-                    await stop(cloud, "Данных \(cloud.inside) больше нет, их удалили. На этом устройстве всё осталось. Войдите, чтобы загрузить их снова.")
+                    await stop(cloud, tr("Данных \(cloud.inside) больше нет, их удалили. На этом устройстве всё осталось. Войдите, чтобы загрузить их снова."))
                     return false
                 }
             case .unchanged: break
@@ -297,9 +299,9 @@ final class CloudSync {
             // A book that was never set up has nothing to send.
             guard book.isSetUp || book.wasErased else { return true }
             let file = try await Self.pack(book)
+            try keep(store)
             do {
                 let tag = try await drive.write(file, replacing: memories[cloud]?.tag)
-                store.flush()
                 remember(file, tag: tag, account: account, cloud)
                 settled[cloud] = book
                 return true
@@ -333,13 +335,19 @@ final class CloudSync {
                 adopting = false
             }
             // The book first: a device that remembers more than it has would take the difference for its own edits.
-            store.flush()
+            try keep(store)
             // The files of the records another device deleted: nothing else would ever remove them here.
             PhotoStore.delete(Array(Set(before.records.flatMap(\.photoNames)).subtracting(merged.records.flatMap(\.photoNames))))
             remember(file, tag: tag, account: account, cloud)
             settled[cloud] = merged == remote ? store.book : nil
             return true
         }
+    }
+
+    /// The book must be in its file before the exchange is remembered: after a restart an older file would look
+    /// like edits made here, and they would undo what the other devices did.
+    private func keep(_ store: Store) throws {
+        guard store.flush() else { throw CloudProblem.other(tr("на устройстве не удалось сохранить данные, проверьте свободное место.")) }
     }
 
     /// Whether the book here is what the cloud has.
@@ -375,7 +383,7 @@ final class CloudSync {
             } else {
                 if let asked = absentPhotos[name], Date.now.timeIntervalSince(asked) < 600 { continue }
                 guard let data = try await drive.photo(name) else { absentPhotos[name] = .now; continue }
-                try data.write(to: PhotoStore.url(for: name), options: .atomic)
+                try PhotoStore.write(data, as: name)
                 memories[cloud]?.photos.insert(name)
             }
         }

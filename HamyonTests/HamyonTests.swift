@@ -924,7 +924,6 @@ struct UndoAndCategoryTests {
 
     @Test func severalCategoriesCanBeTickedForABudget() {
         var (book, _, _, food, _) = sample()
-        let market = book.categories[1].id
         let rest = Category(name: "Отдых", icon: "gamecontroller", color: 0)
         let cinema = Category(name: "Кино", parentID: rest.id, icon: "film", color: 0)
         book.categories += [rest, cinema]

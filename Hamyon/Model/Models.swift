@@ -10,9 +10,9 @@ nonisolated enum RecordType: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .expense: "Расход"
-        case .income: "Доход"
-        case .transfer: "Перевод"
+        case .expense: tr("Расход")
+        case .income: tr("Доход")
+        case .transfer: tr("Перевод")
         }
     }
 }
@@ -24,14 +24,14 @@ nonisolated enum AccountKind: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .cash: "Наличные"
-        case .current: "Текущий счёт"
-        case .card: "Карта"
-        case .savings: "Сбережения"
-        case .credit: "Кредитная карта"
-        case .loan: "Кредит"
-        case .investment: "Инвестиции"
-        case .other: "Другое"
+        case .cash: tr("Наличные")
+        case .current: tr("Текущий счёт")
+        case .card: tr("Карта")
+        case .savings: tr("Сбережения")
+        case .credit: tr("Кредитная карта")
+        case .loan: tr("Кредит")
+        case .investment: tr("Инвестиции")
+        case .other: tr("Другое")
         }
     }
 
@@ -56,13 +56,13 @@ nonisolated enum PaymentType: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .cash: "Наличными"
-        case .debitCard: "Дебетовой картой"
-        case .creditCard: "Кредитной картой"
-        case .bankTransfer: "Банковским переводом"
-        case .mobile: "С телефона"
-        case .web: "Онлайн"
-        case .voucher: "Сертификатом"
+        case .cash: tr("Наличными")
+        case .debitCard: tr("Дебетовой картой")
+        case .creditCard: tr("Кредитной картой")
+        case .bankTransfer: tr("Банковским переводом")
+        case .mobile: tr("С телефона")
+        case .web: tr("Онлайн")
+        case .voucher: tr("Сертификатом")
         }
     }
 }
@@ -74,9 +74,9 @@ nonisolated enum RecordStatus: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .cleared: "Проведена"
-        case .pending: "Ожидает"
-        case .reconciled: "Сверена"
+        case .cleared: tr("Проведена")
+        case .pending: tr("Ожидает")
+        case .reconciled: tr("Сверена")
         }
     }
 }
@@ -110,7 +110,7 @@ nonisolated enum CategoryKind: String, Codable, CaseIterable, Identifiable {
     case expense, income
 
     var id: String { rawValue }
-    var title: String { self == .expense ? "Расходы" : "Доходы" }
+    var title: String { self == .expense ? tr("Расходы") : tr("Доходы") }
 }
 
 nonisolated struct Category: Codable, Hashable, Identifiable {
@@ -198,10 +198,10 @@ nonisolated enum BudgetPeriod: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .week: "Неделя"
-        case .month: "Месяц"
-        case .year: "Год"
-        case .once: "Разовый"
+        case .week: tr("Неделя")
+        case .month: tr("Месяц")
+        case .year: tr("Год")
+        case .once: tr("Разовый")
         }
     }
 }
@@ -235,11 +235,11 @@ nonisolated enum RepeatUnit: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .none: "Не повторять"
-        case .day: "Каждый день"
-        case .week: "Каждую неделю"
-        case .month: "Каждый месяц"
-        case .year: "Каждый год"
+        case .none: tr("Не повторять")
+        case .day: tr("Каждый день")
+        case .week: tr("Каждую неделю")
+        case .month: tr("Каждый месяц")
+        case .year: tr("Каждый год")
         }
     }
 }
@@ -286,9 +286,9 @@ nonisolated enum GoalState: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .active: "Активные"
-        case .paused: "На паузе"
-        case .reached: "Достигнутые"
+        case .active: tr("Активные")
+        case .paused: tr("На паузе")
+        case .reached: tr("Достигнутые")
         }
     }
 }
@@ -325,8 +325,8 @@ nonisolated enum DebtDirection: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String { self == .lent ? "Мне должны" : "Я должен" }
-    var verb: String { self == .lent ? "Дал в долг" : "Взял в долг" }
+    var title: String { self == .lent ? tr("Мне должны") : tr("Я должен") }
+    var verb: String { self == .lent ? tr("Дал в долг") : tr("Взял в долг") }
 }
 
 nonisolated enum DebtState: String, Codable, CaseIterable, Identifiable {
@@ -359,14 +359,14 @@ nonisolated enum DashboardWidget: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .balanceTrend: "Карусель графиков"
-        case .lastRecords: "Последние записи"
-        case .spending: "Куда ушли деньги"
-        case .cashFlow: "Приход и уход"
-        case .planned: "Ближайшие платежи"
-        case .budgets: "Бюджеты"
-        case .goals: "Цели"
-        case .frequent: "Частые траты"
+        case .balanceTrend: tr("Карусель графиков")
+        case .lastRecords: tr("Последние записи")
+        case .spending: tr("Куда ушли деньги")
+        case .cashFlow: tr("Приход и уход")
+        case .planned: tr("Ближайшие платежи")
+        case .budgets: tr("Бюджеты")
+        case .goals: tr("Цели")
+        case .frequent: tr("Частые траты")
         }
     }
 
@@ -392,9 +392,9 @@ nonisolated enum LoanScheme: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String { self == .annuity ? "Аннуитетный" : "Дифференцированный" }
+    var title: String { self == .annuity ? tr("Аннуитетный") : tr("Дифференцированный") }
     var hint: String {
-        self == .annuity ? "Платёж одинаковый каждый месяц" : "Платёж уменьшается с каждым месяцем"
+        self == .annuity ? tr("Платёж одинаковый каждый месяц") : tr("Платёж уменьшается с каждым месяцем")
     }
 }
 
