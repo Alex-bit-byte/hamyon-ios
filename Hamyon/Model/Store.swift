@@ -9,6 +9,8 @@ final class Store {
     var loadProblem: String?
     /// Told about every saved change, old book first (reminders listen here).
     @ObservationIgnored var onChange: ((Book, Book) -> Void)?
+    /// Told that the book is not the same any more (sync listens here).
+    @ObservationIgnored var onEdit: (() -> Void)?
 
     /// Set when the saved file exists but must not be touched: it could not be opened, or a newer Hamyon wrote it.
     /// Nothing is saved while this is set, so the file stays exactly as it is.
@@ -30,7 +32,7 @@ final class Store {
         return value
     }
 
-    enum StoreError: LocalizedError {
+    nonisolated enum StoreError: LocalizedError {
         case newerVersion(Int)
 
         var errorDescription: String? {
@@ -87,6 +89,9 @@ final class Store {
         return directory.appendingPathComponent("hamyon.json")
     }
 
+    /// Where sync remembers what it last exchanged.
+    static var syncFolder: URL? { defaultURL?.deletingLastPathComponent().appendingPathComponent("Sync", isDirectory: true) }
+
     nonisolated static func encode(_ book: Book) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -95,6 +100,13 @@ final class Store {
     }
 
     static func decode(_ data: Data) throws -> Book {
+        var book = try read(data)
+        book.migrate()
+        return book
+    }
+
+    /// The book exactly as it is written, before an older format is brought up to date. Works away from the screen.
+    nonisolated static func read(_ data: Data) throws -> Book {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         // A file from a newer build may hold things this one cannot read: say so instead of calling it broken.
@@ -102,9 +114,7 @@ final class Store {
         if let version = (try? decoder.decode(Header.self, from: data))?.version, version > Book.currentVersion {
             throw StoreError.newerVersion(version)
         }
-        var book = try decoder.decode(Book.self, from: data)
-        book.migrate()
-        return book
+        return try decoder.decode(Book.self, from: data)
     }
 
     /// Every change goes through here so it is saved once.
@@ -119,6 +129,17 @@ final class Store {
         memo.removeAll()
         save()
         onChange?(old, copy)
+        onEdit?()
+    }
+
+    /// Takes the book merged with another device's: its times and deletion marks are already right.
+    func adopt(_ merged: Book) { update(tracked: false) { $0 = merged } }
+
+    /// The balance counts records up to the end of today, so a new day changes it without any edit:
+    /// drops the kept results and has the screens drawn again.
+    func dayChanged() {
+        memo.removeAll()
+        withMutation(keyPath: \.book) {}
     }
 
     private func save() {
@@ -153,6 +174,7 @@ final class Store {
         PhotoStore.delete(photos)
         // After a wipe the welcome pages are shown again, from the first one.
         UserDefaults.standard.set(false, forKey: "introSeen")
+        Guide.shared.reset()
     }
 
     /// Deletes the records dated in the month of `month`. Accounts and everything else stay.

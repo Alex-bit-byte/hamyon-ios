@@ -14,13 +14,19 @@ extension Book {
             Dictionary(book.records.filter { $0.debtID != nil || $0.goalID != nil || $0.loanID != nil }.map { ($0.id, $0) },
                        uniquingKeysWith: { first, _ in first })
         }
-        let before = linked(old), after = linked(self)
+        let before = linked(old), after = linked(self), moment = now
         var debtIDs = Set(zip(old.debts, debts).filter { $0 != $1 }.map(\.1.id))
         var goalMoves: [UUID: Minor] = [:]
+        // The same record deleted on two devices takes its money out of the goal once: the deposits get the same identifier.
+        var goalGone: [UUID: [GoalEntry]] = [:]
         for id in Set(before.keys).union(after.keys) where before[id] != after[id] {
             let was = before[id], now = after[id]
             debtIDs.formUnion([was?.debtID, now?.debtID].compactMap { $0 })
-            if let was, let goal = was.goalID { goalMoves[goal, default: 0] -= goalShare(of: was, in: goal, exact: now == nil) }
+            if let was, let goal = was.goalID {
+                let share = goalShare(of: was, in: goal, exact: now == nil)
+                goalMoves[goal, default: 0] -= share
+                if now == nil { goalGone[goal, default: []].append(GoalEntry(id: UUID.derived(id, "goal.gone"), date: moment, amount: -share)) }
+            }
             if var now, let goal = now.goalID {
                 // An account in another currency takes that currency's rate, which is filled in after this.
                 if let was, currency(of: was.accountID) != currency(of: now.accountID) { now.rate = nil }
@@ -31,6 +37,9 @@ extension Book {
         for (id, moved) in goalMoves where moved != 0 {
             guard let index = goals.firstIndex(where: { $0.id == id }) else { continue }
             goals[index].saved = max(0, goals[index].saved + moved)
+            let known = Set((goals[index].deposits ?? []).map(\.id))
+            let gone = (goalGone[id] ?? []).filter { !known.contains($0.id) && $0.amount != 0 }
+            if !gone.isEmpty { goals[index].deposits = (goals[index].deposits ?? []) + gone.sorted { $0.id.uuidString < $1.id.uuidString } }
             goals[index].recordDeposit(now: now)
             if goals[index].state == .reached, goals[index].saved > 0 { goals[index].state = .active }
         }

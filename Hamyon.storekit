@@ -1,0 +1,50 @@
+{
+  "identifier" : "8D1C2A40",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : { "_locale" : "ru_RU", "_storefront" : "USA" },
+  "subscriptionGroups" : [
+    {
+      "id" : "21700001",
+      "localizations" : [],
+      "name" : "Hamyon Плюс",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "14.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "21700011",
+          "introductoryOffer" : null,
+          "localizations" : [
+            { "description" : "Все возможности на год", "displayName" : "Плюс на год", "locale" : "ru" }
+          ],
+          "productID" : "com.azizov.hamyon.plus.year",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Плюс, год",
+          "subscriptionGroupID" : "21700001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "1.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "21700012",
+          "introductoryOffer" : null,
+          "localizations" : [
+            { "description" : "Все возможности на месяц", "displayName" : "Плюс на месяц", "locale" : "ru" }
+          ],
+          "productID" : "com.azizov.hamyon.plus.month",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Плюс, месяц",
+          "subscriptionGroupID" : "21700001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 3, "minor" : 0 }
+}

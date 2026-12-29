@@ -131,18 +131,19 @@ struct RecordsView: View {
                     #if os(iOS)
                     searchRow
                     #endif
-                    PeriodBar(period: $period)
+                    PeriodBar(period: $period, latest: book.records.lazy.map(\.date).max())
                         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 }
                 ListSection {
-                    summary(records)
+                    summary(records).id(Self.summaryID)
                 }
                 .cardRows()
                 if showingCalendar {
                     ListSection {
                         MonthCalendar(month: period.anchor, records: records, book: book, selected: $selectedDay)
+                            .guideMark(.days)
                     }
                     .cardRows()
                 }
@@ -160,6 +161,9 @@ struct RecordsView: View {
                         )
                     }
                     .cardRows()
+                }
+                if !days.isEmpty, GuideTipCard.due(.records) {
+                    ListSection { GuideTipCard(tip: .records) }.cardRows()
                 }
                 ForEach(days, id: \.day) { day in
                     ListSection {
@@ -191,6 +195,8 @@ struct RecordsView: View {
             .appListStyle()
             #if os(iOS)
             .contentMargins(.top, 0, for: .scrollContent)
+            // What the list scrolls to stops this far from the header; the search row gives the same amount back.
+            .safeAreaPadding(.top, 6)
             .scrollDismissesKeyboard(.immediately)
             // The row is about 52 points tall: by the time it is under the header the magnifier is in its place there.
             .onScrollGeometryChange(for: CGFloat.self) { min(1, max(0, ($0.contentOffset.y + $0.contentInsets.top) / 52)) } action: { _, gone in
@@ -198,6 +204,13 @@ struct RecordsView: View {
             }
             #endif
             .screenTitle("Записи", ownCenter: true)
+            .guideScreen(.records)
+            // The guide shows the calendar itself, not only its button.
+            .onChange(of: Guide.shared.step) { _, step in
+                guard step == .days, !showingCalendar else { return }
+                showingCalendar = true
+                if period.mode != .month { period = Period(mode: .month, anchor: .now) }
+            }
             #if os(iOS)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -230,6 +243,17 @@ struct RecordsView: View {
             }
             .addRecordButton()
             .onChange(of: period) { selectedDay = nil }
+            #if os(iOS)
+            // The calendar opens with the sums right under the header, so the whole month is in sight.
+            .onChange(of: showingCalendar) { _, shown in
+                guard shown else { return }
+                Task {
+                    // The calendar has to be in the list first, or a short month has nowhere to scroll.
+                    try? await Task.sleep(for: .milliseconds(50))
+                    withAnimation { list.scrollTo(Self.summaryID, anchor: .top) }
+                }
+            }
+            #endif
             .paywall($paywall)
             .entryPanel(isPresented: $editingFilter, height: 680) {
                 FilterForm(filter: $filter).appAppearance()
@@ -239,6 +263,8 @@ struct RecordsView: View {
             }
         }
     }
+
+    private static let summaryID = "summary"
 
     #if os(iOS)
     private static let searchID = "search"
@@ -277,7 +303,7 @@ struct RecordsView: View {
         .id(Self.searchID)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 10, trailing: 0))
+        .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 10, trailing: 0))
     }
     #endif
 

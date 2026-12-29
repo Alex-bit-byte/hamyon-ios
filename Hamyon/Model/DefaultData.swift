@@ -52,12 +52,14 @@ enum DefaultData {
         return result
     }
 
+    static func cashAccount(_ currency: String) -> Account { Account(name: "Наличные", kind: .cash, currency: currency, color: 0) }
+
     /// A fresh book: the base currency, one cash account and the starting categories.
     static func book(base: String) -> Book {
         var book = Book()
         book.baseCurrency = base
         book.currencies = [Currency(code: base, rate: 1)]
-        book.accounts = [Account(name: "Наличные", kind: .cash, currency: base, color: 0)]
+        book.accounts = [cashAccount(base)]
         book.categories = categories()
         book.isSetUp = true
         return book

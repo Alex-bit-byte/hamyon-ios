@@ -317,7 +317,7 @@ struct RecordSteps: View {
         }
     }
 
-    /// The dashed tile with a plus: make an account without leaving the record.
+    /// The tile with a plus: make an account without leaving the record.
     private func newAccountTile(pick: @escaping (UUID) -> Void) -> some View {
         Button {
             Entitlements.shared.attempt(.accounts, in: book, paywall: { form.paywall = $0 }) {
@@ -330,7 +330,7 @@ struct RecordSteps: View {
             }
             .foregroundStyle(Palette.accent)
             .frame(maxWidth: .infinity, minHeight: 74)
-            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Palette.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])) }
+            .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

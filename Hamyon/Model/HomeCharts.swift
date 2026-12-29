@@ -4,16 +4,17 @@ import Foundation
 /// (`AppSettings.homeCharts`); whether the carousel is there at all is `DashboardWidget.balanceTrend` in the book,
 /// so older builds and Android still read the file.
 enum HomeChart: String, CaseIterable, Identifiable {
-    case balance, days, pace, months, categories
+    case balance, forecast, days, pace, months, categories
 
     /// The categories are left out at first: «Куда ушли деньги» shows them on Home already.
-    static let usual: [HomeChart] = [.balance, .days, .pace, .months]
+    static let usual: [HomeChart] = [.balance, .forecast, .days, .pace, .months]
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .balance: "Баланс"
+        case .forecast: "К концу месяца"
         case .days: "Траты по дням"
         case .pace: "Темп трат"
         case .months: "Доходы и расходы"
@@ -24,6 +25,7 @@ enum HomeChart: String, CaseIterable, Identifiable {
     var purpose: String {
         switch self {
         case .balance: "Как менялся за месяц"
+        case .forecast: "Сколько останется и сколько можно отложить"
         case .days: "Сколько ушло в каждый день"
         case .pace: "Этот месяц рядом с прошлым"
         case .months: "За последние полгода"
@@ -34,11 +36,23 @@ enum HomeChart: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .balance: "chart.line.uptrend.xyaxis"
+        case .forecast: "calendar"
         case .days: "chart.bar"
         case .pace: "speedometer"
         case .months: "arrow.up.arrow.down"
         case .categories: "chart.pie"
         }
+    }
+}
+
+extension HomeChart {
+    /// The forecast used to stand under the carousel for everyone. A set chosen before it became a page gets it
+    /// once, after the balance; taken off later, it stays off.
+    static func addingForecast(to charts: [HomeChart]) -> [HomeChart] {
+        guard !charts.contains(.forecast) else { return charts }
+        var result = charts
+        result.insert(.forecast, at: charts.firstIndex(of: .balance).map { $0 + 1 } ?? 0)
+        return result
     }
 }
 

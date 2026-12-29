@@ -16,6 +16,7 @@ struct IntroView: View {
     @State private var cleared = false
     /// Changed to start the story of the offer anew.
     @State private var storyRun = 0
+    @State private var showingPrices = false
     @State private var offerIcon: CGRect?
     @State private var offerTitle: CGRect?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -99,14 +100,13 @@ struct IntroView: View {
                 .accessibilityHidden(true)
             }
 
-            #if DEBUG
             if last {
-                Button("Включить Плюс (проверка)") { Entitlements.shared.isPlus = true; onFinish(page) }
+                Button("Посмотреть цены") { showingPrices = true }
                     .font(.app(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.accent)
-                    .padding(.bottom, 10)
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 14)
             }
-            #endif
             Button { last ? onFinish(page) : move(to: page + 1) } label: {
                 PrimaryLabel(title: last ? "Продолжить бесплатно" : "Дальше")
             }
@@ -134,6 +134,7 @@ struct IntroView: View {
         .background { AppBackground() }
         .accessibilityElement(children: .contain)
         .onDisappear { crossing?.cancel() }
+        .sheet(isPresented: $showingPrices) { PaywallView(feature: nil).appAppearance() }
     }
 
     private func move(to new: Int) {

@@ -66,6 +66,33 @@ struct MoneyTests {
 }
 
 struct BalanceTests {
+    @Test func moneyByCurrencyAddsUpToTheTotal() {
+        var (book, _, card, _, _) = sample()
+        let sums = book.balancesByCurrency()
+        #expect(sums.map(\.currency) == ["TJS", "USD"])
+        #expect(sums.reduce(0) { $0 + book.toBase($1.amount, $1.currency) } == book.totalBalance())
+        // An account left out of the statistics is not in the total, so it is not here either.
+        if let index = book.accounts.firstIndex(where: { $0.id == card }) { book.accounts[index].excludedFromStats = true }
+        #expect(book.balancesByCurrency().map(\.currency) == ["TJS"])
+    }
+
+    @Test func aRecordDatedAheadWaitsForItsDay() {
+        var (book, cash, card, food, _) = sample()
+        let before = book.totalBalance()
+        let tomorrow = Date.now.endOfDay
+        book.records = [
+            Record(type: .expense, amount: 5_00, accountID: cash, categoryID: food, date: tomorrow.addingTimeInterval(-1)),
+            Record(type: .expense, amount: 20_00, accountID: cash, categoryID: food, date: tomorrow),
+        ]
+        // Late tonight is still today; tomorrow waits.
+        #expect(book.balance(of: cash) == 95_00)
+        #expect(book.totalBalance() == before - 5_00)
+        #expect(book.expected(on: cash) == -20_00)
+        #expect(book.expected(on: card) == nil)
+        #expect(book.balance(of: cash, at: tomorrow.endOfDay) == 75_00)
+        #expect(book.balanceTrend(in: Period(mode: .month)).last?.balance == book.totalBalance())
+    }
+
     @Test func expensesIncomeAndTransfers() {
         var (book, cash, card, food, salary) = sample()
         book.records = [
@@ -1710,6 +1737,22 @@ struct PhotoTests {
         #expect(forecast?.savings(days: .max) == 840_00)
         #expect(forecast.map { $0.savings(days: 1) == 840_00 / Minor($0.daysLeft) } == true)
         #expect(forecast.map { $0.savings(days: 7) == 840_00 * 7 / Minor($0.daysLeft) } == true)
+    }
+
+    @Test func aRecordDatedAheadIsInTheForecastOnce() {
+        var (book, cash, food) = plain()
+        book.records = [
+            Record(type: .expense, amount: 200_00, accountID: cash, categoryID: food, date: date("2026-11-20")),
+            Record(type: .expense, amount: 300_00, accountID: cash, categoryID: food, date: date("2026-12-05")),
+        ]
+        let forecast = book.forecast(to: month, now: now)
+        #expect(forecast?.now == 1000_00)
+        #expect(forecast?.scheduled == -200_00) // December is past the period
+        #expect(forecast?.end == 800_00)
+        #expect(forecast?.remainder == 800_00)
+        // The budget of the category already counts it as spent: 500 − 200 are left in it.
+        book.budgets = [Budget(name: "Еда", amount: 500_00, categoryIDs: [food])]
+        #expect(book.forecast(to: month, now: now)?.remainder == 500_00)
     }
 
     @Test func aPaymentAlsoInsideABudgetCountsOnce() {

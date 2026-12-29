@@ -4,6 +4,7 @@ struct RootView: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
+    @State private var day = Date.now.startOfDay
 
     /// On the iPhone Settings is reached from the gear on Home, not from the tab bar.
     private static var isPhone: Bool {
@@ -64,13 +65,15 @@ struct RootView: View {
             #endif
         }
         .tint(Palette.accent)
+        .guideTour()
         // Larger than the system default, like Finans.
         #if os(macOS)
         .font(.app(.title3))
         .controlSize(.large)
         #else
         .dynamicTypeSize(.large ... .xxLarge)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // The guide points at the tabs, so the bar stays whole under it.
+        .tabBarMinimizeBehavior(Guide.shared.step == nil ? .onScrollDown : .never)
         .quickAccess()
         #endif
         .entryPanel(item: $router.editor) { request in
@@ -81,6 +84,7 @@ struct RootView: View {
             // Reminders whose time has come move into the notifications list.
             while !Task.isCancelled {
                 NoticeInbox.shared.sync(store.book)
+                checkDay()
                 try? await Task.sleep(for: .seconds(60))
             }
         }
@@ -92,8 +96,16 @@ struct RootView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { store.runDuePayments(); NoticeInbox.shared.sync(store.book) }
+            if phase == .active { checkDay(); store.runDuePayments(); NoticeInbox.shared.sync(store.book) }
         }
+    }
+
+    /// Records dated ahead enter the balance when their day comes, even if the app stayed open overnight.
+    private func checkDay() {
+        let today = Date.now.startOfDay
+        guard today != day else { return }
+        day = today
+        store.dayChanged()
     }
 }
 

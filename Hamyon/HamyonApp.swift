@@ -40,13 +40,53 @@ import AppKit
         NotificationCenter.default.addObserver(forName: quitting, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { store.flush() }
         }
+        startSync(store)
         return store
+    }
+
+    private static func startSync(_ store: Store) {
+        #if DEBUG
+        // Tests never reach a cloud.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
+        let inMemory = ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
+        if let path = UserDefaults.standard.string(forKey: "HamyonCloudFolder") {
+            let folder = URL(fileURLWithPath: path)
+            CloudSync.shared.start(store, drives: [.icloud: FolderDrive(folder: folder),
+                                                   .google: FolderDrive(folder: folder.appendingPathComponent("google"), owner: CloudPerson(name: "Проба Пробова", email: "proba@gmail.com"))],
+                                   folder: inMemory ? nil : Store.syncFolder, defaults: inMemory ? nil : .standard)
+            return
+        }
+        // Demos never reach the real cloud.
+        if inMemory { return }
+        #endif
+        var drives: [Cloud: any CloudDrive] = [:]
+        drives[.icloud] = ICloudDrive()
+        drives[.google] = GoogleDrive()
+        CloudSync.shared.start(store, drives: drives, folder: Store.syncFolder)
+    }
+
+    /// Asks the system for the time to send the last changes after the app is left.
+    private func sendLastChanges() {
+        #if os(iOS)
+        var ticket = UIBackgroundTaskIdentifier.invalid
+        func finish() {
+            guard ticket != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(ticket)
+            ticket = .invalid
+        }
+        ticket = UIApplication.shared.beginBackgroundTask { finish() }
+        Task { await CloudSync.shared.hurry(); finish() }
+        #else
+        Task { await CloudSync.shared.hurry() }
+        #endif
     }
 
     /// Hands the current numbers to the widgets (also when the lock or the hidden amounts changed meanwhile).
     private func publishWidgets() {
-        let inMemory = ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
-        guard store.blockedReason == nil, !inMemory || DemoData.requested else { return }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-HamyonInMemory"), !DemoData.requested { return }
+        #endif
+        guard store.blockedReason == nil else { return }
         WidgetFeed.publish(store.book)
     }
 
@@ -95,10 +135,15 @@ import AppKit
             .onChange(of: scenePhase) { _, phase in
                 // Already when the app stops being in front: by the time it is in the background
                 // the system has taken its picture for the app switcher.
-                if phase != .active { lock.lockIfNeeded(); store.flush(); publishWidgets() }
-                if phase == .active { Task { await lock.returned() } }
+                if phase != .active { lock.lockIfNeeded(); store.flush(); publishWidgets(); sendLastChanges() }
+                if phase == .active {
+                    Task { await lock.returned() }
+                    Task { await PlusShop.shared.recheck() }
+                }
             }
             .task { lock.showCover(); await lock.unlock() }
+            .task { PlusShop.shared.start() }
+            .task(id: scenePhase) { if scenePhase == .active { await CloudSync.shared.watch() } }
             // Shown over the first-run screen too: a file that was set aside leaves the app empty.
             .alert("Данные", isPresented: Binding(get: { store.loadProblem != nil }, set: { if !$0 { store.loadProblem = nil } })) {
                 Button("Понятно", role: .cancel) {}

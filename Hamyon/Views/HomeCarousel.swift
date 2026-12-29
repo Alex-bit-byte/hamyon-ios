@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// The top of Home: charts that are turned sideways like pages, with dots under them. A tap opens Statistics.
+/// The pages go round: copies of the nearest ones stand past both ends, and once the turn has stopped on a copy,
+/// the carousel moves to the real page unseen.
 struct HomeCarousel: View {
-    @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     /// The page left open is the one shown next time.
     @AppStorage("HamyonHomeChart") private var saved = HomeChart.balance.rawValue
-    @State private var current: HomeChart?
+    /// The open place: 0..<count are the pages themselves, the numbers past both ends are their copies.
+    @State private var slot: Int?
 
     static let chartHeight: CGFloat = 116
 
@@ -14,28 +16,42 @@ struct HomeCarousel: View {
         let allowed = AppSettings.shared.homeCharts.filter { Entitlements.shared.allows(chart: $0) }
         // Only the paid one was chosen and the subscription is over: the balance instead of an empty place.
         let charts = allowed.isEmpty ? [.balance] : allowed
+        // Two on each side, so a few quick swipes in a row do not run into the end.
+        let copies = charts.count > 1 ? 2 : 0
+        let open = slot.map { chart(at: $0, of: charts) }
         VStack(spacing: 8) {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 0) {
-                        ForEach(charts) { chart in
-                            Button { router.openStatistics(chart.page) } label: { page(chart) }
+                        ForEach(Array(-copies..<charts.count + copies), id: \.self) { place in
+                            let chart = chart(at: place, of: charts)
+                            Button {
+                                // The guide asks to turn the pages, not to leave.
+                                if Guide.shared.step != .carousel { router.openStatistics(chart.page) }
+                            } label: { ChartPage(chart: chart) }
                                 .buttonStyle(.plain)
                                 .padding(.horizontal, 16)
                                 .containerRelativeFrame(.horizontal)
-                                .id(chart)
+                                .accessibilityHidden(!charts.indices.contains(place))
+                                .id(place)
                         }
                     }
                     .scrollTargetLayout()
                 }
                 // By the pages themselves: `.paging` steps by the whole width, camera margins of a turned iPhone included.
                 .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-                .scrollPosition(id: $current)
+                .scrollPosition(id: $slot)
+                .onScrollPhaseChange { _, phase in
+                    guard phase == .idle, let place = slot, !charts.indices.contains(place) else { return }
+                    var still = Transaction()
+                    still.disablesAnimations = true
+                    withTransaction(still) { slot = charts.firstIndex(of: chart(at: place, of: charts)) }
+                }
                 .scrollDisabled(charts.count < 2)
                 // A turned screen has pages of another width: the old offset would show a piece of the next one.
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _, _ in
-                    guard let open = current else { return }
-                    Task { @MainActor in proxy.scrollTo(open, anchor: .leading) }
+                    guard let place = slot else { return }
+                    Task { @MainActor in proxy.scrollTo(place, anchor: .leading) }
                 }
                 // The neighbours stay out of the camera margins.
                 .clipped()
@@ -44,20 +60,27 @@ struct HomeCarousel: View {
             }
             // The pages run to the edges of the screen.
             .padding(.horizontal, -16)
-            if charts.count > 1 { dots(charts) }
+            if charts.count > 1 { dots(charts, open: open ?? charts[0]) }
         }
-        .onAppear { if current == nil { current = HomeChart(rawValue: saved).flatMap { charts.contains($0) ? $0 : nil } ?? charts.first } }
-        .onChange(of: current) { _, new in if let new { saved = new.rawValue } }
-        .onChange(of: charts) { _, new in if let current, !new.contains(current) { self.current = new.first } }
-        .sensoryFeedback(.selection, trigger: current) { old, _ in old != nil }
+        .onAppear { if slot == nil { slot = HomeChart(rawValue: saved).flatMap { charts.firstIndex(of: $0) } ?? 0 } }
+        .onChange(of: open) { _, new in if let new { saved = new.rawValue } }
+        .onChange(of: charts) { old, new in
+            guard let place = slot else { return }
+            slot = new.firstIndex(of: chart(at: place, of: old)) ?? 0
+        }
+        .sensoryFeedback(.selection, trigger: open) { old, _ in old != nil }
+    }
+
+    private func chart(at place: Int, of charts: [HomeChart]) -> HomeChart {
+        charts[(place % charts.count + charts.count) % charts.count]
     }
 
     /// Also buttons: with a mouse there is nothing to swipe with.
-    private func dots(_ charts: [HomeChart]) -> some View {
+    private func dots(_ charts: [HomeChart], open: HomeChart) -> some View {
         HStack(spacing: 0) {
             ForEach(charts) { chart in
-                let on = chart == (current ?? charts.first)
-                Button { withAnimation { current = chart } } label: {
+                let on = chart == open
+                Button { withAnimation { slot = charts.firstIndex(of: chart) } } label: {
                     Capsule().fill(on ? Palette.accent : Color.primary.opacity(0.18))
                         .frame(width: on ? 18 : 6, height: 6)
                         .padding(.horizontal, 4)
@@ -69,12 +92,18 @@ struct HomeCarousel: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .animation(.snappy, value: current)
+        .animation(.snappy, value: open)
     }
+}
 
-    // MARK: Pages
+/// One page. Apart from the carousel, so turning it does not draw every chart again in the middle of the move.
+private struct ChartPage: View {
+    let chart: HomeChart
+    @Environment(Store.self) private var store
 
-    @ViewBuilder private func page(_ chart: HomeChart) -> some View {
+    var body: some View { page }
+
+    @ViewBuilder private var page: some View {
         let book = store.book
         switch chart {
         case .balance:
@@ -84,6 +113,11 @@ struct HomeCarousel: View {
                   tint: (change ?? 0) >= 0 ? Palette.income : Palette.expense) {
                 Trajectory(points: store.cached("home.trend") { $0.balanceTrend(in: month) }, range: month.range,
                            forecastEnd: store.cached("home.forecast") { $0.forecast(to: month.range) }?.end)
+            }
+        case .forecast:
+            let forecast = store.cached("home.forecast") { $0.forecast(to: Period(mode: .month).range) }
+            frame(chart, note: forecast.map { $0.daysLeft > 1 ? "Ещё \(daysCount($0.daysLeft))" : "Последний день" }) {
+                if let forecast { MonthEnd(forecast: forecast, currency: book.baseCurrency) } else { nothing }
             }
         case .days:
             let days = store.cached("home.days") { $0.cashFlow(in: Period(mode: .month)) }
@@ -124,7 +158,7 @@ struct HomeCarousel: View {
             }
             .lineLimit(1)
             .padding(.horizontal, 4)
-            content().frame(maxWidth: .infinity).frame(height: Self.chartHeight)
+            content().frame(maxWidth: .infinity).frame(height: HomeCarousel.chartHeight)
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -145,7 +179,7 @@ struct HomeCarousel: View {
 extension HomeChart {
     var page: StatisticsPage {
         switch self {
-        case .balance: .balance
+        case .balance, .forecast: .balance
         case .days, .pace, .categories: .spending
         case .months: .flow
         }
@@ -168,6 +202,94 @@ private struct MonthEdges: View {
         .foregroundStyle(Palette.note)
         .padding(.horizontal, 4)
         .frame(height: 16)
+    }
+}
+
+private func daysCount(_ count: Int) -> String {
+    let word = switch (count % 10, count % 100) {
+    case (_, 11...14): "дней"
+    case (1, _): "день"
+    case (2...4, _): "дня"
+    default: "дней"
+    }
+    return "\(count) \(word)"
+}
+
+/// What will be left at the month's end and how much of it can be put aside, then today's money as one bar:
+/// what can be put aside, the reserve, and what will still go (or come).
+private struct MonthEnd: View {
+    let forecast: BalanceForecast
+    let currency: String
+
+    var body: some View {
+        let accent = AppTheme.shared.shownColor.trend
+        let kept = max(0, min(forecast.now, forecast.end))
+        let aside = min(kept, max(0, forecast.savings))
+        let change = forecast.end - forecast.now
+        let changeTint = change < 0 ? Palette.expense : Palette.income
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                number("Останется", forecast.end, tint: forecast.end < 0 ? Palette.expense : .primary)
+                if forecast.savings > 0 {
+                    number("Можно отложить", forecast.savings, tint: accent)
+                } else {
+                    Text("Откладывать пока нечего").font(.app(size: 13)).foregroundStyle(Palette.note)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            Spacer(minLength: 8)
+            bar([(aside, accent), (kept - aside, accent.opacity(0.3)), (abs(change), changeTint.opacity(0.75))])
+            Spacer(minLength: 8)
+            HStack(spacing: 14) {
+                if aside > 0 { legend("Отложить", accent) }
+                if kept > aside { legend("Запас", accent.opacity(0.3)) }
+                if change != 0 { legend("\(change < 0 ? "Уйдёт" : "Придёт") \(rounded(abs(change)))", changeTint.opacity(0.75)) }
+                Spacer(minLength: 0)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(height: 16)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    /// Without cents: it is an estimate.
+    private func rounded(_ amount: Minor) -> String { "≈ " + Money.format(amount / 100 * 100, currency) }
+
+    private func number(_ title: String, _ amount: Minor, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.app(size: 13)).foregroundStyle(Palette.note)
+            Text(rounded(amount)).font(.app(size: 22, weight: .heavy)).monospacedDigit().foregroundStyle(tint)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func bar(_ parts: [(Minor, Color)]) -> some View {
+        let shown = parts.filter { $0.0 > 0 }
+        let total = CGFloat(max(1, shown.reduce(Minor(0)) { $0 + $1.0 }))
+        return GeometryReader { area in
+            // Even a small part stays visible; the larger ones give up the room for it.
+            let room = area.size.width - 3 * CGFloat(max(0, shown.count - 1))
+            let widths = shown.map { max(8, room * CGFloat($0.0) / total) }
+            let scale = room / max(1, widths.reduce(0, +))
+            HStack(spacing: 3) {
+                ForEach(shown.indices, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(shown[index].1).frame(width: widths[index] * scale)
+                }
+            }
+        }
+        .frame(height: 16)
+        .clipShape(Capsule())
+        .accessibilityHidden(true)
+    }
+
+    private func legend(_ title: String, _ color: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(title).font(.app(size: 12)).foregroundStyle(Palette.note)
+        }
     }
 }
 

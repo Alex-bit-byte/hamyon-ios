@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// What the subscription opens, with the reason it was shown. Buying is not connected yet:
-/// in Debug builds the button switches the subscription on for a look at the result.
+/// What the subscription opens and what it costs, with the reason it was shown.
 struct PaywallView: View {
-    let feature: PlusFeature
+    /// Nil when opened from Settings or the welcome pages, with no feature in mind.
+    let feature: PlusFeature?
     @Environment(\.dismiss) private var dismiss
     @State private var wave = 0
 
@@ -13,35 +13,34 @@ struct PaywallView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 14) {
-                            Image(systemName: feature.icon)
+                            Image(systemName: feature?.icon ?? "star.fill")
                                 .font(.app(.title2).weight(.bold))
                                 .foregroundStyle(Palette.accent)
                                 .frame(width: 52, height: 52)
                                 .background(Palette.accent.opacity(0.16), in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 PlusTitle(font: .app(.title2).weight(.bold), wave: wave)
-                                Text(feature.title).font(.app(.headline))
+                                if let feature { Text(feature.title).font(.app(.headline)) }
                             }
                         }
-                        Text(feature.message).foregroundStyle(Palette.note)
+                        Text(feature?.message ?? "Больше возможностей, когда они понадобятся.").foregroundStyle(Palette.note)
                     }
                     PlusStory(first: feature) { wave += 1 }
+                    PlusOffers { dismiss() }
                     Text("Уведомления, валюты, страховочные копии и резервная копия данных остаются бесплатными. Если подписка закончится, ничего не удалится: просто нельзя будет добавлять новое сверх лимита.")
                         .font(.app(.footnote)).foregroundStyle(Palette.note)
                     #if DEBUG
-                    Button {
-                        Entitlements.shared.isPlus = true
-                        dismiss()
-                    } label: {
-                        Text("Включить Плюс (проверка)").frame(maxWidth: .infinity)
+                    if !Entitlements.shared.isPlus {
+                        Button {
+                            Entitlements.shared.debugPlus = true
+                            dismiss()
+                        } label: {
+                            Text("Включить Плюс (проверка)").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .tint(Palette.accentStrong)
-                    #else
-                    Text("Подписка появится в ближайшем обновлении.").font(.app(.footnote)).foregroundStyle(Palette.note)
                     #endif
-                    Button("Не сейчас") { dismiss() }
+                    Button(PlusShop.shared.plan == nil ? "Не сейчас" : "Готово") { dismiss() }
                         .frame(maxWidth: .infinity)
                         .buttonStyle(.plain)
                         .foregroundStyle(Palette.accent)

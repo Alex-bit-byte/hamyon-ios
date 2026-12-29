@@ -41,6 +41,10 @@ struct AccountDetailView: View {
                         Text("≈ \(Money.format(book.toBase(book.balance(of: accountID), account.currency), book.baseCurrency))")
                             .font(.app(.subheadline)).foregroundStyle(Palette.note)
                     }
+                    if let expected = book.expected(on: accountID) {
+                        Label("Ожидается: \(expected < 0 ? "−" : "+")\(Money.format(abs(expected), account.currency))", systemImage: "clock")
+                            .font(.app(.subheadline)).monospacedDigit().foregroundStyle(Palette.note)
+                    }
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { editing = true }
@@ -49,7 +53,7 @@ struct AccountDetailView: View {
             }
             .cardRows()
             ListSection {
-                PeriodBar(period: $period)
+                PeriodBar(period: $period, latest: book.records(matching: RecordFilter(accountIDs: [accountID])).first?.date)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             }

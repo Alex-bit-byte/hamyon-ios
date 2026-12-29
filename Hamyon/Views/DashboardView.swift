@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 import Charts
 
 /// How far the home list is scrolled, for the coloured panel and the bar over it.
@@ -145,12 +144,10 @@ private struct HomeBar: ViewModifier {
     }
 }
 
-/// Home: the total, the accounts as tiles, then the chosen widgets.
+/// Home: the total, the accounts, then the chosen widgets.
 struct DashboardView: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
-    @State private var addingAccount = false
-    @State private var paywall: PlusFeature?
     @State private var editingWidgets = false
 
     private var book: Book { store.book }
@@ -164,7 +161,29 @@ struct DashboardView: View {
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
+    private static let accountsID = "accounts"
+    private static let topID = "top"
+    private static let setupID = "setup"
+
     var body: some View {
+        ScrollViewReader { list in
+            home
+                // On a small screen the accounts start under the tab bar, out of the guide's reach.
+                .task(id: Guide.shared.step) {
+                    switch Guide.shared.step {
+                    case .cash, .account, .balance:
+                        try? await Task.sleep(for: .milliseconds(200))
+                        withAnimation { list.scrollTo(Self.accountsID) }
+                    // Only a screen at its top can be pulled down.
+                    case .carousel, .pull: withAnimation { list.scrollTo(Self.topID, anchor: .top) }
+                    case .setup: withAnimation { list.scrollTo(Self.setupID, anchor: .center) }
+                    default: break
+                    }
+                }
+        }
+    }
+
+    private var home: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -188,6 +207,7 @@ struct DashboardView: View {
                 .modifier(HeroFade(scroll: scroll))
                 .accessibilityElement(children: .combine)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scroll.heroHeight = $0 }
+                .id(Self.topID)
                 blocks
             }
             .padding(.horizontal, 16)
@@ -202,6 +222,7 @@ struct DashboardView: View {
         .overlay { FlyingAmount(scroll: scroll, amount: book.totalBalance(), currency: book.baseCurrency) }
         #endif
         .pullToAddRecord()
+        .guideScreen(.home)
         .background(alignment: .top) { HeroPanel(scroll: scroll) }
         .background { AppBackground() }
         .navigationTitle("")
@@ -209,12 +230,9 @@ struct DashboardView: View {
         .modifier(HomeBar(scroll: scroll, today: today))
         .addRecordButton()
         .navigationDestination(for: UUID.self) { AccountDetailView(accountID: $0) }
+        .navigationDestination(for: AllAccountsRoute.self) { _ in AllAccountsView() }
         .navigationDestination(for: NotificationsRoute.self) { _ in NotificationsView() }
-        .entryPanel(isPresented: $addingAccount, height: 640) {
-            AccountScreen(account: nil).appAppearance()
-        }
         .modifier(FrequentPanelsHost())
-        .paywall($paywall)
         .entryPanel(isPresented: $editingWidgets, height: 600) {
             WidgetSettings().appAppearance()
         }
@@ -222,10 +240,10 @@ struct DashboardView: View {
 
     @ViewBuilder private var blocks: some View {
         if book.widgets.contains(.balanceTrend) {
-            HomeCarousel()
+            HomeCarousel().guideMark(.carousel)
         }
-        ForecastStrip(book: book)
-        accountsGrid
+        HomeAccounts().guideMark(.balance, .cash).id(Self.accountsID)
+        if book.records.count >= GuideTip.recordsForBackup, GuideTipCard.due(.backup) { GuideTipCard(tip: .backup).card() }
         // The carousel is always at the top.
         ForEach(DashboardWidget.home(book.widgets, frequentAt: AppSettings.shared.frequentPlace).filter { $0 != .balanceTrend }) { widget in
             WidgetCard(widget: widget)
@@ -239,108 +257,8 @@ struct DashboardView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(Palette.accent)
-    }
-
-    /// Two tiles side by side on the iPhone, wider tiles on the Mac.
-    private var tileWidth: CGFloat {
-        #if os(macOS)
-        200
-        #else
-        150
-        #endif
-    }
-
-    /// Width of the area the tiles live in: on a wide screen (iPad, an open iPhone Duo) the tiles get more room,
-    /// so an account name is not cut short beside plenty of free space.
-    @State private var draggedAccount: UUID?
-    @State private var gridWidth: CGFloat = 0
-    private var tileMinimum: CGFloat { gridWidth > 600 ? max(tileWidth, 190) : tileWidth }
-
-    private var accountsGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinimum), spacing: 10)], spacing: 10) {
-            ForEach(book.sortedAccounts()) { account in
-                NavigationLink(value: account.id) {
-                    AccountTile(account: account, balance: book.balance(of: account.id))
-                }
-                .buttonStyle(.plain)
-                // Hold and drag to reorder, as the Planning tiles.
-                .onDrag {
-                    draggedAccount = account.id
-                    return NSItemProvider(object: account.id.uuidString as NSString)
-                }
-                .onDrop(of: [.text], delegate: AccountDropDelegate(target: account.id, order: book.sortedAccounts().map(\.id), dragged: $draggedAccount) { order in
-                    withAnimation { store.moveAccounts(order) }
-                })
-            }
-            Button { Entitlements.shared.attempt(.accounts, in: book, paywall: { paywall = $0 }) { addingAccount = true } } label: {
-                VStack(spacing: 2) {
-                    Image(systemName: "plus").font(.app(.title3).weight(.semibold))
-                    Text("Счёт").font(.app(.subheadline).weight(.semibold))
-                }
-                .foregroundStyle(Palette.accent)
-                .frame(maxWidth: .infinity, minHeight: 66)
-                .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])) }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Добавить счёт")
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
-    }
-}
-
-/// Moves the dragged account to the place of the one it is held over.
-private struct AccountDropDelegate: DropDelegate {
-    let target: UUID
-    let order: [UUID]
-    @Binding var dragged: UUID?
-    let save: ([UUID]) -> Void
-
-    func dropEntered(info: DropInfo) {
-        guard let dragged, dragged != target,
-              let from = order.firstIndex(of: dragged), let to = order.firstIndex(of: target) else { return }
-        var next = order
-        next.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
-        save(next)
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
-
-    func performDrop(info: DropInfo) -> Bool {
-        dragged = nil
-        return true
-    }
-}
-
-struct AccountTile: View {
-    let account: Account
-    let balance: Minor
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                IconBadge(icon: account.kind.icon, tint: AppColors.color(account.color), size: 26)
-                Text(account.name).font(.adaptive(.app(size: 13), mac: .app(size: 15))).foregroundStyle(Palette.note).lineLimit(1)
-                Spacer(minLength: 0)
-                if account.excludedFromStats {
-                    Image(systemName: "eye.slash").font(.app(.caption)).foregroundStyle(Palette.note)
-                        .accessibilityLabel("Не в статистике")
-                }
-            }
-            Text(Money.format(balance, account.currency))
-                .font(.adaptive(.app(size: 16, weight: .bold), mac: .app(size: 20, weight: .bold)).monospacedDigit())
-                .foregroundStyle(balance < 0 ? Palette.expense : .primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.cardBackground)
-                .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
-        }
-        .accessibilityElement(children: .combine)
+        .guideMark(.setup)
+        .id(Self.setupID)
     }
 }
 

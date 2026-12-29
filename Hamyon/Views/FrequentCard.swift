@@ -84,6 +84,7 @@ struct FrequentTiles: View {
                 EmptyHint(title: "Частых трат пока нет", message: "Здесь появятся траты, которые вы записываете чаще всего. Можно добавить свою.",
                           icon: "bolt", actionTitle: "Добавить свою") { panels.adding = true }
             } else {
+                if GuideTipCard.due(.frequent) { GuideTipCard(tip: .frequent).padding(.bottom, 12) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 92, maximum: 180), spacing: 8)], spacing: 8) {
                     ForEach(expenses) { tile($0) }
                     Button { panels.adding = true } label: {

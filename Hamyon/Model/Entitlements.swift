@@ -87,15 +87,21 @@ final class Entitlements {
     static let freePhotoBytes = 20 * 1_048_576
 
     private static let debugKey = "HamyonDebugPlus"
+    private static let boughtKey = "HamyonPlusBought"
 
-    /// Whether the subscription is on. For now only the switch in Settings (Debug builds) or a launch
-    /// argument sets it; StoreKit takes over later.
-    var isPlus: Bool {
-        didSet { UserDefaults.standard.set(isPlus, forKey: Self.debugKey) }
+    /// The subscription in the App Store is paid for. Set by `PlusShop`; the last answer is kept,
+    /// so at launch the paid theme does not wait for the App Store.
+    private(set) var bought = false
+
+    /// Switched on by hand to look at the app with the subscription (Debug builds) and in tests.
+    var debugPlus: Bool {
+        didSet { UserDefaults.standard.set(debugPlus, forKey: Self.debugKey) }
     }
 
+    var isPlus: Bool { bought || debugPlus }
+
     init(isPlus: Bool = false) {
-        self.isPlus = isPlus
+        debugPlus = isPlus
     }
 
     private convenience init() {
@@ -111,6 +117,12 @@ final class Entitlements {
         #else
         self.init(isPlus: false)
         #endif
+        bought = UserDefaults.standard.bool(forKey: Self.boughtKey)
+    }
+
+    func setBought(_ value: Bool) {
+        if bought != value { bought = value }
+        if self === Entitlements.shared { UserDefaults.standard.set(value, forKey: Self.boughtKey) }
     }
 
     /// How many of this kind count against the free limit. Archived accounts, finished payments,

@@ -107,7 +107,7 @@ private struct AccountWizard: View {
     private var kindTiles: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
             ForEach(AccountKind.allCases) { kind in
-                WizardTile(icon: kind.icon, tint: AppColors.color(draft.color), name: kind.title, on: draft.kind == kind) {
+                WizardTile(icon: kind.icon, tint: Palette.accent, name: kind.title, on: draft.kind == kind) {
                     draft.kind = kind
                     negative = kind.isDebt
                 }

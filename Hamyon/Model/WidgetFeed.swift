@@ -36,7 +36,7 @@ enum WidgetFeed {
             let ends = (0..<14).reversed().compactMap { back -> Date? in
                 guard let day = calendar.date(byAdding: .day, value: -back, to: today),
                       let end = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
-                return min(end, now)
+                return end
             }
             snapshot.trend = book.totalBalances(before: ends).map(Money.double)
         }

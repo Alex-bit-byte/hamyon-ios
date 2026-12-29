@@ -22,6 +22,13 @@ enum DemoData {
         let card = Account(name: "Карта Алиф", kind: .card, currency: "TJS", initialBalance: 4200_00, color: 2, order: 1)
         let dollars = Account(name: "Доллары", kind: .savings, currency: "USD", initialBalance: 600_00, color: 4, order: 2)
         book.accounts += [card, dollars]
+        // `-HamyonManyAccounts`: seven accounts, to see how Home holds them.
+        if ProcessInfo.processInfo.arguments.contains("-HamyonManyAccounts") {
+            book.accounts += [Account(name: "Сбережения", kind: .savings, currency: "TJS", initialBalance: 21_420_00, color: 7, order: 3),
+                              Account(name: "Инвестиции", kind: .savings, currency: "USD", initialBalance: 2000_00, color: 8, order: 4),
+                              Account(name: "Корти милли", kind: .card, currency: "TJS", initialBalance: 14_801_16, color: 3, order: 5),
+                              Account(name: "Кредитная карта", kind: .card, currency: "TJS", initialBalance: -1_250_00, color: 5, order: 6)]
+        }
         book.accounts[0].initialBalance = 850_00
 
         func category(_ name: String) -> UUID? { book.categories.first { $0.name == name }?.id }

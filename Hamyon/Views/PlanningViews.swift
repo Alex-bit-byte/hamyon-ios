@@ -37,11 +37,23 @@ struct PlanningView: View {
     }
 
     var body: some View {
+        ScrollViewReader { list in
+            hub.onChange(of: Guide.shared.step) { _, step in
+                // The user may have scrolled the tiles away.
+                if step == .sections || step == .openBudgets { withAnimation { list.scrollTo(PlanningSection.budgets) } }
+            }
+        }
+    }
+
+    private var hub: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 LazyVGrid(columns: settings.planningAsList ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
-                    ForEach(sections, id: \.self) { section in tile(section) }
+                    ForEach(sections, id: \.self) { section in
+                        if section == .budgets { tile(section).guideMark(.openBudgets) } else { tile(section) }
+                    }
                 }
+                .guideMark(.sections)
                 .animation(.default, value: sections)
                 .animation(.default, value: settings.planningAsList)
                 if !book.budgets.isEmpty {
@@ -64,6 +76,7 @@ struct PlanningView: View {
         }
         .background { AppBackground() }
         .screenTitle("Планы")
+        .guideScreen(.plans)
         .toolbar {
             ToolbarItemGroup(placement: toolbarPlacement) {
                 Button { settings.planningAsList.toggle() } label: {
@@ -305,7 +318,11 @@ struct BudgetsView: View {
         // The cards of the budgets sit close together.
         .listSectionSpacing(6)
         #endif
-        .pullToAdd { Entitlements.shared.attempt(.budgets, in: store.book, paywall: { paywall = $0 }) { adding = true } }
+        .pullToAdd {
+            Guide.shared.pulledInside()
+            Entitlements.shared.attempt(.budgets, in: store.book, paywall: { paywall = $0 }) { adding = true }
+        }
+        .guideScreen(.budgets)
         .navigationTitle("Бюджеты")
         .inlineTitle()
         .appDialog(item: $deleting, title: { "Удалить бюджет «\($0.name)»?" }, message: { _ in "Записи останутся." },
@@ -693,6 +710,9 @@ struct PlannedPaymentsView: View {
                     AmountLine(title: "Плановых трат до конца месяца", amount: Money.double(thisMonth), tint: Palette.expense)
                 }
                 .cardRows()
+                if GuideTipCard.due(.planned) {
+                    ListSection { GuideTipCard(tip: .planned) }.cardRows()
+                }
                 ListSection("Предстоящие") {
                     ForEach(active, id: \.0.id) { payment, date in
                         VStack(alignment: .leading, spacing: 10) {

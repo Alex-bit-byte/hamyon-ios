@@ -119,7 +119,10 @@ struct RecordRow: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 3) {
                 MoneyText(amount: shownAmount, currency: shownCurrency, type: shownType, font: .adaptive(.app(.body).weight(.semibold), mac: .app(size: 17, weight: .semibold)))
-                if let balanceAfter {
+                if record.date >= Date.now.endOfDay {
+                    // Not in the balance until its day comes.
+                    Text("запланировано").font(.rowCaption).foregroundStyle(Palette.note)
+                } else if let balanceAfter {
                     Text("остаток \(Money.format(balanceAfter, shownCurrency))")
                         .font(.rowCaption).monospacedDigit()
                         .foregroundStyle(balanceAfter < 0 ? Palette.expense : Palette.note)
@@ -189,6 +192,8 @@ struct RecordRow: View {
 /// The period switcher: arrows on the sides, the period in the middle, a menu for week, month, year or everything.
 struct PeriodBar: View {
     @Binding var period: Period
+    /// The date of the last record on the screen: the arrow goes past today as far as it.
+    var latest: Date?
     @State private var choosingDates = false
 
     var body: some View {
@@ -219,7 +224,7 @@ struct PeriodBar: View {
             .buttonStyle(.plain)
             .fixedSize()
             Spacer(minLength: 0)
-            let atNow = period.mode == .all || period.range.end > .now
+            let atNow = period.mode == .all || (period.range.end > .now && (latest ?? .distantPast) < period.range.end)
             CircleIconButton(icon: "chevron.right", label: "Следующий период") { period = period.shifted(by: 1) }
                 .disabled(atNow)
                 .opacity(atNow ? 0.3 : 1)
@@ -659,8 +664,15 @@ extension Font {
 /// because a navigation stack there would move its buttons into the window's toolbar.
 struct FormChrome<Content: View>: View {
     @ViewBuilder let content: Content
+    @State private var gateID = UUID()
 
     var body: some View {
+        form
+            .onAppear { FormGate.shared.opened(gateID) }
+            .onDisappear { FormGate.shared.closed(gateID) }
+    }
+
+    @ViewBuilder private var form: some View {
         #if os(macOS)
         content
         #else

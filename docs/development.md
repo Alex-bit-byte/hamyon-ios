@@ -1,0 +1,59 @@
+# Сборка, тесты, проверка
+
+> **Код:** `Hamyon.xcodeproj`, `HamyonTests/`, `HamyonUITests/`, `TestData/`
+
+iOS 26+, macOS 26.6.2+, Xcode 27.3, схема `Hamyon`, bundle ID `com.azizov.hamyon`.
+
+## Команды
+
+Сборка для Mac без подписи:
+
+```bash
+xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+Тесты логики (Swift Testing, 263):
+
+```bash
+xcodebuild test -project Hamyon.xcodeproj -scheme Hamyon -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:HamyonTests
+```
+
+UI-тесты (XCUITest, 32): тот же вызов с `-only-testing:HamyonUITests`. Быстрее собрать один раз (`build-for-testing`) и запускать частями (`test-without-building`). Тесты сами включают подписку аргументом `-HamyonPro`.
+
+Покупка в симуляторе: при запуске из Xcode цены берутся из `Hamyon.storekit`. При установке через `simctl` этого файла нет, экран покажет «Цены не загрузились». Без Xcode покупку проверяют тесты `PlusShopTests` и `PlusUITests`.
+
+Сборка для телефона, с подписью:
+
+```bash
+xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'generic/platform=iOS' -allowProvisioningUpdates build
+```
+
+Установка: `xcrun devicectl list devices` показывает телефон, дальше `xcrun devicectl device install app` и `xcrun devicectl device process launch --terminate-existing`: открытое приложение само не обновится. Подписи нужны app group `group.com.azizov.hamyon` и идентификаторы `com.azizov.hamyon`, `com.azizov.hamyon.widgets`; `-allowProvisioningUpdates` регистрирует их сам. На бесплатном аккаунте подпись действует недолго, приложение приходится ставить заново.
+
+## Аргументы запуска
+
+| Аргумент | Что делает |
+|---|---|
+| `-HamyonInMemory` | данные в памяти, без напоминаний, вступления и заставки; файл пользователя не трогается |
+| `-HamyonDemo` | демо-книга, если приложение ещё не настроено |
+| `-HamyonManyAccounts` | демо-книга с семью счетами |
+| `-HamyonPro`, `-HamyonFree` | подписка включена или выключена |
+| `-HamyonThemeColor blue`, `-HamyonAppearance dark` | цвет и режим темы |
+| `-HamyonHomeChart days`, `-HamyonHomeCharts '(balance,days)'` | страница карусели и набор страниц |
+| `-HamyonIntro`, `-HamyonIntroPage 3`, `-HamyonSplash` | вступление, его страница, заставка |
+| `-HamyonGuide` | гид и все подсказки, даже с `-HamyonInMemory` (без него гид в памяти выключен) |
+| `-HamyonCloudFolder <папка>` | папка вместо iCloud и вложенная в неё `google` вместо Google Диска: вход и профиль можно проверить без аккаунтов, Google сразу «впускает» выдуманного человека (только Debug) |
+| `-HamyonGoogleClient <Client ID>` | вход в Google с этим идентификатором, не вписывая его в код (только Debug) |
+| `-HamyonClassicForm` | прежняя форма записи (для UI-тестов) |
+
+## Face ID в симуляторе
+
+- Проверка в симуляторе: `defaults write com.azizov.hamyon HamyonRequireUnlock -bool YES`, запись лица `notifyutil -s com.apple.BiometricKit.enrollmentChanged 1` и `-p` того же имени, совпадение лица `notifyutil -p com.apple.BiometricKit_Sim.pearl.match` (всё через `xcrun simctl spawn`).
+
+## Тестовые данные
+
+`sh TestData/generate.sh` собирает книгу на год (`Hamyon-тестовые-данные-год.json`) для ручной проверки: загрузить через «Настройки → Данные».
+
+## После обновления iOS
+
+Быстрый доступ по удержанию «+» и подсветка в гиде опираются на внутреннее устройство панели вкладок и верхней панели. После каждой новой версии iOS проверить их в первую очередь.

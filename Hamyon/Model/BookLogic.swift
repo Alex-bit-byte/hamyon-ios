@@ -105,6 +105,14 @@ extension Book {
     @discardableResult
     mutating func changeBaseCurrency(to code: String) -> Bool {
         guard code != baseCurrency, let newRate = currencies.first(where: { $0.code == code })?.rate, newRate > 0 else { return false }
+        restate(in: code, at: newRate)
+        return true
+    }
+
+    /// Restates the whole book in `code`, one unit of which costs `newRate` of the present base currency.
+    mutating func restate(in code: String, at newRate: Decimal) {
+        guard code != baseCurrency, newRate > 0 else { return }
+        if !currencies.contains(where: { $0.code == code }) { currencies.append(Currency(code: code, rate: newRate)) }
         func restate(_ amount: Minor) -> Minor { Money.minor(Money.decimal(amount) / newRate) }
         for index in currencies.indices {
             currencies[index].rate = currencies[index].code == code ? 1 : currencies[index].rate / newRate
@@ -141,7 +149,6 @@ extension Book {
             }
         }
         baseCurrency = code
-        return true
     }
 }
 
@@ -161,13 +168,20 @@ extension Book {
         }
     }
 
-    /// Initial balance plus every record up to `date` (all records when nil).
+    /// Initial balance plus every record before `date`. When nil, up to the end of today: a record dated
+    /// ahead changes the balance only when its day comes.
     func balance(of accountID: UUID, at date: Date? = nil) -> Minor {
         guard let account = account(accountID) else { return 0 }
+        let limit = date ?? Date.now.endOfDay
         return records.reduce(account.initialBalance) { sum, record in
-            if let date, record.date >= date { return sum }
-            return sum + effect(of: record, on: accountID)
+            record.date < limit ? sum + effect(of: record, on: accountID) : sum
         }
+    }
+
+    /// What the records dated after today will change on the account; nil when there are none.
+    func expected(on accountID: UUID, now: Date = .now) -> Minor? {
+        let ahead = records.filter { $0.date >= now.endOfDay && ($0.accountID == accountID || $0.toAccountID == accountID) }
+        return ahead.isEmpty ? nil : ahead.reduce(0) { $0 + effect(of: $1, on: accountID) }
     }
 
     /// The account's balance right after each of its records, oldest first, as on a bank statement.
@@ -190,12 +204,27 @@ extension Book {
         Set(accounts.filter { !$0.archived && !$0.excludedFromStats }.map(\.id))
     }
 
-    /// Sum of the counted accounts in the base currency, before `date` (now when nil).
+    /// Sum of the counted accounts in the base currency, before `date` (up to the end of today when nil).
     func totalBalance(at date: Date? = nil, accounts ids: Set<UUID>? = nil) -> Minor {
         let ids = ids ?? statsAccountIDs
         return accounts.filter { ids.contains($0.id) }.reduce(0) { sum, account in
             sum + toBase(balance(of: account.id, at: date), account.currency)
         }
+    }
+
+    /// The same money as in `totalBalance`, not converted: a sum for each currency, the main one first,
+    /// then the largest. Currencies with nothing in them are left out.
+    func balancesByCurrency() -> [(currency: String, amount: Minor)] {
+        let ids = statsAccountIDs
+        var sums: [String: Minor] = [:]
+        for account in accounts where ids.contains(account.id) { sums[account.currency, default: 0] += balance(of: account.id) }
+        return sums.filter { $0.value != 0 }
+            .sorted { a, b in
+                if (a.key == baseCurrency) != (b.key == baseCurrency) { return a.key == baseCurrency }
+                let (left, right) = (abs(toBase(a.value, a.key)), abs(toBase(b.value, b.key)))
+                return left == right ? a.key < b.key : left > right
+            }
+            .map { (currency: $0.key, amount: $0.value) }
     }
 }
 
@@ -341,9 +370,9 @@ extension Book {
         var range = period.range
         if period.mode == .all {
             guard let first = records.map(\.date).min() else { return [] }
-            range = DateRange(start: first.startOfDay, end: now)
+            range = DateRange(start: first.startOfDay, end: now.endOfDay)
         }
-        let last = min(range.end, calendar.date(byAdding: .day, value: 1, to: now.startOfDay) ?? now)
+        let last = min(range.end, now.endOfDay)
         let unit: Calendar.Component = range.days > 120 ? .weekOfYear : .day
         var starts: [Date] = [], ends: [Date] = []
         var cursor = range.start
@@ -393,6 +422,8 @@ struct BalanceForecast: Equatable {
     let loans: Minor
     /// Planned payments still due before the end of the period, incomes minus expenses, all of them.
     let planned: Minor
+    /// Records already made but dated after today, up to the end of the period, incomes minus expenses.
+    let scheduled: Minor
     /// The part of the planned expenses that lies inside a running budget (a positive amount): the budget already covers it.
     let plannedInBudgets: Minor
     /// Money still to be paid back on debts the user owes, due before the end of the period: zero or negative.
@@ -409,9 +440,9 @@ struct BalanceForecast: Equatable {
     /// Planned payments that no budget covers (signed: expenses are negative).
     var plannedOutside: Minor { planned + plannedInBudgets }
     /// Where the balance is heading if everyday spending goes on at its usual pace.
-    var end: Minor { now + loans + planned + debts + usual }
+    var end: Minor { now + loans + planned + scheduled + debts + usual }
     /// What is left of the balance once every coming payment, debt, budget and the spending outside budgets is set aside.
-    var remainder: Minor { now + loans + debts + budgets + plannedOutside + uncovered }
+    var remainder: Minor { now + loans + scheduled + debts + budgets + plannedOutside + uncovered }
     /// How much of the remainder to put aside for goals.
     var savings: Minor { remainder > 0 ? Minor((Double(remainder) * Self.savingsShare).rounded(.down)) : 0 }
 
@@ -475,7 +506,9 @@ extension Book {
             usual = -Minor((Double(total) / span * Double(days)).rounded())
             uncovered = -Minor((Double(outsideTotal) / span * Double(days)).rounded())
         }
-        return BalanceForecast(now: totalBalance(at: now, accounts: ids), loans: loans, planned: planned, plannedInBudgets: inBudgets,
+        let balance = totalBalance(at: now.endOfDay, accounts: ids)
+        let scheduled = totalBalance(at: range.end, accounts: ids) - balance
+        return BalanceForecast(now: balance, loans: loans, planned: planned, scheduled: scheduled, plannedInBudgets: inBudgets,
                                debts: debts, usual: usual, budgets: -(budgetsLeft + inBudgets), uncovered: uncovered, daysLeft: days)
     }
 

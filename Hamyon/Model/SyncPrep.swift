@@ -26,7 +26,7 @@ nonisolated struct Tombstone: Codable, Hashable {
     var date: Date
 
     /// Everything that existed before `date` was wiped ("Стереть всё").
-    static func everything(_ date: Date) -> Tombstone { Tombstone(kind: "everything", id: "", date: date) }
+    static func everything(_ date: Date) -> Tombstone { Tombstone(kind: everythingKind, id: "", date: date) }
 }
 
 /// An object whose changes and deletion are tracked.

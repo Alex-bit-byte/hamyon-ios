@@ -38,7 +38,15 @@ final class AppSettings {
 
     private init() {
         let defaults = UserDefaults.standard
-        homeCharts = defaults.stringArray(forKey: "HamyonHomeCharts")?.compactMap(HomeChart.init) ?? HomeChart.usual
+        var charts = defaults.stringArray(forKey: "HamyonHomeCharts")?.compactMap(HomeChart.init)
+        if !defaults.bool(forKey: "HamyonForecastPage") {
+            defaults.set(true, forKey: "HamyonForecastPage")
+            if let chosen = charts {
+                charts = HomeChart.addingForecast(to: chosen)
+                defaults.set(charts?.map(\.rawValue), forKey: "HamyonHomeCharts")
+            }
+        }
+        homeCharts = charts ?? HomeChart.usual
         frequentPlace = defaults.object(forKey: "HamyonFrequentPlace") as? Int ?? 0
         shoppingNames = defaults.stringArray(forKey: "HamyonShoppingNames") ?? []
         quickActions = QuickAction.parse(defaults.string(forKey: "HamyonQuickActions") ?? "")

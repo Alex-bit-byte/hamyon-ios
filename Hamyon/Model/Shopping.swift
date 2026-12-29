@@ -15,6 +15,13 @@ private extension Array where Element == ShoppingItem {
     func has(_ name: String) -> Bool { contains { $0.name.key == name.key } }
 }
 
+extension ShoppingItem {
+    /// The same name, and quantities that do not contradict each other.
+    func isSameThing(as other: ShoppingItem) -> Bool {
+        name.key == other.name.key && (quantity == other.quantity || quantity.isEmpty || other.quantity.isEmpty)
+    }
+}
+
 extension ShoppingList {
     /// Adds a thing. The same one is not added twice: a bought one comes back to the list.
     /// Without a price the last one is taken.
@@ -82,6 +89,12 @@ extension ShoppingList {
         var list = self
         if let index = items.firstIndex(where: { $0.id == id }) { list.items[index].done.toggle() }
         return list
+    }
+
+    /// Every name once, the newest first, no longer than the limit.
+    mutating func trimHistory() {
+        var seen = Set<String>()
+        history = Array(history.filter { seen.insert($0.key).inserted }.prefix(historyLimit))
     }
 
     /// The prices of what is already in the basket.

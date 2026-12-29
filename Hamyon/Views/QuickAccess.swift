@@ -15,6 +15,8 @@ final class QuickMenu {
     private(set) var size: CGFloat = 56
     /// The action picked and not yet carried out.
     var chosen: QuickAction?
+    /// The guide lets the user try the gesture: the buttons come up, nothing is opened.
+    @ObservationIgnored var practice = false
     private var closedAt = Date.distantPast
 
     var justUsed: Bool { open || Date.now.timeIntervalSince(closedAt) < 0.6 }
@@ -23,9 +25,12 @@ final class QuickMenu {
     private static let angles: [Double] = [6, 41, 76]
     private static let radius: Double = 184
 
-    func position(_ index: Int) -> CGPoint {
-        let angle = Self.angles[index] * .pi / 180
-        return CGPoint(x: anchor.x - Self.radius * sin(angle), y: anchor.y - Self.radius * cos(angle))
+    func position(_ index: Int) -> CGPoint { Self.position(index, around: anchor) }
+
+    /// The example in the settings stands by the same rule.
+    static func position(_ index: Int, around plus: CGPoint) -> CGPoint {
+        let angle = angles[index] * .pi / 180
+        return CGPoint(x: plus.x - radius * sin(angle), y: plus.y - radius * cos(angle))
     }
 
     func begin(over plus: CGRect) {
@@ -46,10 +51,76 @@ final class QuickMenu {
 
     func end(cancelled: Bool) {
         guard open else { return }
-        if !cancelled, let hovered { chosen = AppSettings.shared.quickActions[hovered] }
+        if !cancelled, !practice, let hovered { chosen = AppSettings.shared.quickActions[hovered] }
         open = false
         hovered = nil
         closedAt = .now
+    }
+}
+
+/// Where the items of the system tab bar are: it does not tell, so its views are searched.
+@MainActor
+enum TabBarItems {
+    private static var keyWindow: UIWindow? {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+    }
+
+    /// A sheet is open over the main screen.
+    static var covered: Bool { keyWindow?.rootViewController?.presentedViewController != nil }
+
+    static func plus() -> CGRect? { keyWindow.flatMap { plus(in: $0) } }
+
+    /// The "+" is a round control of its own beside the tabs, small when the bar shrinks on scroll.
+    /// Where it sits among the tabs instead, it is found by the words under it: the items carry no
+    /// accessibility label unless VoiceOver is on.
+    static func plus(in window: UIWindow) -> CGRect? {
+        search(window, title: "Новая запись", round: true)
+    }
+
+    /// A tab by the words under it. Nil when the bar is not at the bottom, as on the iPad.
+    static func item(_ title: String) -> CGRect? { keyWindow.flatMap { search($0, title: title, round: false) } }
+
+    /// The first of the buttons on the right of the header, found by its icon.
+    static func headerButton() -> CGRect? {
+        guard let window = keyWindow else { return nil }
+        var queue: [(view: UIView, inBar: Bool)] = [(window, false)]
+        var found: [CGRect] = []
+        while !queue.isEmpty {
+            let (view, wasInBar) = queue.removeFirst()
+            guard !view.isHidden, view.alpha > 0.01 else { continue }
+            let inBar = wasInBar || view is UINavigationBar
+            if inBar, let icon = view as? UIImageView, icon.image != nil {
+                let frame = view.convert(view.bounds, to: window)
+                if (12...40).contains(frame.width), (12...40).contains(frame.height),
+                   frame.midX > window.bounds.width * 0.6, frame.midX < window.bounds.width, frame.midY > 0 { found.append(frame) }
+            }
+            queue += view.subviews.map { ($0, inBar) }
+        }
+        return found.min { $0.midX < $1.midX }
+    }
+
+    private static func search(_ window: UIWindow, title: String, round: Bool) -> CGRect? {
+        var queue: [(view: UIView, shown: Bool, inBar: Bool)] = [(window, true, false)]
+        var full: CGRect?
+        while !queue.isEmpty {
+            let (view, wasShown, wasInBar) = queue.removeFirst()
+            let shown = wasShown && !view.isHidden && view.alpha > 0.01
+            let inBar = wasInBar || view is UITabBar
+            if round, shown, inBar, view is UIControl, view.bounds.width <= 70,
+               abs(view.bounds.width - view.bounds.height) <= 6 {
+                let frame = view.convert(view.bounds, to: window)
+                if frame.width >= 40, frame.midX > window.bounds.midX { return frame }
+            }
+            if shown, full == nil, (view as? UILabel)?.text == title {
+                // Up from the label to the whole item.
+                var item = view
+                while let parent = item.superview, parent.bounds.width <= 140, parent.bounds.height <= 70 { item = parent }
+                let frame = item.convert(item.bounds, to: window)
+                if frame.width >= 40, frame.midY > window.bounds.height - 130 { full = frame }
+            }
+            queue += view.subviews.map { ($0, shown, inBar) }
+        }
+        return full
     }
 }
 
@@ -78,7 +149,7 @@ private struct HoldOnPlus: UIViewRepresentable {
             let point = press.location(in: window)
             switch press.state {
             case .began:
-                guard let frame = plusFrame(in: window) else { return }
+                guard let frame = TabBarItems.plus(in: window) else { return }
                 // The bar must not take the same finger for dragging its own highlight.
                 cancelGestures(under: window, except: press)
                 QuickMenu.shared.begin(over: frame)
@@ -91,38 +162,11 @@ private struct HoldOnPlus: UIViewRepresentable {
 
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard let window, window.rootViewController?.presentedViewController == nil,
-                  let frame = plusFrame(in: window) else { return false }
+                  let frame = TabBarItems.plus(in: window) else { return false }
             return frame.contains(touch.location(in: window))
         }
 
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
-
-        /// The "+" is a round control of its own beside the tabs, small when the bar shrinks on scroll.
-        /// Where it sits among the tabs instead, it is found by the words under it: the items carry no
-        /// accessibility label unless VoiceOver is on.
-        private func plusFrame(in window: UIWindow) -> CGRect? {
-            var queue: [(view: UIView, shown: Bool, inBar: Bool)] = [(window, true, false)]
-            var full: CGRect?
-            while !queue.isEmpty {
-                let (view, wasShown, wasInBar) = queue.removeFirst()
-                let shown = wasShown && !view.isHidden && view.alpha > 0.01
-                let inBar = wasInBar || view is UITabBar
-                if shown, inBar, view is UIControl, view.bounds.width <= 70,
-                   abs(view.bounds.width - view.bounds.height) <= 6 {
-                    let frame = view.convert(view.bounds, to: window)
-                    if frame.width >= 40, frame.midX > window.bounds.midX { return frame }
-                }
-                if shown, full == nil, (view as? UILabel)?.text == "Новая запись" {
-                    // Up from the label to the whole item.
-                    var item = view
-                    while let parent = item.superview, parent.bounds.width <= 140, parent.bounds.height <= 70 { item = parent }
-                    let frame = item.convert(item.bounds, to: window)
-                    if frame.width >= 40, frame.midY > window.bounds.height - 130 { full = frame }
-                }
-                queue += view.subviews.map { ($0, shown, inBar) }
-            }
-            return full
-        }
 
         private func cancelGestures(under view: UIView, except: UIGestureRecognizer) {
             for recognizer in view.gestureRecognizers ?? [] where recognizer !== except && recognizer.isEnabled {
@@ -171,6 +215,8 @@ private struct QuickAccessOverlay: View {
 struct QuickButton: View {
     let action: QuickAction
     var highlighted = false
+    /// Which button it is, for the example in the settings.
+    var number: Int?
 
     var body: some View {
         Image(systemName: action.icon)
@@ -179,6 +225,15 @@ struct QuickButton: View {
             .frame(width: 62, height: 62)
             .background(action.color, in: Circle())
             .overlay { Circle().strokeBorder(.white, lineWidth: highlighted ? 3 : 0) }
+            .overlay(alignment: .topTrailing) {
+                if let number {
+                    Text("\(number)")
+                        .font(.app(size: 12, weight: .bold))
+                        .foregroundStyle(action.color)
+                        .frame(width: 20, height: 20)
+                        .background(.white, in: Circle())
+                }
+            }
             .overlay(alignment: .top) {
                 Text(action.title)
                     .font(.app(size: 13, weight: .bold))
@@ -283,61 +338,170 @@ extension View {
     }
 }
 
-/// Settings: what sits on each of the three buttons.
+/// Settings: the open menu as it really looks, a tap on one of its three buttons changes it.
 struct QuickAccessSettings: View {
     @Bindable private var settings = AppSettings.shared
+    @State private var editing: QuickSlot?
 
     var body: some View {
         Form {
             ListSection {
-                HStack(spacing: 22) {
-                    ForEach(settings.quickActions) { QuickButton(action: $0) }
-                }
-                .padding(.top, 30)
-                .padding(.bottom, 10)
-                .frame(maxWidth: .infinity)
-                .background(Color.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .accessibilityHidden(true)
+                QuickDemo { editing = QuickSlot(id: $0) }
+                    .listRowInsets(EdgeInsets())
             } footer: {
-                Text("Зажмите «+» и проведите пальцем к нужной кнопке. Обычное нажатие по-прежнему открывает расход.")
+                Text("Нажмите на кнопку в примере, чтобы сменить её действие.\n\nЗажмите «+» и проведите пальцем к нужной кнопке. Обычное нажатие по-прежнему открывает расход.")
             }
             .cardRows()
-            ListSection("Кнопки") {
-                ForEach(0..<QuickAction.slots, id: \.self) { index in
-                    let current = settings.quickActions[index]
-                    Menu {
-                        ForEach(QuickAction.allCases) { action in
-                            Button {
-                                settings.quickActions = QuickAction.assign(settings.quickActions, at: index, action)
-                            } label: {
-                                Label(menuTitle(action),
-                                      systemImage: action == current ? "checkmark" : action.icon)
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            PickerRow(title: "Кнопка \(index + 1)", value: current.longTitle, icon: current.icon,
-                                      tint: current.color)
-                            Image(systemName: "chevron.up.chevron.down").font(.app(.caption)).foregroundStyle(Palette.note)
-                        }
-                    }
-                    .tint(Color.primary)
-                }
-                if settings.quickActions != QuickAction.recommended {
+            if settings.quickActions != QuickAction.recommended {
+                ListSection {
                     Button("Вернуть рекомендуемые") { settings.quickActions = QuickAction.recommended }
                 }
+                .cardRows()
             }
-            .cardRows()
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background { AppBackground() }
         .navigationTitle("Быстрый доступ")
         .inlineTitle()
+        .sheet(item: $editing) { QuickChoices(index: $0.id).appAppearance() }
+    }
+}
+
+/// The button being changed.
+private struct QuickSlot: Identifiable { let id: Int }
+
+private struct ActionBadge: View {
+    let action: QuickAction
+
+    var body: some View {
+        Image(systemName: action.icon)
+            .font(.app(size: 16, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 38, height: 38)
+            .background(action.color, in: Circle())
+    }
+}
+
+/// What a button can do. A sheet and not a menu: a system menu grows out of the button itself, which then was
+/// gone and came back as a blur. Two columns keep it low enough to leave the example in sight.
+private struct QuickChoices: View {
+    let index: Int
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let settings = AppSettings.shared
+        NavigationStack {
+            FittedSheet {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                    ForEach(QuickAction.allCases) { action in
+                        let selected = settings.quickActions[index] == action
+                        Button {
+                            settings.quickActions = QuickAction.assign(settings.quickActions, at: index, action)
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 10) {
+                                ActionBadge(action: action)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(action.longTitle).font(.app(size: 14, weight: .semibold)).lineLimit(2)
+                                    if QuickAction.recommended.contains(action) {
+                                        Text("Рекомендуем").font(.app(size: 12)).foregroundStyle(Palette.note)
+                                    }
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .multilineTextAlignment(.leading)
+                            .padding(.horizontal, 10)
+                            .frame(maxWidth: .infinity, minHeight: 58)
+                            .background(selected ? Palette.accent.opacity(0.14) : Color.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.accent, lineWidth: selected ? 1.5 : 0) }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 34)
+            }
+            .navigationTitle("Кнопка \(index + 1)")
+            .inlineTitle()
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } } }
+        }
+    }
+}
+
+/// The corner of the screen with the menu open, in its real size. The buttons fly out as they do there;
+/// a tap on one changes it, a tap on the cross plays it again.
+private struct QuickDemo: View {
+    let change: (Int) -> Void
+    @State private var out = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let actions = AppSettings.shared.quickActions
+        GeometryReader { space in
+            let plus = CGPoint(x: space.size.width - 48, y: space.size.height - 46)
+            ZStack {
+                // The tab bar under the shade.
+                HStack {
+                    ForEach(["house.fill", "list.bullet.rectangle.fill", "chart.pie.fill", "calendar"], id: \.self) { icon in
+                        Image(systemName: icon).font(.system(size: 19)).frame(maxWidth: .infinity)
+                    }
+                }
+                .foregroundStyle(Color.primary.opacity(0.7))
+                .frame(width: max(0, space.size.width - 100), height: 56)
+                .background(Color.cardBackground, in: Capsule())
+                .position(x: (space.size.width - 100) / 2 + 12, y: plus.y)
+                .accessibilityHidden(true)
+                Color.black.opacity(0.62)
+                ForEach(Array(actions.enumerated()), id: \.element) { index, action in
+                    let place = QuickMenu.position(index, around: plus)
+                    let away = !out && !reduceMotion
+                    Button { change(index) } label: {
+                        QuickButton(action: action, number: index + 1).contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Кнопка \(index + 1), \(action.longTitle)")
+                    .accessibilityHint("Сменить действие")
+                    .scaleEffect(away ? 0.3 : 1)
+                    .opacity(out ? 1 : 0)
+                    .position(away ? plus : place)
+                    .animation(.spring(duration: 0.45, bounce: 0.35).delay(out ? 0.06 * Double(index) : 0), value: out)
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
+                Button(action: play) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 22, weight: .semibold))
+                        .rotationEffect(.degrees(out ? 45 : 0))
+                        .foregroundStyle(Palette.accent)
+                        .frame(width: 56, height: 56)
+                        .background(Color.cardBackground, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
+                .position(plus)
+                .animation(.spring(duration: 0.35), value: out)
+            }
+            // Two buttons that trade actions trade places too, once the sheet is on its way down.
+            .animation(.spring(duration: 0.45, bounce: 0.25).delay(0.15), value: actions)
+        }
+        .frame(height: 296)
+        .background(Color.screenTop)
+        .clipped()
+        .task {
+            try? await Task.sleep(for: .milliseconds(350))
+            out = true
+        }
     }
 
-    private func menuTitle(_ action: QuickAction) -> String {
-        QuickAction.recommended.contains(action) ? "\(action.longTitle) · реком." : action.longTitle
+    private func play() {
+        out = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            out = true
+        }
     }
 }
 

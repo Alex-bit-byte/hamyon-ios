@@ -36,6 +36,7 @@ struct StatisticsView: View {
         SettledChoice("Раздел", selection: $page, options: StatisticsPage.allCases.map { ($0, $0.title) })
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
+            .guideMark(.balancePage, .spendingPage, .flowPage, .reportPage)
             .frame(maxWidth: 1000)
             .frame(maxWidth: .infinity)
     }
@@ -43,7 +44,7 @@ struct StatisticsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if page != .flow { PeriodBar(period: $period) }
+                if page != .flow { PeriodBar(period: $period).guideMark(.period) }
                 switch page {
                 case .balance: balancePage
                 case .spending: spendingPage
@@ -69,7 +70,12 @@ struct StatisticsView: View {
         .onChange(of: router.statisticsPage, initial: true) { _, requested in
             if let requested { page = requested; router.statisticsPage = nil }
         }
+        // The guide leafs through the pages and leaves the usual one open.
+        .onChange(of: Guide.shared.step) { old, new in
+            if let shown = new?.page { page = shown } else if old?.page != nil { page = .spending }
+        }
         .screenTitle("Статистика")
+        .guideScreen(.statistics)
         .toolbar {
             ToolbarItemGroup(placement: .automatic) {
                 if page == .spending {
@@ -121,7 +127,7 @@ struct StatisticsView: View {
     private var balancePage: some View {
         let points = book.balanceTrend(in: period, accounts: ids)
         let start = book.totalBalance(at: period.mode == .all ? .distantPast : period.range.start, accounts: ids)
-        let end = book.totalBalance(at: min(period.range.end, .now), accounts: ids)
+        let end = book.totalBalance(at: min(period.range.end, Date.now.endOfDay), accounts: ids)
         return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
@@ -456,7 +462,7 @@ struct ForecastCard: View {
                 HeroAmount(caption: "К концу периода останется", amount: forecast.end, currency: currency)
                 ChangeBadge(current: forecast.end, previous: forecast.now)
             }
-            Text("Баланс, плановые платежи, кредиты и долги до конца периода и обычные траты в темпе последних 30 дней (без плановых платежей, долгов, кредитов и вкладов в цели). Дней до конца: \(forecast.daysLeft).")
+            Text("Баланс, плановые платежи, записи с будущей датой, кредиты и долги до конца периода и обычные траты в темпе последних 30 дней (без плановых платежей, долгов, кредитов и вкладов в цели). Дней до конца: \(forecast.daysLeft).")
                 .font(.app(.footnote))
                 .foregroundStyle(Palette.note)
         }
@@ -483,6 +489,10 @@ struct SavingsCard: View {
                 if forecast.plannedOutside != 0 {
                     line("Плановые платежи вне бюджетов", forecast.plannedOutside,
                          tint: forecast.plannedOutside < 0 ? Palette.expense : Palette.income, signed: true)
+                }
+                if forecast.scheduled != 0 {
+                    line("Записи с будущей датой", forecast.scheduled,
+                         tint: forecast.scheduled < 0 ? Palette.expense : Palette.income, signed: true)
                 }
                 if forecast.uncovered != 0 { line("Остальные траты вне бюджетов", forecast.uncovered, tint: Palette.expense, signed: true) }
             }

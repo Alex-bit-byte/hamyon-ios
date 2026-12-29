@@ -2,22 +2,28 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct AboutView: View {
-    /// The letter of this build line; the version number itself has to stay digits for the App Store.
-    private static let stage = "b"
+    @Environment(Router.self) private var router
 
     private var version: String {
-        let info = Bundle.main.infoDictionary
-        return "\(info?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Self.stage))"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
 
     var body: some View {
         List {
             ListSection {
                 AmountLineText(title: "Версия", value: version)
-                AmountLineText(title: "Данные", value: "только на этом устройстве")
+                AmountLineText(title: "Данные", value: CloudSync.shared.place)
                 AmountLineText(title: "Аккаунт и реклама", value: "не нужны")
             } footer: {
-                Text("Hamyon ведёт учёт личных финансов без банков и подписок. Резервную копию можно сохранить в Настройки → Данные.")
+                Text("Hamyon ведёт учёт личных финансов без подключения к банкам. Резервную копию можно сохранить в Настройки → Данные.")
+            }
+            .cardRows()
+            ListSection {
+                Button {
+                    router.resetToHome()
+                    Guide.shared.begin(hurried: true)
+                } label: { Label("Показать гид снова", systemImage: "graduationcap.fill") }
+                    .foregroundStyle(Palette.accent)
             }
             .cardRows()
         }
@@ -714,7 +720,7 @@ struct DataManager: View {
             ListSection {
                 AmountLineText(title: "Записей", value: "\(book.records.count)")
                 AmountLineText(title: "Счетов", value: "\(book.accounts.count)")
-                AmountLineText(title: "Хранятся", value: "только на этом устройстве")
+                AmountLineText(title: "Хранятся", value: CloudSync.shared.place)
             }
             .cardRows()
             ListSection {
@@ -818,7 +824,7 @@ struct DataManager: View {
         }
         .appDialog(isPresented: Binding(get: { confirmingRestore != nil }, set: { if !$0 { confirmingRestore = nil } }),
                    title: "Заменить данные копией?",
-                   message: "Всё, что сейчас в приложении, заменится данными из файла.",
+                   message: "Всё, что сейчас в приложении, заменится данными из файла." + CloudSync.shared.everywhereNote,
                    choices: [DialogChoice(title: "Заменить", icon: "arrow.triangle.2.circlepath") { [confirmingRestore] in
                        guard let data = confirmingRestore else { return }
                        do { try store.restore(from: data); message = "Копия загружена." } catch { message = "Не удалось загрузить: \(error.localizedDescription)" }
@@ -831,7 +837,7 @@ struct DataManager: View {
         .onChange(of: book) { snapshots = store.snapshots() }
         .appDialog(isPresented: $resetting,
                    title: "Сброс данных",
-                   message: "«Стереть всё» удалит счета, записи, бюджеты, цели и долги, и приложение начнётся с самого начала. Это нельзя отменить.",
+                   message: "«Стереть всё» удалит счета, записи, бюджеты, цели и долги, и приложение начнётся с самого начала. Это нельзя отменить." + CloudSync.shared.everywhereNote,
                    choices: resetChoices(book))
         .entryPanel(isPresented: $choosingMonth, height: 560) {
             MonthPickerForm { monthToErase = $0 }.appAppearance()

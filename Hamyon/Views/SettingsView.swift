@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(Store.self) private var store
     @State private var editingWidgets = false
+    @State private var showingPlus = false
 
     private var remindersLine: String {
         let settings = ReminderSettings.shared
@@ -14,6 +15,19 @@ struct SettingsView: View {
     var body: some View {
         let book = store.book
         List {
+            if CloudSync.shared.isAvailable {
+                ListSection {
+                    NavigationLink { ProfileView() } label: { ProfileRow() }
+                }
+                .cardRows()
+            }
+            ListSection {
+                Button { showingPlus = true } label: {
+                    label("Hamyon Плюс", "star.fill", AppColors.color(8), detail: Entitlements.shared.isPlus ? "Подключён" : nil)
+                }
+                .buttonStyle(.plain)
+            }
+            .cardRows()
             ListSection {
                 row("Общие", "slider.horizontal.3", AppColors.color(1)) { GeneralSettings() }
                 Button { editingWidgets = true } label: { label("Главная", "rectangle.3.group.fill", AppColors.color(2), detail: "Виджеты") }
@@ -42,7 +56,7 @@ struct SettingsView: View {
             #if DEBUG
             ListSection {
                 @Bindable var entitlements = Entitlements.shared
-                Toggle(isOn: $entitlements.isPlus) { label("Hamyon Плюс", "star.fill", AppColors.color(8)) }
+                Toggle(isOn: $entitlements.debugPlus) { label("Плюс без покупки", "hammer.fill", AppColors.color(8)) }
             } header: {
                 Text("Для разработки")
             } footer: {
@@ -57,6 +71,7 @@ struct SettingsView: View {
         .entryPanel(isPresented: $editingWidgets, height: 600) {
             WidgetSettings().appAppearance()
         }
+        .sheet(isPresented: $showingPlus) { PaywallView(feature: nil).appAppearance() }
     }
 
     private func row<Destination: View>(_ title: String, _ icon: String, _ tint: Color, detail: String? = nil,

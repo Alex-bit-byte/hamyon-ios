@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The top of the home screen, as on Android 1.7: the total on a coloured panel, the month's line with where
-/// it is heading, and the two numbers that matter.
+/// The top of the home screen, as on Android 1.7: the total on a coloured panel, and the month's line with where
+/// it is heading.
 
 /// The whole part large; cents and the currency smaller.
 struct SplitAmount: View {
@@ -110,41 +110,5 @@ struct Trajectory: View {
             }
             .accessibilityHidden(true)
         }
-    }
-}
-
-/// "К концу месяца" and "Можно отложить" under the line. Nothing without a forecast.
-struct ForecastStrip: View {
-    @Environment(Store.self) private var store
-    let book: Book
-
-    var body: some View {
-        if let forecast = store.cached("home.forecast", { $0.forecast(to: Period(mode: .month).range) }) {
-            VStack(spacing: 0) {
-                Rectangle().fill(Color.cardStroke).frame(height: 1)
-                HStack(spacing: 0) {
-                    cell("К концу месяца", forecast.end, tint: forecast.end < 0 ? Palette.expense : .primary)
-                    if forecast.daysLeft > 0, forecast.savings > 0 {
-                        Rectangle().fill(Color.cardStroke).frame(width: 1)
-                        cell("Можно отложить", forecast.savings, tint: Palette.accent).padding(.leading, 18)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Rectangle().fill(Color.cardStroke).frame(height: 1)
-            }
-        }
-    }
-
-    /// Without cents: it is an estimate.
-    private func cell(_ title: String, _ amount: Minor, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.app(size: 13, weight: .semibold)).foregroundStyle(Palette.note)
-            Text("≈ " + Money.format(amount / 100 * 100, book.baseCurrency))
-                .font(.app(size: 20, weight: .heavy)).monospacedDigit().foregroundStyle(tint)
-                .lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

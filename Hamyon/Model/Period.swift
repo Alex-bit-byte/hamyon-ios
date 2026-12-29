@@ -145,4 +145,6 @@ extension Date {
     }
 
     var startOfDay: Date { AppCalendar.current.startOfDay(for: self) }
+    /// The first moment after this day: a record before it belongs to this day or an earlier one.
+    var endOfDay: Date { AppCalendar.current.date(byAdding: .day, value: 1, to: startOfDay) ?? self }
 }

@@ -52,6 +52,12 @@ import Testing
         #expect(Book.dailyCeiling([5, 500]) == 500)
     }
 
+    @Test func forecastJoinsAnOldSetOnceAfterTheBalance() {
+        #expect(HomeChart.addingForecast(to: [.days, .balance, .pace]) == [.days, .balance, .forecast, .pace])
+        #expect(HomeChart.addingForecast(to: [.days]) == [.forecast, .days])
+        #expect(HomeChart.addingForecast(to: [.forecast, .days]) == [.forecast, .days])
+    }
+
     @Test func theLargestDayIsLabelledFirst() {
         #expect(Book.labelledDays([90, 0, 200, 0, 0, 0, 0, 80], above: 50) == [2, 7])
     }

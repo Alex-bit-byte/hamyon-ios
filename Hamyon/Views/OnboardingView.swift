@@ -9,17 +9,25 @@ struct OnboardingView: View {
     @Environment(Router.self) private var router
     @State private var base = "TJS"
     @State private var restoring = false
+    @State private var signingIn = false
     @State private var problem: String?
 
     var body: some View {
         currencyPage
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
-                Button { store.setUp(base: base) } label: {
+                Button {
+                    store.setUp(base: base)
+                    // Not after a restored copy: its owner knows the app.
+                    if Guide.allowed { Guide.shared.begin() }
+                } label: {
                     PrimaryLabel(title: "Начать")
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
+                if CloudSync.shared.isAvailable, !CloudSync.shared.isOn {
+                    Button("Уже есть данные? Войти") { signingIn = true }.frame(maxWidth: .infinity)
+                }
                 Button("Загрузить резервную копию…") { restoring = true }.frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 24)
@@ -33,6 +41,13 @@ struct OnboardingView: View {
             BackArrow(action: onBack)
         }
         .background { AppBackground() }
+        .sheet(isPresented: $signingIn) {
+            NavigationStack {
+                SignInView { signingIn = false }
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { signingIn = false } } }
+            }
+            .appAppearance()
+        }
         .fileImporter(isPresented: $restoring, allowedContentTypes: [.json]) { result in
             do {
                 let url = try result.get()
