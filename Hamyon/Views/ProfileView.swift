@@ -17,7 +17,7 @@ struct ProfileRow: View {
             ProfilePicture(size: 46)
             VStack(alignment: .leading, spacing: 2) {
                 Text(cloud.title ?? "Войти").font(.app(.headline))
-                Text(cloud.isOn ? cloud.subtitle : "Через Google или iCloud")
+                Text(cloud.isOn ? cloud.subtitle : cloud.waysIn)
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.note)
             }
@@ -217,6 +217,12 @@ private extension WebAuthenticationSession {
 }
 
 extension CloudSync {
+    /// Only the clouds this build can sign in to.
+    var waysIn: String {
+        let names = [clouds.contains(.google) ? "Google" : nil, clouds.contains(.icloud) ? "iCloud" : nil].compactMap { $0 }
+        return "Через " + names.joined(separator: " или ")
+    }
+
     /// The person's name, or the cloud's when it does not tell one. Nil while nobody is signed in.
     var title: String? { current.map { person?.name ?? person?.email ?? $0.name } }
 

@@ -18,12 +18,10 @@
 - [ ] Русский как язык проекта: сейчас в `Hamyon.xcodeproj` указан английский, поэтому системные надписи и язык на странице App Store будут английскими.
 - [ ] Аргумент `-HamyonInMemory` в выпускной сборке отключает замок (`AppLock`), оставить его только в Debug.
 - [ ] Включить iCloud, когда появится платный аккаунт: в Xcode у цели `Hamyon` добавить iCloud → CloudKit и контейнер `iCloud.com.azizov.hamyon`, вписать его в `ICloudDrive.containerID` (`CloudDrive.swift`), проверить обмен на двух устройствах, затем в CloudKit Console перенести схему (`Book`, `Photo`) в Production. Без права iCloud приложение с заполненным `containerID` упадёт при запуске. Описать хранение в iCloud в политике.
-- [ ] Включить Google Диск:
-  1. В [Google Cloud Console](https://console.cloud.google.com) создать проект и включить в нём Google Drive API. Для Android потом использовать этот же проект.
-  2. Google Auth Platform: название, почта поддержки, тип External, доступ `.../auth/drive.appdata` ([Google относит его к нечувствительным](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)).
-  3. Clients → Create client → iOS, bundle ID `com.azizov.hamyon`. Полученный Client ID вписать в `GoogleAccount.registeredClient`. Это не секрет.
-  4. Для выпуска перевести в In production: в режиме Testing вход [действует 7 дней](https://developers.google.com/identity/protocols/oauth2#expiration). Понадобятся сайт и политика конфиденциальности.
-  5. Проверить вход и обмен на двух устройствах, описать хранение в политике.
+- [ ] Google Диск: приложение зарегистрировано (проект Hamyon в [Google Cloud Console](https://console.cloud.google.com), Google Drive API, доступ `.../auth/drive.appdata`, клиент iOS `com.azizov.hamyon`), Client ID вписан в `GoogleAccount.registeredClient`. Это не секрет. Осталось:
+  1. Проверить обмен на двух отдельных устройствах и на Mac, описать хранение в политике.
+  2. Для выпуска перевести в In production (Audience → Publish app). В режиме Testing входят только аккаунты из списка Test users, и вход [действует 7 дней](https://developers.google.com/identity/protocols/oauth2#expiration). Понадобятся сайт и политика конфиденциальности. Доступ `drive.appdata` [нечувствительный](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
+  3. Для Android добавить в тот же проект своего клиента.
 - [ ] Минимальная macOS: в проекте стоит 26.6.2, решить, нужна ли такая.
 - [ ] Полный прогон тестов логики и UI-тестов.
 - [ ] Просмотр на iPad и Mac после изменений главной и меню.

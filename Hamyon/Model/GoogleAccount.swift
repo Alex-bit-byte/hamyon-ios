@@ -8,8 +8,8 @@ import Security
 /// so no server of ours is needed. The key to the account lies in the keychain of this device.
 actor GoogleAccount {
     /// The iOS client from Google Cloud Console (docs/release.md). It is not a secret: every sign-in page shows it.
-    /// While it is nil, Google is not offered at all.
-    nonisolated static let registeredClient: String? = nil
+    /// Were it nil, Google would not be offered at all.
+    nonisolated static let registeredClient: String? = "477395422602-5143hvfkh2dg3hvign9ggdcosd3c7abb.apps.googleusercontent.com"
 
     nonisolated static var clientID: String? {
         #if DEBUG
