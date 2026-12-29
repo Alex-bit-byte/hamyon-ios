@@ -178,6 +178,11 @@ enum LegalLinks {
     /// Apple's standard licence agreement, used until the app has its own.
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     static let subscriptions = URL(string: "https://apps.apple.com/account/subscriptions")!
-    /// The App Store does not accept a subscription without this page: fill in when the site is up.
-    static let privacy: URL? = nil
+    /// The site from `site/`, for example "https://example.com": fill in when it is up. Its links are hidden until
+    /// then, and the App Store does not accept the app without the privacy page.
+    private static let site: String? = nil
+    static let privacy = page("privacy")
+    static let support = page("support")
+
+    private static func page(_ name: String) -> URL? { site.flatMap { URL(string: "\($0)/\(name)") } }
 }

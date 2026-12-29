@@ -33,7 +33,7 @@
 
 ## Дальше
 
-1. Выпуск: список в [docs/release.md](docs/release.md).
+1. Выпуск: список в [docs/release.md](docs/release.md). Ближайшее: разместить сайт из `site/` (политика, условия, поддержка), [шаги](docs/server.md#как-разместить-в-coolify). Сборка его Docker-образа ещё не проверялась.
 2. Проверить Google Диск на двух отдельных устройствах, включить iCloud и проверить его так же: шаги в [docs/release.md](docs/release.md#нужно-в-приложении).
-3. Сайт, вход и «Плюс» на Android: план в [docs/server.md](docs/server.md), отложен вместе с Android. Страница политики нужна раньше, для App Store.
+3. Вход и «Плюс» на Android: план в [docs/server.md](docs/server.md), отложены вместе с Android.
 4. Перенести в Android новые значки категорий, правило «баланс на сегодня» и поле `LoanExtraPayment.afterPayments`, когда вернёмся к нему.

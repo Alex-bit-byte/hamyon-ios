@@ -26,6 +26,14 @@ struct AboutView: View {
                     .foregroundStyle(Palette.accent)
             }
             .cardRows()
+            if let privacy = LegalLinks.privacy, let support = LegalLinks.support {
+                ListSection {
+                    Link(destination: privacy) { Label("Политика конфиденциальности", systemImage: "hand.raised.fill") }
+                    Link(destination: support) { Label("Поддержка", systemImage: "envelope.fill") }
+                }
+                .foregroundStyle(Palette.accent)
+                .cardRows()
+            }
         }
         .appListStyle()
         .navigationTitle("О приложении")

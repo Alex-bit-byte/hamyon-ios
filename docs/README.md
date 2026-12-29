@@ -12,7 +12,7 @@
 | Сборка, тесты, аргументы запуска | [development.md](development.md) | `HamyonTests/`, `HamyonUITests/` |
 | Почему сделано так | [decisions.md](decisions.md) | |
 | Что осталось до App Store | [release.md](release.md) | |
-| Сайт, вход и оплата «Плюса» на Android (план) | [server.md](server.md) | |
+| Сайт; вход и оплата «Плюса» на Android (план) | [server.md](server.md) | `site/` |
 
 ## Архив
 
