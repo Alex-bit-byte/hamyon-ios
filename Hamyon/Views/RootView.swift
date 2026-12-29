@@ -62,6 +62,8 @@ struct RootView: View {
                 // The bar draws its items white whatever the tint, so the "+" brings its own colour.
                 Label { Text("Новая запись") } icon: { Image(uiImage: Self.plusImage) }
             }
+            // The bar on top of the iPad has no room for it and hides it behind an arrow: there it is in the toolbar.
+            .hidden(!Self.isPhone)
             #endif
         }
         .tint(Palette.accent)
@@ -113,11 +115,14 @@ struct RootView: View {
 struct NewRecordButton: View {
     @Environment(Router.self) private var router
     var accountID: UUID?
+    /// Nil is the colour of the theme.
+    var ink: Color?
 
     var body: some View {
         Button { router.newRecord(accountID: accountID) } label: {
             Image(systemName: "plus")
         }
+        .tint(ink ?? Palette.accent)
         .accessibilityLabel("Новая запись")
         #if os(macOS)
         .help("Новая запись (⌘N)")
@@ -149,11 +154,15 @@ extension View {
     }
 
     /// The "+" for a new record: floating on the iPhone, in the toolbar on the Mac and iPad.
-    func addRecordButton(accountID: UUID? = nil) -> some View {
+    func addRecordButton(accountID: UUID? = nil, ink: Color? = nil) -> some View {
         #if os(iOS)
-        // On iOS the "+" sits beside the tab bar; a screen of one account tells it which account to use.
+        // On the iPhone the "+" sits beside the tab bar; a screen of one account tells it which account to use.
         modifier(AccountForAdd(id: accountID))
-
+            .toolbar {
+                if !ScreenTurn.isPhone {
+                    ToolbarItem(placement: .topBarTrailing) { NewRecordButton(accountID: accountID, ink: ink) }
+                }
+            }
         #else
         toolbar {
             ToolbarItem(placement: .primaryAction) { NewRecordButton(accountID: accountID) }

@@ -237,6 +237,15 @@ final class HamyonUITests: XCTestCase {
         XCTAssertTrue(button(containing: "Мобильная связь").waitForExistence(timeout: 3))
     }
 
+    /// On the iPad the tab bar is on top and has no room for the "+".
+    func testNewRecordIsInSight() {
+        launchDemo()
+        XCTAssertTrue(app.buttons["Новая запись"].firstMatch.isHittable, "главная")
+        app.buttons["Записи"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Новая запись"].firstMatch.waitForExistence(timeout: 3), "записи")
+        XCTAssertTrue(app.buttons["Новая запись"].firstMatch.isHittable, "записи")
+    }
+
     // MARK: F06 Goal
 
     func testF06H1_goalFillsThenIsTakenOutAndRepeated() {

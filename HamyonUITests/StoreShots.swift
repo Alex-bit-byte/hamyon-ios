@@ -13,12 +13,9 @@ final class StoreShots: XCTestCase {
         launch(appearance: "light")
         keep("home")
 
-        // On the iPad the "+" is out of sight, behind the arrow of the tab bar.
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            app.buttons["Новая запись"].firstMatch.tap()
-            for key in "45" { app.buttons[String(key)].firstMatch.tap() }
-            keep("record")
-        }
+        app.buttons["Новая запись"].firstMatch.tap()
+        for key in "45" { app.buttons[String(key)].firstMatch.tap() }
+        keep("record")
 
         launch(appearance: "light")
         tab("Статистика")

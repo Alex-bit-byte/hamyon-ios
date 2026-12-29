@@ -134,6 +134,7 @@ private struct HomeBar: ViewModifier {
                 #endif
                 HomeToolbar(onColor: onPanel)
             }
+            .addRecordButton(ink: onPanel ? .white : nil)
             #if os(iOS)
             // The bar itself stays clear; HeroBar is the colour behind it.
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -228,7 +229,6 @@ struct DashboardView: View {
         .navigationTitle("")
         .inlineTitle()
         .modifier(HomeBar(scroll: scroll, today: today))
-        .addRecordButton()
         .navigationDestination(for: UUID.self) { AccountDetailView(accountID: $0) }
         .navigationDestination(for: AllAccountsRoute.self) { _ in AllAccountsView() }
         .navigationDestination(for: NotificationsRoute.self) { _ in NotificationsView() }
