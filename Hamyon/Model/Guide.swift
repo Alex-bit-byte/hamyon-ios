@@ -140,11 +140,10 @@ final class Guide {
 
     /// UI tests work on data in memory and must not find the guide in their way.
     static var allowed: Bool {
-        let args = ProcessInfo.processInfo.arguments
-        return !args.contains("-HamyonInMemory") || args.contains("-HamyonGuide")
+        return !LaunchArguments.contains("-HamyonInMemory") || LaunchArguments.contains("-HamyonGuide")
     }
 
-    init(defaults: UserDefaults = .standard, allowed: Bool = Guide.allowed, forced: Bool = ProcessInfo.processInfo.arguments.contains("-HamyonGuide")) {
+    init(defaults: UserDefaults = .standard, allowed: Bool = Guide.allowed, forced: Bool = LaunchArguments.contains("-HamyonGuide")) {
         self.defaults = defaults
         // A part closed in the middle begins again next time.
         pending = !allowed ? [] : forced ? Set(GuideTour.allCases)

@@ -9,7 +9,7 @@ enum PhotoStore {
     nonisolated(unsafe) static var directory: URL = {
         let fileManager = FileManager.default
         let folder: URL
-        if ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") {
+        if LaunchArguments.contains("-HamyonInMemory") {
             folder = fileManager.temporaryDirectory.appendingPathComponent("HamyonPhotos", isDirectory: true)
         } else if let support = try? fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) {
             folder = support.appendingPathComponent("Hamyon", isDirectory: true).appendingPathComponent("Photos", isDirectory: true)

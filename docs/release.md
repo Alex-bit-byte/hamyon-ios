@@ -15,8 +15,6 @@
 
 - [ ] Подписка: создать в App Store Connect товары из [subscription.md](subscription.md#как-устроено), проверить покупку в TestFlight.
 - [ ] Когда сайт заработает: вписать его адрес в `LegalLinks.site` (`PlusOffers.swift`), и ссылки появятся на экране «Плюс» и в «О приложении». В App Store Connect указать `/privacy` (Privacy Policy URL) и `/support` (Support URL). Без политики приложение и подписку не примут.
-- [ ] Русский как язык проекта: сейчас в `Hamyon.xcodeproj` указан английский, поэтому системные надписи и язык на странице App Store будут английскими.
-- [ ] Аргумент `-HamyonInMemory` в выпускной сборке отключает замок (`AppLock`), оставить его только в Debug.
 - [ ] Включить iCloud, когда появится платный аккаунт: в Xcode у цели `Hamyon` добавить iCloud → CloudKit и контейнер `iCloud.com.azizov.hamyon`, вписать его в `ICloudDrive.containerID` (`CloudDrive.swift`), проверить обмен на двух устройствах, затем в CloudKit Console перенести схему (`Book`, `Photo`) в Production. Без права iCloud приложение с заполненным `containerID` упадёт при запуске. Политика на сайте уже описывает iCloud: если выпуск будет без него, убрать iCloud со страниц `site/`.
 - [ ] Google Диск: приложение зарегистрировано (проект Hamyon в [Google Cloud Console](https://console.cloud.google.com), Google Drive API, доступ `.../auth/drive.appdata`, клиент iOS `com.azizov.hamyon`), Client ID вписан в `GoogleAccount.registeredClient`. Это не секрет. Осталось:
   1. Проверить обмен на настоящем iPhone, выход и удаление данных с Диска.
@@ -36,3 +34,4 @@
 - [x] `PrivacyInfo.xcprivacy`: данные не собираются, слежки нет.
 - [x] Иконки, экран запуска, вступление.
 - [x] В «О приложении» нет обещания «без подписок».
+- [x] Язык проекта русский, аргументы запуска в выпускной сборке не действуют.

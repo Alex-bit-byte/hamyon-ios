@@ -92,7 +92,7 @@ struct RootView: View {
         }
         .onAppear {
             store.runDuePayments()
-            if !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") {
+            if !LaunchArguments.contains("-HamyonInMemory") {
                 Notifier.shared.bookChanged(before: nil, after: store.book)
                 store.sweepPhotos()
             }

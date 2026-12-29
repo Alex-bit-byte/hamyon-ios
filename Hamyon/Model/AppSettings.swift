@@ -56,7 +56,7 @@ final class AppSettings {
         showDecimals = defaults.object(forKey: "HamyonShowDecimals") as? Bool ?? true
         statisticsPeriod = PeriodMode(rawValue: defaults.string(forKey: "HamyonStatsPeriod") ?? "") ?? .month
         recordsPeriod = PeriodMode(rawValue: defaults.string(forKey: "HamyonRecordsPeriod") ?? "") ?? .month
-        requireUnlock = defaults.bool(forKey: "HamyonRequireUnlock")
+        requireUnlock = defaults.savedBool(forKey: "HamyonRequireUnlock")
     }
 
     /// Periods that make sense as a default.
@@ -90,7 +90,7 @@ final class AppLock {
     }
 
     private init() {
-        locked = AppSettings.shared.requireUnlock && !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
+        locked = AppSettings.shared.requireUnlock && !LaunchArguments.contains("-HamyonInMemory")
     }
 
     /// The passcode was taken off the device: there is nothing to ask for, and the owner must still get in.
@@ -112,7 +112,7 @@ final class AppLock {
 
     /// The app stopped being in front: it is covered at once, so nothing shows in the app switcher.
     func lockIfNeeded(now: Date = .now) {
-        guard AppSettings.shared.requireUnlock, !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory"), !locked, !veiled else { return }
+        guard AppSettings.shared.requireUnlock, !LaunchArguments.contains("-HamyonInMemory"), !locked, !veiled else { return }
         leftOpenAt = now
         veiled = true
     }

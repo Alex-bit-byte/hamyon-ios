@@ -106,10 +106,9 @@ final class Entitlements {
 
     private convenience init() {
         #if DEBUG
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-HamyonPro") {
+        if LaunchArguments.contains("-HamyonPro") {
             self.init(isPlus: true)
-        } else if arguments.contains("-HamyonFree") {
+        } else if LaunchArguments.contains("-HamyonFree") {
             self.init(isPlus: false)
         } else {
             self.init(isPlus: UserDefaults.standard.bool(forKey: Self.debugKey))
@@ -117,7 +116,7 @@ final class Entitlements {
         #else
         self.init(isPlus: false)
         #endif
-        bought = UserDefaults.standard.bool(forKey: Self.boughtKey)
+        bought = UserDefaults.standard.savedBool(forKey: Self.boughtKey)
     }
 
     func setBought(_ value: Bool) {

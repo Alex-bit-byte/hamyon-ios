@@ -32,6 +32,8 @@ xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'generic/platfo
 
 ## Аргументы запуска
 
+Работают только в Debug (`LaunchArguments.swift`). Настройки вида `-HamyonAppearance dark` система читает и в выпускной сборке, поэтому то, что нельзя подменять (замок, купленный «Плюс»), читается через `UserDefaults.savedBool`.
+
 | Аргумент | Что делает |
 |---|---|
 | `-HamyonInMemory` | данные в памяти, без напоминаний, вступления и заставки; файл пользователя не трогается |
@@ -42,13 +44,13 @@ xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'generic/platfo
 | `-HamyonHomeChart days`, `-HamyonHomeCharts '(balance,days)'` | страница карусели и набор страниц |
 | `-HamyonIntro`, `-HamyonIntroPage 3`, `-HamyonSplash` | вступление, его страница, заставка |
 | `-HamyonGuide` | гид и все подсказки, даже с `-HamyonInMemory` (без него гид в памяти выключен) |
-| `-HamyonCloudFolder <папка>` | папка вместо iCloud и вложенная в неё `google` вместо Google Диска: вход и профиль можно проверить без аккаунтов, Google сразу «впускает» выдуманного человека (только Debug) |
-| `-HamyonGoogleClient <Client ID>` | вход в Google с этим идентификатором, не вписывая его в код (только Debug) |
+| `-HamyonCloudFolder <папка>` | папка вместо iCloud и вложенная в неё `google` вместо Google Диска: вход и профиль можно проверить без аккаунтов, Google сразу «впускает» выдуманного человека |
+| `-HamyonGoogleClient <Client ID>` | вход в Google с этим идентификатором, не вписывая его в код |
 | `-HamyonClassicForm` | прежняя форма записи (для UI-тестов) |
 
 ## Face ID в симуляторе
 
-- Проверка в симуляторе: `defaults write com.azizov.hamyon HamyonRequireUnlock -bool YES`, запись лица `notifyutil -s com.apple.BiometricKit.enrollmentChanged 1` и `-p` того же имени, совпадение лица `notifyutil -p com.apple.BiometricKit_Sim.pearl.match` (всё через `xcrun simctl spawn`).
+- Проверка в симуляторе: включить замок в настройках приложения (`defaults write com.azizov.hamyon …` пишет мимо его контейнера, выпускная сборка этого не увидит), запись лица `notifyutil -s com.apple.BiometricKit.enrollmentChanged 1` и `-p` того же имени, совпадение лица `notifyutil -p com.apple.BiometricKit_Sim.pearl.match` (всё через `xcrun simctl spawn`).
 
 ## Тестовые данные
 

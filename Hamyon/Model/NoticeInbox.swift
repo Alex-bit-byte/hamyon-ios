@@ -20,7 +20,7 @@ final class NoticeInbox {
     }
 
     private convenience init() {
-        self.init(persists: !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory"))
+        self.init(persists: !LaunchArguments.contains("-HamyonInMemory"))
     }
 
     /// `persists: false` keeps everything in memory (tests).

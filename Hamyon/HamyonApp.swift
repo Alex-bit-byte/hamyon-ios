@@ -16,19 +16,19 @@ import AppKit
     /// The arrow on the currency page leads back to the welcome page it was reached from.
     @State private var replayingIntro = false
     @State private var introPage = IntroView.lastPage
-    @State private var showingSplash = !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
-        || ProcessInfo.processInfo.arguments.contains("-HamyonSplash")
+    @State private var showingSplash = !LaunchArguments.contains("-HamyonInMemory")
+        || LaunchArguments.contains("-HamyonSplash")
 
     private static func makeStore() -> Store {
         #if DEBUG
         // UI tests run on data in memory, so they never touch the saved file.
-        let store = ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") ? Store(fileURL: nil) : Store()
-        if DemoData.requested, !store.book.isSetUp { store.update { $0 = ProcessInfo.processInfo.arguments.contains("-HamyonBig") ? DemoData.bigBook() : DemoData.book() } }
+        let store = LaunchArguments.contains("-HamyonInMemory") ? Store(fileURL: nil) : Store()
+        if DemoData.requested, !store.book.isSetUp { store.update { $0 = LaunchArguments.contains("-HamyonBig") ? DemoData.bigBook() : DemoData.book() } }
         #else
         let store = Store()
         #endif
         // Reminders follow the saved data only, never the in-memory data of UI tests.
-        if !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") {
+        if !LaunchArguments.contains("-HamyonInMemory") {
             store.onChange = { old, new in Notifier.shared.bookChanged(before: old, after: new) }
         }
         // The file is written in the background: quitting waits for it.
@@ -48,7 +48,7 @@ import AppKit
         #if DEBUG
         // Tests never reach a cloud.
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
-        let inMemory = ProcessInfo.processInfo.arguments.contains("-HamyonInMemory")
+        let inMemory = LaunchArguments.contains("-HamyonInMemory")
         if let path = UserDefaults.standard.string(forKey: "HamyonCloudFolder") {
             let folder = URL(fileURLWithPath: path)
             CloudSync.shared.start(store, drives: [.icloud: FolderDrive(folder: folder),
@@ -84,7 +84,7 @@ import AppKit
     /// Hands the current numbers to the widgets (also when the lock or the hidden amounts changed meanwhile).
     private func publishWidgets() {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-HamyonInMemory"), !DemoData.requested { return }
+        if LaunchArguments.contains("-HamyonInMemory"), !DemoData.requested { return }
         #endif
         guard store.blockedReason == nil else { return }
         WidgetFeed.publish(store.book)
@@ -93,13 +93,12 @@ import AppKit
     /// The welcome pages come once, before the first-run screen; tests skip them (`-HamyonIntro` forces them).
     private var showIntro: Bool {
         if replayingIntro { return true }
-        let args = ProcessInfo.processInfo.arguments
-        if args.contains("-HamyonIntro") { return !introFinished }
+        if LaunchArguments.contains("-HamyonIntro") { return !introFinished }
         #if DEBUG
         // The demo book is set up from the start, so this is after «Стереть всё»: begin anew, as the real app does.
         if DemoData.requested { return !introFinished }
         #endif
-        return !introSeen && !args.contains("-HamyonInMemory")
+        return !introSeen && !LaunchArguments.contains("-HamyonInMemory")
     }
 
     var body: some Scene {
@@ -162,7 +161,7 @@ import AppKit
                 publishWidgets()
             }
             .task {
-                guard !ProcessInfo.processInfo.arguments.contains("-HamyonInMemory") else { return }
+                guard !LaunchArguments.contains("-HamyonInMemory") else { return }
                 Notifier.shared.onOpen = { router.openNotifications() }
                 Notifier.shared.listen()
             }

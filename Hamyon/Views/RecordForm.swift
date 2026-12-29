@@ -60,7 +60,7 @@ struct RecordForm: View {
     /// A new record is entered step by step; editing keeps the one form. UI tests ask for the form.
     private var stepByStep: Bool {
         #if os(iOS)
-        isNew && !ProcessInfo.processInfo.arguments.contains("-HamyonClassicForm")
+        isNew && !LaunchArguments.contains("-HamyonClassicForm")
         #else
         false
         #endif
