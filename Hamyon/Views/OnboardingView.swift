@@ -56,7 +56,7 @@ struct OnboardingView: View {
                 VStack(spacing: 12) {
                     BrandIcon(size: 84).splashDestination()
                     Text("Hamyon").font(.app(size: 36, weight: .bold))
-                    Text("Все счета, траты и планы в одном месте. Данные хранятся только на этом устройстве.")
+                    Text("Все счета, траты и планы в одном месте. Ваши данные видите только вы.")
                         .font(.app(size: 13))
                         .foregroundStyle(Palette.note)
                         .multilineTextAlignment(.center)

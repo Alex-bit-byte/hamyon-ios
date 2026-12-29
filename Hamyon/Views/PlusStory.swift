@@ -10,6 +10,11 @@ struct PlusStory: View {
     /// Just before the finale: the wave starts at the title above and runs down into the card.
     var onFinale: () -> Void = {}
     @State private var start = Date.now
+    /// Set while a finger is held on the card: the story stands still at this moment.
+    @State private var pausedAt: Date?
+    /// The last touch was long enough to be a hold.
+    @State private var held = false
+    @State private var finaleShown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let length = 3.6
@@ -126,10 +131,12 @@ struct PlusStory: View {
         GeometryReader { area in story(area.size) }
             .frame(minHeight: Self.height, idealHeight: Self.height, maxHeight: fills ? .infinity : Self.height)
             .dynamicTypeSize(.large)
-            .task(id: start) {
+            .task(id: [start, pausedAt]) {
+                guard pausedAt == nil, !finaleShown else { return }
                 let before = Double(steps.count) * Self.length - 0.55 - Date.now.timeIntervalSince(start)
                 try? await Task.sleep(for: .seconds(max(0, before)))
                 guard !Task.isCancelled, !reduceMotion else { return }
+                finaleShown = true
                 onFinale()
             }
             .onAppear { jump(to: 0) }
@@ -138,8 +145,8 @@ struct PlusStory: View {
     }
 
     private func story(_ size: CGSize) -> some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
-            let t = reduceMotion ? .infinity : max(0, context.date.timeIntervalSince(start))
+        TimelineView(.animation(paused: reduceMotion || pausedAt != nil)) { context in
+            let t = reduceMotion ? .infinity : max(0, (pausedAt ?? context.date).timeIntervalSince(start))
             let place = t.isFinite ? min(steps.count, Int(t / Self.length)) : steps.count
             let local = t.isFinite ? t - Double(place) * Self.length : 10
             VStack(spacing: 12) {
@@ -159,11 +166,31 @@ struct PlusStory: View {
             // The picture is always light on dark, whatever the theme.
             .environment(\.colorScheme, .dark)
             .contentShape(Rectangle())
-            .onTapGesture { if !reduceMotion { jump(to: place == steps.count ? 0 : place + 1) } }
+            // Held, the story waits; a short tap goes to the next step.
+            .onTapGesture {
+                // Lifting the finger after a hold is not a tap.
+                if !reduceMotion, !held { jump(to: place == steps.count ? 0 : place + 1) }
+            }
+            // Never completes, only tells of the finger; a drag gesture here would stop the sheet from being pulled down.
+            .onLongPressGesture(minimumDuration: .infinity) {} onPressingChanged: { down in
+                guard !reduceMotion else { return }
+                if down { held = false; pausedAt = .now } else { resume() }
+            }
         }
     }
 
+    /// Goes on from where it stopped.
+    private func resume() {
+        guard let stopped = pausedAt else { return }
+        let pause = Date.now.timeIntervalSince(stopped)
+        held = pause > 0.3
+        start += pause
+        pausedAt = nil
+    }
+
     private func jump(to place: Int) {
+        pausedAt = nil
+        finaleShown = false
         start = .now.addingTimeInterval(-Double(place) * Self.length)
     }
 

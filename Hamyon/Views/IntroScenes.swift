@@ -559,7 +559,7 @@ private struct PrivacyScene: View {
             .frame(width: 138, height: 226)
             .scenePanel(34)
             .popIn(0.6 + 0.4 * Motion.pop(t, 0, 0.6))
-            chip("person.crop.circle.badge.xmark", "Без регистрации", 3).popIn(Motion.pop(t, 1.3)).offset(x: -82, y: -74 + Motion.sway(t, 4))
+            chip("lock.shield.fill", "Защита входа", 3).popIn(Motion.pop(t, 1.3)).offset(x: -82, y: -74 + Motion.sway(t, 4))
             chip("nosign", "Без рекламы", 5).popIn(Motion.pop(t, 1.5)).offset(x: 94, y: 46 + Motion.sway(t, 4, shift: 2))
             chip("doc.fill", "Копия в файл", 2).popIn(Motion.pop(t, 1.7)).offset(x: -74, y: 96 + Motion.sway(t, 4, shift: 4))
         }

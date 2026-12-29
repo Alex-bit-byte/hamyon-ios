@@ -9,7 +9,18 @@ struct IntroView: View {
     @State private var forward = true
     /// Counts the finales of the offer: each sends a wave through its title.
     @State private var wave = 0
+    /// The logo passage from the last welcome page to the offer, while it plays.
+    @State private var bridge: PlusBridge.Stage?
+    @State private var crossing: Task<Void, Never>?
+    /// The page and its buttons give the screen to the logo.
+    @State private var cleared = false
+    /// Changed to start the story of the offer anew.
+    @State private var storyRun = 0
+    @State private var offerIcon: CGRect?
+    @State private var offerTitle: CGRect?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let space = "intro"
 
     init(start: Int?, onFinish: @escaping (Int) -> Void) {
         self.onFinish = onFinish
@@ -37,7 +48,7 @@ struct IntroView: View {
         Page(id: 4, scene: .plans, title: "Платежи без сюрпризов", text: "Напомним заранее о счетах, кредитах и долгах."),
         Page(id: 5, scene: .goals, title: "Копите на мечту", text: "Откладывайте понемногу и смотрите, как цель приближается."),
         Page(id: 6, scene: .statistics, title: "Куда уходят деньги", text: "Понятные графики по категориям и месяцам."),
-        Page(id: 7, scene: .privacy, title: "Только у вас", text: "Данные хранятся на вашем устройстве, а не на чужом сервере."),
+        Page(id: 7, scene: .privacy, title: "Данные только ваши", text: "Мы их не видим, не собираем и никому не передаём."),
         Page(id: 8, scene: nil, title: "Hamyon Плюс", text: "Больше возможностей, когда они понадобятся."),
     ]
 
@@ -47,7 +58,8 @@ struct IntroView: View {
         VStack(spacing: 0) {
             // The offer is the last page: there is nothing left to skip, its story gets the height.
             if !last {
-                Button("Пропустить") { onFinish(page) }
+                // Skips the tour, not the offer.
+                Button("Пропустить") { move(to: pages.count - 1) }
                     .font(.app(size: 15, weight: .semibold))
                     .foregroundStyle(Palette.note)
                     .buttonStyle(.plain)
@@ -68,20 +80,24 @@ struct IntroView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
+            .scaleEffect(cleared && !last && !reduceMotion ? 0.92 : 1)
             .gesture(DragGesture(minimumDistance: 30).onEnded { value in
                 if value.translation.width < -40 { move(to: page + 1) }
                 else if value.translation.width > 40 { move(to: page - 1) }
             })
 
-            HStack(spacing: 8) {
-                ForEach(pages) { item in
-                    Capsule()
-                        .fill(item.id == page ? Palette.accent : Color.secondary.opacity(0.3))
-                        .frame(width: item.id == page ? 20 : 7, height: 7)
+            // The offer is not one of the welcome pages, so it has no dot.
+            if !last {
+                HStack(spacing: 8) {
+                    ForEach(pages.dropLast()) { item in
+                        Capsule()
+                            .fill(item.id == page ? Palette.accent : Color.secondary.opacity(0.3))
+                            .frame(width: item.id == page ? 20 : 7, height: 7)
+                    }
                 }
+                .padding(.bottom, 22)
+                .accessibilityHidden(true)
             }
-            .padding(.bottom, 22)
-            .accessibilityHidden(true)
 
             #if DEBUG
             if last {
@@ -104,14 +120,58 @@ struct IntroView: View {
         .overlay(alignment: .topLeading) {
             if page > 0 { BackArrow { move(to: page - 1) }.transition(.opacity) }
         }
+        .opacity(cleared ? 0 : 1)
+        .disabled(bridge != nil)
+        .overlay {
+            if let bridge {
+                PlusBridge(stage: bridge, icon: offerIcon, title: offerTitle)
+                    .contentShape(Rectangle())
+                    // A tap goes straight to the offer.
+                    .onTapGesture { crossing?.cancel() }
+            }
+        }
+        .coordinateSpace(.named(Self.space))
         .background { AppBackground() }
         .accessibilityElement(children: .contain)
+        .onDisappear { crossing?.cancel() }
     }
 
     private func move(to new: Int) {
-        guard new >= 0, new < pages.count, new != page else { return }
+        guard new >= 0, new < pages.count, new != page, bridge == nil else { return }
         forward = new > page
+        if new == pages.count - 1 { crossing = Task { await cross(to: new) }; return }
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.86)) { page = new }
+    }
+
+    /// The page leaves, the logo comes up, takes «Плюс» and lands in the header of the offer.
+    /// When cancelled the pauses end at once, so the offer opens straight away.
+    private func cross(to offer: Int) async {
+        func pause(_ milliseconds: Int) async { try? await Task.sleep(for: .milliseconds(milliseconds)) }
+        bridge = .empty
+        withAnimation(.easeIn(duration: 0.25)) { cleared = true }
+        await pause(260)
+        // Laid out unseen, so the logo knows where to land.
+        page = offer
+        if reduceMotion {
+            withAnimation(.easeOut(duration: 0.3)) { bridge = .plus }
+            await pause(1300)
+            withAnimation(.easeOut(duration: 0.25)) { bridge = .empty }
+            await pause(250)
+            bridge = nil
+            storyRun += 1
+            withAnimation(.easeOut(duration: 0.3)) { cleared = false }
+            return
+        }
+        withAnimation(.spring(response: 0.55, dampingFraction: 0.68)) { bridge = .logo }
+        await pause(850)
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { bridge = .plus }
+        await pause(1250)
+        storyRun += 1
+        withAnimation(.linear(duration: 0.65)) { bridge = .landing }
+        withAnimation(.easeOut(duration: 0.45).delay(0.5)) { cleared = false }
+        await pause(1100)
+        // The real header takes over in the same place.
+        bridge = nil
     }
 
     @ViewBuilder
@@ -131,16 +191,23 @@ struct IntroView: View {
         VStack(spacing: 12) {
             HStack(spacing: 14) {
                 BrandIcon(size: 48)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { offerIcon = $0 }
                 PlusTitle(font: .app(size: 30, weight: .bold), wave: wave)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { offerTitle = $0 }
             }
+            .opacity(bridge == nil ? 1 : 0)
             // Clear of the back arrow.
             .padding(.leading, 40)
             Text(item.text).font(.app(size: 14)).foregroundStyle(Palette.note).multilineTextAlignment(.center)
             PlusStory(fills: true) { wave += 1 }
+                // Starts from its first step when the page comes into view, not while the logo is up.
+                .id(storyRun)
+                .offset(y: cleared && !reduceMotion ? 70 : 0)
             Text("Уведомления, валюты и копии данных бесплатны всегда. Плюс можно включить позже в настройках.")
                 .font(.app(.footnote))
                 .foregroundStyle(Palette.note)
                 .multilineTextAlignment(.center)
+                .offset(y: cleared && !reduceMotion ? 70 : 0)
         }
         .padding(.horizontal, 24)
         .padding(.top, 8)
