@@ -12,8 +12,8 @@
 
 ### Как разместить в Coolify
 
-1. Новое приложение из этого репозитория, Base Directory `/site`, Build Pack `Dockerfile`, порт `80`.
-2. Переменные сборки (Build Variable): `SUPPORT_EMAIL` и `PUBLISHER` (имя продавца, как в App Store).
+1. Новое приложение из Git, Build pack `Dockerfile`, Ports Exposes `80`. Из этого репозитория: Base Directory `/site`. Если файлы `site/` лежат в отдельном репозитории: `/`.
+2. Переменные `SUPPORT_EMAIL` и `PUBLISHER` (имя продавца, как в App Store), доступные при сборке (Available during build) и переданные как Build arguments, а не как секреты: образ читает их через `ARG`.
 3. Домен с HTTPS. Главная должна открываться по своему адресу без переадресации на другой домен: [требование Google](https://support.google.com/cloud/answer/13807376?hl=en).
 4. Проверить: `/`, `/privacy`, `/terms`, `/support` открываются, `/nope` отвечает 404, в подвале настоящие имя и почта.
 
