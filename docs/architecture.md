@@ -138,7 +138,7 @@ SwiftUI, один код для iPhone, iPad и Mac. Swift 5, изоляция �
 | `AccountViews.swift` | экран счёта и его правка |
 | `LanguageViews.swift` | выбор языка в настройках и во вступлении |
 | `SettingsView.swift`, `MoreViews.swift`, `ProfileView.swift` | настройки и их экраны, «О приложении», вход и профиль |
-| `IntroView.swift`, `IntroScenes.swift`, `PlusBridge.swift`, `OnboardingView.swift` | вступление, переход к «Плюсу», выбор валюты |
+| `IntroView.swift`, `IntroScenes.swift`, `PlusBridge.swift`, `OnboardingView.swift`, `ReminderOfferView.swift` | вступление, переход к «Плюсу», выбор валюты, предложение уведомлений |
 | `PaywallView.swift`, `PlusStory.swift` | экран подписки |
 
 ### `Hamyon/Design`

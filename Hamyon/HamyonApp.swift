@@ -42,6 +42,10 @@ import AppKit
         }
         // A demo or a test is nobody's choice of a language.
         if !LaunchArguments.contains("-HamyonInMemory") { Language.shared.keepRussianForOldUsers(isSetUp: store.book.isSetUp) }
+        // Not when the file could not be read: that is an old user, whose reminders must not be lost.
+        if !LaunchArguments.contains("-HamyonInMemory"), store.blockedReason == nil, store.loadProblem == nil {
+            ReminderSettings.shared.settle(isSetUp: store.book.isSetUp)
+        }
         startSync(store)
         return store
     }
@@ -112,6 +116,8 @@ import AppKit
                         AppBackground()
                         ContentUnavailableView("Данные не открыты", systemImage: "exclamationmark.lock", description: Text(reason))
                     }
+                } else if store.book.isSetUp, !ReminderSettings.shared.offered {
+                    ReminderOfferView()
                 } else if store.book.isSetUp {
                     RootView()
                 } else if showIntro {

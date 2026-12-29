@@ -1,23 +1,64 @@
 import Foundation
 import Observation
+import SwiftUI
 import UserNotifications
 
-/// Which reminders the user wants, kept on the device.
+/// Which reminders the user wants, kept on the device. All are off until the user agrees to them.
 @Observable
 final class ReminderSettings {
-    static let shared = ReminderSettings()
+    static let shared: ReminderSettings = {
+        guard LaunchArguments.contains("-HamyonInMemory") else { return ReminderSettings(defaults: .standard) }
+        // Tests and demos have payment reminders on; the offer comes only when it is asked for.
+        let settings = ReminderSettings(defaults: nil)
+        settings.settle(isSetUp: !LaunchArguments.contains("-HamyonReminderOffer"))
+        return settings
+    }()
 
-    var payments: Bool { didSet { UserDefaults.standard.set(payments, forKey: "HamyonRemindPayments") } }
-    var debts: Bool { didSet { UserDefaults.standard.set(debts, forKey: "HamyonRemindDebts") } }
-    var budgets: Bool { didSet { UserDefaults.standard.set(budgets, forKey: "HamyonRemindBudgets") } }
-    var loans: Bool { didSet { UserDefaults.standard.set(loans, forKey: "HamyonRemindLoans") } }
+    /// nil keeps everything in memory.
+    private let defaults: UserDefaults?
 
-    private init() {
-        let defaults = UserDefaults.standard
-        payments = defaults.object(forKey: "HamyonRemindPayments") as? Bool ?? true
-        debts = defaults.object(forKey: "HamyonRemindDebts") as? Bool ?? false
-        budgets = defaults.object(forKey: "HamyonRemindBudgets") as? Bool ?? false
-        loans = defaults.object(forKey: "HamyonRemindLoans") as? Bool ?? true
+    var payments: Bool { didSet { defaults?.set(payments, forKey: "HamyonRemindPayments") } }
+    var debts: Bool { didSet { defaults?.set(debts, forKey: "HamyonRemindDebts") } }
+    var budgets: Bool { didSet { defaults?.set(budgets, forKey: "HamyonRemindBudgets") } }
+    var loans: Bool { didSet { defaults?.set(loans, forKey: "HamyonRemindLoans") } }
+    /// Whether the user has answered the offer that follows the choice of the main currency.
+    var offered: Bool { didSet { defaults?.set(offered, forKey: "HamyonRemindersOffered") } }
+
+    init(defaults: UserDefaults?) {
+        self.defaults = defaults
+        func saved(_ key: String) -> Bool? { defaults?.object(forKey: key) as? Bool }
+        payments = saved("HamyonRemindPayments") ?? false
+        debts = saved("HamyonRemindDebts") ?? false
+        budgets = saved("HamyonRemindBudgets") ?? false
+        loans = saved("HamyonRemindLoans") ?? false
+        offered = saved("HamyonRemindersOffered") ?? true
+    }
+
+    /// The first launch of a build with the offer. In earlier builds payments and loans were on from the start:
+    /// who already keeps a book goes on getting them and is not asked; a new user is asked.
+    func settle(isSetUp: Bool) {
+        guard defaults?.object(forKey: "HamyonRemindersOffered") == nil else { return }
+        if isSetUp {
+            payments = defaults?.object(forKey: "HamyonRemindPayments") as? Bool ?? true
+            loans = defaults?.object(forKey: "HamyonRemindLoans") as? Bool ?? true
+        }
+        offered = isSetUp
+    }
+
+    func turnAllOn() { (payments, debts, budgets, loans) = (true, true, true, true) }
+
+    /// After «Стереть всё» the app begins as on a new device.
+    func reset() { (payments, debts, budgets, loans, offered) = (false, false, false, false, false) }
+}
+
+extension Binding where Value == Bool {
+    /// For the «Напоминать» switch of one payment or loan: turned on by hand, it also turns on that kind of reminders,
+    /// otherwise nothing would come.
+    func turningOn(_ kind: ReferenceWritableKeyPath<ReminderSettings, Bool>) -> Binding<Bool> {
+        Binding(get: { wrappedValue }, set: { on in
+            wrappedValue = on
+            if on { ReminderSettings.shared[keyPath: kind] = true }
+        })
     }
 }
 
@@ -262,6 +303,9 @@ final class Notifier {
         default: return (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         }
     }
+
+    /// The user has said no to the system's question; it will not be asked again.
+    func isForbidden() async -> Bool { await center.notificationSettings().authorizationStatus == .denied }
 
     private func deliver(_ notices: [Notice], now: Bool) async {
         guard !notices.isEmpty, await authorized() else { return }

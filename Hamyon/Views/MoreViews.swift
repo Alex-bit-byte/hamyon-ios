@@ -882,7 +882,7 @@ extension DataManager {
             choices.append(DialogChoice(title: tr("Выбрать месяц…"), icon: "calendar", kind: .primary) { choosingMonth = true })
         }
         // This menu is the confirmation: a second one had the same button in the same place and looked like a missed tap.
-        choices.append(DialogChoice(title: tr("Стереть всё"), icon: "trash") { store.eraseAll(); AppTheme.shared.reset() })
+        choices.append(DialogChoice(title: tr("Стереть всё"), icon: "trash") { store.eraseAll(); AppTheme.shared.reset(); ReminderSettings.shared.reset() })
         return choices
     }
 }
@@ -964,6 +964,13 @@ struct RemindersForm: View {
     @Environment(Store.self) private var store
     @State private var allowed: Bool?
 
+    /// The system asks its question only when at least one kind is on.
+    private func check() async {
+        let settings = ReminderSettings.shared
+        if settings.payments || settings.debts || settings.budgets || settings.loans { _ = await Notifier.shared.authorized() }
+        allowed = await !Notifier.shared.isForbidden()
+    }
+
     var body: some View {
         @Bindable var settings = ReminderSettings.shared
         Form {
@@ -990,9 +997,12 @@ struct RemindersForm: View {
         .background { AppBackground() }
         .navigationTitle(tr("Напоминания"))
         .inlineTitle()
-        .task { allowed = await Notifier.shared.authorized() }
+        .task { await check() }
         .onChange(of: [settings.payments, settings.debts, settings.budgets, settings.loans]) {
-            Task { await Notifier.shared.reschedule(store.book) }
+            Task {
+                await check()
+                await Notifier.shared.reschedule(store.book)
+            }
         }
     }
 }

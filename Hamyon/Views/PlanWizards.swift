@@ -143,7 +143,7 @@ struct BudgetWizard: View {
 
 struct PlannedWizard: View {
     @Environment(Store.self) private var store
-    @State private var draft = PlannedPayment(name: "", amount: 0, accountID: UUID(), startDate: .now, remind: true)
+    @State private var draft = PlannedPayment(name: "", amount: 0, accountID: UUID(), startDate: .now, remind: ReminderSettings.shared.payments)
     @State private var amountText = ""
     @State private var typedName: String?
     @State private var more = false
@@ -218,7 +218,7 @@ struct PlannedWizard: View {
                     TextField("Название", text: Binding(get: { name }, set: { typedName = $0 })).card(padding: 14)
                     VStack(spacing: 12) {
                         Toggle("Записывать самому", isOn: $draft.autoConfirm)
-                        Toggle("Напоминать", isOn: $draft.remind)
+                        Toggle("Напоминать", isOn: $draft.remind.turningOn(\.payments))
                         Button { withAnimation { more.toggle() } } label: {
                             HStack {
                                 Text("Подробности")
@@ -530,7 +530,7 @@ struct DebtWizard: View {
 struct LoanWizard: View {
     @Environment(Store.self) private var store
     @State private var draft = Loan(name: "", principal: 0, annualRate: 0, termMonths: 12, start: .now,
-                                    firstPayment: shifted(.now, .month, 1), accountID: UUID(), remind: true)
+                                    firstPayment: shifted(.now, .month, 1), accountID: UUID(), remind: ReminderSettings.shared.loans)
     @State private var principalText = ""
     @State private var rateText = "24"
     @State private var termText = "12"
@@ -686,7 +686,7 @@ struct LoanWizard: View {
                     }
                     VStack(spacing: 10) {
                         Toggle("Зачислить сумму на счёт", isOn: $credit)
-                        Toggle("Напоминать", isOn: $draft.remind)
+                        Toggle("Напоминать", isOn: $draft.remind.turningOn(\.loans))
                         Toggle("Списывать самому", isOn: $draft.autoPay)
                     }
                     .card(padding: 14)

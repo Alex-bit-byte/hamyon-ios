@@ -1761,6 +1761,22 @@
         }
       }
     },
+    "Бюджет «Продукты»: 80 %" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Groceries” budget: 80%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бюджет «Продукты»: 80 %"
+          }
+        }
+      }
+    },
     "Бюджет по вашим тратам" : {
       "localizations" : {
         "en" : {
@@ -2579,6 +2595,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turn on Plus (test)"
+          }
+        }
+      }
+    },
+    "Включить уведомления" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on notifications"
           }
         }
       }
@@ -4944,6 +4970,16 @@
         }
       }
     },
+    "Завтра: Интернет" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow: Internet"
+          }
+        }
+      }
+    },
     "Загородный дом" : {
       "localizations" : {
         "en" : {
@@ -6411,6 +6447,16 @@
         }
       }
     },
+    "Когда лимит почти потрачен" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the limit is almost spent"
+          }
+        }
+      }
+    },
     "Когда нужны деньги?" : {
       "localizations" : {
         "en" : {
@@ -7720,6 +7766,16 @@
         }
       }
     },
+    "Можно изменить в «Настройки → Уведомления»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change this in Settings → Notifications."
+          }
+        }
+      }
+    },
     "Можно отложить" : {
       "localizations" : {
         "en" : {
@@ -8516,6 +8572,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Don't move money"
+          }
+        }
+      }
+    },
+    "Не держите всё в голове" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t keep it all in your head"
           }
         }
       }
@@ -9759,6 +9825,16 @@
         }
       }
     },
+    "Открыть настройки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
     "Открыть снова" : {
       "localizations" : {
         "en" : {
@@ -10404,6 +10480,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Payments before today count as paid and aren't added to transactions."
+          }
+        }
+      }
+    },
+    "Платежи и кредиты: накануне и в день" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payments and loans: the day before and on the day"
           }
         }
       }
@@ -12504,6 +12590,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "With online rate"
+          }
+        }
+      }
+    },
+    "С напоминаниями проще управлять деньгами: платежи проходят вовремя, а бюджет не заканчивается внезапно." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Money is easier to manage with reminders: payments go out on time and the budget never runs out by surprise."
           }
         }
       }
@@ -15897,6 +15993,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What kind of account?"
+          }
+        }
+      }
+    },
+    "Чтобы вернуть или получить вовремя" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To pay back or get paid back on time"
           }
         }
       }

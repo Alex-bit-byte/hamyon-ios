@@ -390,7 +390,7 @@ struct LoanForm: View {
                     }
                     Stepper("Уже выплачено платежей: \(draft.handled)", value: Binding(get: { draft.handled },
                             set: { draft.handled = $0; paidChosen = true }), in: 0...max(1, draft.termMonths))
-                    Toggle("Напоминать о платежах", isOn: $draft.remind)
+                    Toggle("Напоминать о платежах", isOn: $draft.remind.turningOn(\.loans))
                     Toggle("Списывать автоматически", isOn: $draft.autoPay)
                     TextField("Заметка", text: $draft.note, axis: .vertical)
                 } footer: {

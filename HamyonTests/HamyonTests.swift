@@ -781,6 +781,35 @@ struct LoanTests {
 // MARK: - Reminders: options, targets, inbox
 
 struct ReminderOptionTests {
+    private func settings(_ saved: [String: Bool] = [:], isSetUp: Bool) -> (ReminderSettings, UserDefaults) {
+        let name = "HamyonReminderTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        for (key, value) in saved { defaults.set(value, forKey: key) }
+        let settings = ReminderSettings(defaults: defaults)
+        settings.settle(isSetUp: isSetUp)
+        return (settings, defaults)
+    }
+
+    @Test func aNewUserHasRemindersOffAndIsAsked() {
+        let (fresh, defaults) = settings(isSetUp: false)
+        #expect([fresh.payments, fresh.debts, fresh.budgets, fresh.loans, fresh.offered] == [false, false, false, false, false])
+        // Closed on the offer, with the currency already chosen: asked again, still off.
+        let again = ReminderSettings(defaults: defaults)
+        again.settle(isSetUp: true)
+        #expect([again.payments, again.loans, again.offered] == [false, false, false])
+        again.offered = true
+        #expect(ReminderSettings(defaults: defaults).offered)
+    }
+
+    @Test func anOldUserKeepsTheRemindersAndIsNotAsked() {
+        let (untouched, defaults) = settings(isSetUp: true)
+        #expect([untouched.payments, untouched.debts, untouched.budgets, untouched.loans, untouched.offered] == [true, false, false, true, true])
+        #expect(ReminderSettings(defaults: defaults).payments, "on after the next launch too")
+        let (chosen, _) = settings(["HamyonRemindPayments": false, "HamyonRemindBudgets": true], isSetUp: true)
+        #expect([chosen.payments, chosen.budgets, chosen.loans] == [false, true, true])
+    }
+
     @Test func newPaymentsAndLoansDoNotRemindByDefault() {
         let (_, cash, _, _, _) = sample()
         #expect(PlannedPayment(name: "A", amount: 1, accountID: cash, startDate: date("2026-11-10")).remind == false)

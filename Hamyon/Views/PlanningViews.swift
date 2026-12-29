@@ -861,7 +861,7 @@ struct PlannedForm: View {
                         }
                     }
                     Toggle("Записывать автоматически", isOn: $draft.autoConfirm)
-                    Toggle("Напоминать о платеже", isOn: $draft.remind)
+                    Toggle("Напоминать о платеже", isOn: $draft.remind.turningOn(\.payments))
                     if draft.remind {
                         Toggle("Накануне", isOn: Binding(get: { draft.remindsDayBefore }, set: { draft.remindDayBefore = $0 }))
                         Toggle("В день платежа", isOn: Binding(get: { draft.remindsOnDay }, set: { draft.remindOnDay = $0 }))
