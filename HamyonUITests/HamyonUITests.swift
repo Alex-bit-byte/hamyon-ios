@@ -537,8 +537,11 @@ final class HamyonUITests: XCTestCase {
 
         button(containing: "Магазин у дома, разная").tap()
         app.buttons["Другая сумма"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 4), "the amount step of a new record")
-        app.buttons["Отмена"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 4), "the keys open in the same window")
+        app.buttons["1"].tap()
+        app.buttons["Сохранить"].firstMatch.tap()
+        XCTAssertTrue(text(containing: "Магазин у дома, 1").waitForExistence(timeout: 3))
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 8))
 
         let add = app.buttons["Добавить свою трату"].firstMatch
         scroll(to: add)

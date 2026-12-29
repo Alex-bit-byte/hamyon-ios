@@ -136,6 +136,13 @@ struct FittedSheet<Content: View>: View {
     @ViewBuilder let content: Content
     @State private var inside: CGFloat = 130
     @State private var bar: CGFloat = 70
+    #if os(iOS)
+    /// The sheet stands still: from here on a change of the content moves it smoothly.
+    @State private var risen = false
+    /// The height being left while the sheet moves to a new one. The system glides only between two known heights.
+    @State private var leaving: CGFloat?
+    @State private var selected = PresentationDetent.height(200)
+    #endif
 
     /// The home indicator's strip, taken from the screen: inside a rising sheet it reads zero until the end,
     /// and the sheet would drop by it with a jerk. On the iPad the sheet stands clear of the strip.
@@ -148,6 +155,10 @@ struct FittedSheet<Content: View>: View {
         return 0
         #endif
     }
+
+    #if os(iOS)
+    private var height: CGFloat { bar + inside - home }
+    #endif
 
     var body: some View {
         #if os(macOS)
@@ -166,7 +177,21 @@ struct FittedSheet<Content: View>: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
         // The sheet itself is painted: a background of the content reached the bottom strip only once the sheet stood still.
         .presentationBackground { AppBackground() }
-        .presentationDetents([.height(bar + inside - home)])
+        .presentationDetents(Set([height, leaving ?? height].map { PresentationDetent.height($0) }), selection: $selected)
+        .presentationDragIndicator(.hidden)
+        .onChange(of: height, initial: true) { old, new in
+            if risen, old != new { leaving = old }
+            selected = .height(new)
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(600))
+            risen = true
+        }
+        .task(id: leaving) {
+            guard leaving != nil else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { leaving = nil }
+        }
         #endif
     }
 }

@@ -11,6 +11,12 @@
             "state" : "translated",
             "value" : "%@%%"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %%"
+          }
         }
       }
     },
@@ -20,6 +26,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@%% per year"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %% годовых"
           }
         }
       }
@@ -31,6 +43,12 @@
             "state" : "translated",
             "value" : "%@%% per year, %@"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %% годовых, %@"
+          }
         }
       }
     },
@@ -40,6 +58,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@%% since month start"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %% с начала месяца"
           }
         }
       }
@@ -185,6 +209,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld%%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %%"
           }
         }
       }
@@ -478,6 +508,12 @@
             "state" : "translated",
             "value" : "100%"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 %"
+          }
         }
       }
     },
@@ -617,6 +653,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "<1%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<1 %"
           }
         }
       }
@@ -1709,6 +1751,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budget “%@”: %lld%%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бюджет «%@»: %lld %%"
           }
         }
       }
@@ -7845,6 +7893,12 @@
             "state" : "translated",
             "value" : "10% less on non-essential spending."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На 10 % меньше там, где траты не обязательные."
+          }
         }
       }
     },
@@ -7854,6 +7908,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "20% less on non-essential spending."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На 20 % меньше там, где траты не обязательные."
           }
         }
       }
@@ -11454,6 +11514,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Warn from %lld%%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предупредить с %lld %%"
           }
         }
       }
@@ -16095,6 +16161,12 @@
             "state" : "translated",
             "value" : "This is %lld%% of what's left: the rest stays as a cushion for the unexpected."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это %lld %% остатка: остальное остаётся запасом на непредвиденное."
+          }
         }
       }
     },
@@ -16395,6 +16467,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "save %lld%%"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "выгоднее на %lld %%"
           }
         }
       }

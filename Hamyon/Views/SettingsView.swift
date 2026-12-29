@@ -216,12 +216,17 @@ struct NotificationsView: View {
                                         .foregroundStyle(Palette.accent)
                                         .frame(width: 22)
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(notice.title).fontWeight(.semibold).foregroundStyle(.primary)
-                                        Text(notice.body).font(.app(.subheadline)).foregroundStyle(Palette.note)
+                                        // Notices saved by earlier builds have a plain space there: the sign went to the next line alone.
+                                        Text(notice.title.replacingOccurrences(of: " %", with: "\u{A0}%")).fontWeight(.semibold).foregroundStyle(.primary)
+                                        // The time stands by the second line, so the title has the whole width of the card.
+                                        HStack(alignment: .lastTextBaseline, spacing: 8) {
+                                            Text(notice.body).font(.app(.subheadline))
+                                            Spacer(minLength: 0)
+                                            Text(notice.date.formatted(.dateTime.hour().minute().locale(Language.shared.locale)))
+                                                .font(.app(.caption)).fixedSize()
+                                        }
+                                        .foregroundStyle(Palette.note)
                                     }
-                                    Spacer(minLength: 8)
-                                    Text(notice.date.formatted(.dateTime.hour().minute().locale(Language.shared.locale)))
-                                        .font(.app(.caption)).foregroundStyle(Palette.note)
                                 }
                                 .padding(.vertical, 2)
                                 .contentShape(Rectangle())
@@ -229,6 +234,7 @@ struct NotificationsView: View {
                             .buttonStyle(.plain)
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) { inbox.dismiss(notice.id) } label: { Label("Удалить", systemImage: "trash") }
+                                    .tint(Palette.expense)
                             }
                         }
                     } header: {

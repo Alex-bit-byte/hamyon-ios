@@ -27,12 +27,6 @@ struct FrequentExpense: Identifiable, Equatable {
         record.paymentType = paymentType
         return record
     }
-
-    /// Fills the record form when another amount has to be typed.
-    var template: RecordTemplate {
-        RecordTemplate(name: name, accountID: accountID, categoryID: categoryID, payee: payee, note: note,
-                       labelIDs: labelIDs, paymentType: paymentType)
-    }
 }
 
 extension Book {
