@@ -19,14 +19,14 @@ enum DemoData {
         var book = DefaultData.book(base: "TJS")
         book.currencies.append(Currency(code: "USD", rate: Decimal(string: "10.95") ?? 11))
         let cash = book.accounts[0].id
-        let card = Account(name: "Карта Алиф", kind: .card, currency: "TJS", initialBalance: 4200_00, color: 2, order: 1)
+        let card = Account(name: "Карта", kind: .card, currency: "TJS", initialBalance: 4200_00, color: 2, order: 1)
         let dollars = Account(name: "Доллары", kind: .savings, currency: "USD", initialBalance: 600_00, color: 4, order: 2)
         book.accounts += [card, dollars]
         // `-HamyonManyAccounts`: seven accounts, to see how Home holds them.
         if ProcessInfo.processInfo.arguments.contains("-HamyonManyAccounts") {
             book.accounts += [Account(name: "Сбережения", kind: .savings, currency: "TJS", initialBalance: 21_420_00, color: 7, order: 3),
                               Account(name: "Инвестиции", kind: .savings, currency: "USD", initialBalance: 2000_00, color: 8, order: 4),
-                              Account(name: "Корти милли", kind: .card, currency: "TJS", initialBalance: 14_801_16, color: 3, order: 5),
+                              Account(name: "Вторая карта", kind: .card, currency: "TJS", initialBalance: 14_801_16, color: 3, order: 5),
                               Account(name: "Кредитная карта", kind: .card, currency: "TJS", initialBalance: -1_250_00, color: 5, order: 6)]
         }
         book.accounts[0].initialBalance = 850_00
@@ -92,7 +92,7 @@ enum DemoData {
                                    categoryID: book.categories.first { $0.name == "Долги и займы" && $0.kind == .income }?.id,
                                    date: day(8), note: "Возврат долга: Фаррух", payee: "Фаррух", debtID: debt.id))
         let loanStart = calendar.date(byAdding: .month, value: -3, to: now) ?? now
-        book.loans = [Loan(name: "Автокредит", lender: "Банк Эсхата", principal: 30_000_00, annualRate: 18, termMonths: 24, scheme: .annuity,
+        book.loans = [Loan(name: "Автокредит", lender: "Банк", principal: 30_000_00, annualRate: 18, termMonths: 24, scheme: .annuity,
                            start: loanStart, firstPayment: calendar.date(byAdding: .month, value: 1, to: loanStart) ?? now,
                            accountID: card.id, handled: 2, color: 2)]
         book.templates = [RecordTemplate(name: "Кофе", amount: 18_00, accountID: card.id, categoryID: category("Кофе"), payee: "Кофейня")]
