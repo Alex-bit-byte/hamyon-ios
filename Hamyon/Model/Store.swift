@@ -313,6 +313,15 @@ extension Store {
         }
     }
 
+    /// Saves the account together with the balance the user counted on it, see `Book.setBalance`.
+    func save(_ account: Account, balance: Minor, recorded: Bool) {
+        update { book in
+            guard let index = book.accounts.firstIndex(where: { $0.id == account.id }) else { return }
+            book.accounts[index] = account
+            book.setBalance(of: account.id, to: balance, recorded: recorded)
+        }
+    }
+
     /// Removes an account and everything that only makes sense with it. The last account stays.
     func delete(account id: UUID) {
         guard book.accounts.count > 1 else { return }

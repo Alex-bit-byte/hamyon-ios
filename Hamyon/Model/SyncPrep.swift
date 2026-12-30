@@ -142,6 +142,8 @@ extension DefaultData {
 
     static let debtsCategoryName = "Долги и займы"
     static let goalsCategoryName = "Цели и накопления"
+    static let otherExpenseName = "Прочее"
+    static let otherIncomeName = "Другой доход"
 }
 
 extension Book {
@@ -158,6 +160,18 @@ extension Book {
         if categories.contains(where: { $0.id == stable }) { return stable }
         if let named = categories.first(where: { spellings(DefaultData.goalsCategoryName).contains($0.name) && $0.parentID == nil && $0.kind == kind }) { return named.id }
         categories.append(Category(id: stable, name: Language.shared.text(DefaultData.goalsCategoryName), kind: kind, icon: "flag.fill", color: 3))
+        return stable
+    }
+
+    /// The category for money of unknown origin: «Прочее» or «Другой доход», the one the user named the same,
+    /// or the starting one made again if it was deleted. The same on every device.
+    mutating func otherCategoryID(_ kind: CategoryKind) -> UUID {
+        let name = kind == .income ? DefaultData.otherIncomeName : DefaultData.otherExpenseName
+        let stable = DefaultData.categoryID(name, kind: kind)
+        if categories.contains(where: { $0.id == stable }) { return stable }
+        if let named = categories.first(where: { spellings(name).contains($0.name) && $0.parentID == nil && $0.kind == kind }) { return named.id }
+        categories.append(Category(id: stable, name: Language.shared.text(name), kind: kind,
+                                   icon: kind == .income ? "plus.circle.fill" : "square.grid.2x2.fill", color: kind == .income ? 2 : 6))
         return stable
     }
 

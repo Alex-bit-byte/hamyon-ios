@@ -89,6 +89,14 @@ struct AccountDetailView: View {
     }
 }
 
+/// A balance typed over the counted one, waiting for the answer where the difference comes from.
+private struct BalanceCorrection: Identifiable {
+    let id = UUID()
+    let account: Account
+    let balance: Minor
+    let difference: Minor
+}
+
 /// New or existing account.
 struct AccountForm: View {
     let account: Account?
@@ -104,6 +112,7 @@ struct AccountForm: View {
     @State private var amountFocus = false
     @State private var confirmingDelete = false
     @State private var problem: String?
+    @State private var correction: BalanceCorrection?
 
     private var book: Book { store.book }
 
@@ -139,7 +148,7 @@ struct AccountForm: View {
                 } header: {
                     Text(account == nil ? "Сколько было на счёте до первой записи" : "Сколько на счёте сейчас")
                 } footer: {
-                    if account != nil { Text("Здесь остаток со всеми записями. Если поменять, разница уйдёт в начальный баланс, новая запись не создаётся.") }
+                    if account != nil { Text("Здесь остаток со всеми записями. Если поменять, приложение спросит, записать ли разницу доходом или расходом.") }
                 }
                 .cardRows()
                 ListSection(tr("Цвет")) {
@@ -191,7 +200,24 @@ struct AccountForm: View {
             .alert(tr("Проверьте счёт"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(problem ?? "") }
+            .appDialog(item: $correction, title: { correction in
+                let amount = Money.format(abs(correction.difference), correction.account.currency)
+                return correction.difference > 0 ? tr("На \(amount) больше") : tr("На \(amount) меньше")
+            }, message: { correction in
+                correction.difference > 0
+                    ? tr("Если деньги пришли, запишите доход. Если раньше была введена неверная сумма, исправьте остаток: в доходы он не попадёт.")
+                    : tr("Если деньги потрачены, запишите расход. Если раньше была введена неверная сумма, исправьте остаток: в расходы он не попадёт.")
+            }) { correction in
+                [DialogChoice(title: correction.difference > 0 ? tr("Записать доходом") : tr("Записать расходом"),
+                              icon: "square.and.pencil", kind: .primary) { finish(correction, recorded: true) },
+                 DialogChoice(title: tr("Просто исправить остаток"), icon: "equal.circle", kind: .primary) { finish(correction, recorded: false) }]
+            }
         }
+    }
+
+    private func finish(_ correction: BalanceCorrection, recorded: Bool) {
+        store.save(correction.account, balance: correction.balance, recorded: recorded)
+        close()
     }
 
     /// Amounts are kept in the currency of the account, so it cannot change under them.
@@ -204,7 +230,7 @@ struct AccountForm: View {
     private func prepare() {
         if let account {
             draft = account
-            // The balance as it is now, with the records; saving turns a change of it into the starting balance.
+            // The balance as it is now, with the records; saving asks where a change of it comes from.
             let current = book.balance(of: account.id)
             balanceText = Money.editable(abs(current))
             balanceNegative = current < 0
@@ -229,8 +255,14 @@ struct AccountForm: View {
         account.name = name
         let entered = balanceNegative ? -amount : amount
         if let existing = self.account {
-            // The entered figure is the balance now: the difference to the current one moves the starting balance.
-            account.initialBalance = existing.initialBalance + (entered - book.balance(of: existing.id))
+            // The entered figure is the balance now. Only the user knows where the difference comes from.
+            let difference = entered - book.balance(of: existing.id)
+            if difference != 0, account.currency == existing.currency {
+                keypadShown = false
+                correction = BalanceCorrection(account: account, balance: entered, difference: difference)
+                return
+            }
+            account.initialBalance = existing.initialBalance + difference
         } else {
             account.initialBalance = entered
         }

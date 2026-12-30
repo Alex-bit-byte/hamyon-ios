@@ -124,6 +124,31 @@ struct BalanceTests {
         #expect(balances[move.id] == book.balance(of: cash))
     }
 
+    @Test func aBalanceTypedByHandIsRecordedOrCorrected() {
+        var (book, cash, _, food, _) = sample()
+        let now = date("2026-12-10")
+        book.records = [Record(type: .expense, amount: 30_00, accountID: cash, categoryID: food, date: date("2026-12-02"))]
+        // 70 on the account. Corrected: no record, the starting balance moves.
+        var corrected = book
+        corrected.setBalance(of: cash, to: 100_00, recorded: false, now: now)
+        #expect(corrected.records.count == 1)
+        #expect(corrected.accounts[0].initialBalance == 130_00)
+        #expect(corrected.balance(of: cash, at: now.endOfDay) == 100_00)
+        // Recorded: more is income, less is an expense, the starting balance stays.
+        book.setBalance(of: cash, to: 100_00, recorded: true, now: now)
+        #expect(book.records.last?.type == .income)
+        #expect(book.records.last?.amount == 30_00)
+        #expect(book.category(book.records.last?.categoryID)?.kind == .income)
+        book.setBalance(of: cash, to: 40_00, recorded: true, now: now)
+        #expect(book.records.last?.type == .expense)
+        #expect(book.records.last?.amount == 60_00)
+        #expect(book.accounts[0].initialBalance == 100_00)
+        #expect(book.balance(of: cash, at: now.endOfDay) == 40_00)
+        // The same sum changes nothing.
+        book.setBalance(of: cash, to: 40_00, recorded: true, now: now)
+        #expect(book.records.count == 3)
+    }
+
     @Test func periodResultAddsUp() {
         var (book, cash, card, food, salary) = sample()
         let month = DateRange(start: date("2026-11-01").startOfDay, end: date("2026-12-01").startOfDay)

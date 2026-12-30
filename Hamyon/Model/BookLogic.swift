@@ -178,6 +178,21 @@ extension Book {
         }
     }
 
+    /// Makes the account hold `amount` today. `recorded` writes the difference as income or an expense of today;
+    /// otherwise the starting balance moves, and with it the balance of every day before.
+    mutating func setBalance(of accountID: UUID, to amount: Minor, recorded: Bool, now: Date = .now) {
+        guard let index = accounts.firstIndex(where: { $0.id == accountID }) else { return }
+        let difference = amount - balance(of: accountID, at: now.endOfDay)
+        guard difference != 0 else { return }
+        if recorded {
+            let kind: CategoryKind = difference > 0 ? .income : .expense
+            records.append(Record(type: difference > 0 ? .income : .expense, amount: abs(difference), accountID: accountID,
+                                  categoryID: otherCategoryID(kind), date: now, note: tr("Изменение суммы на счёте")))
+        } else {
+            accounts[index].initialBalance += difference
+        }
+    }
+
     /// What the records dated after today will change on the account; nil when there are none.
     func expected(on accountID: UUID, now: Date = .now) -> Minor? {
         let ahead = records.filter { $0.date >= now.endOfDay && ($0.accountID == accountID || $0.toAccountID == accountID) }

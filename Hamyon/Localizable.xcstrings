@@ -4756,6 +4756,26 @@
       },
       "extractionState" : "manual"
     },
+    "Если деньги потрачены, запишите расход. Если раньше была введена неверная сумма, исправьте остаток: в расходы он не попадёт." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the money was spent, record an expense. If the amount was wrong before, correct the balance: it will not count as spending."
+          }
+        }
+      }
+    },
+    "Если деньги пришли, запишите доход. Если раньше была введена неверная сумма, исправьте остаток: в доходы он не попадёт." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If money came in, record income. If the amount was wrong before, correct the balance: it will not count as income."
+          }
+        }
+      }
+    },
     "Если сумма каждый раз разная, оставьте ноль." : {
       "localizations" : {
         "en" : {
@@ -5303,6 +5323,16 @@
         }
       }
     },
+    "Записать доходом" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record as income"
+          }
+        }
+      }
+    },
     "Записать платёж" : {
       "localizations" : {
         "en" : {
@@ -5339,6 +5369,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Record expense"
+          }
+        }
+      }
+    },
+    "Записать расходом" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record as expense"
           }
         }
       }
@@ -5639,12 +5679,12 @@
         }
       }
     },
-    "Здесь остаток со всеми записями. Если поменять, разница уйдёт в начальный баланс, новая запись не создаётся." : {
+    "Здесь остаток со всеми записями. Если поменять, приложение спросит, записать ли разницу доходом или расходом." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This is the balance including all transactions. If you change it, the difference goes into the starting balance; no transaction is created."
+            "value" : "This is the balance including all transactions. If you change it, the app asks whether to record the difference as income or an expense."
           }
         }
       }
@@ -5791,6 +5831,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change"
+          }
+        }
+      }
+    },
+    "Изменение суммы на счёте" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balance change"
           }
         }
       }
@@ -7992,12 +8042,32 @@
         }
       }
     },
+    "На %@ больше" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ more"
+          }
+        }
+      }
+    },
     "На %@ больше, чем к %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ more than by %@"
+          }
+        }
+      }
+    },
+    "На %@ меньше" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ less"
           }
         }
       }
@@ -12163,6 +12233,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forgive debt?"
+          }
+        }
+      }
+    },
+    "Просто исправить остаток" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just correct the balance"
           }
         }
       }
