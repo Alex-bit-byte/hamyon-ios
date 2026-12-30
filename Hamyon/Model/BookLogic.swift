@@ -154,7 +154,37 @@ extension Book {
 
 // MARK: - Balances
 
+/// Where the money on a new account comes from.
+enum OpeningMoney: Equatable {
+    /// It was there before the account got into the book: the starting balance.
+    case existing
+    /// It came today. Nil is «Другой доход».
+    case income(categoryID: UUID?)
+    /// It was moved from another account of the book.
+    case transfer(from: UUID)
+}
+
 extension Book {
+    /// Adds a new account that holds `amount` today. Income and a transfer become records, so the account starts from zero.
+    mutating func open(_ account: Account, holding amount: Minor, money: OpeningMoney, now: Date = .now) {
+        var new = account
+        new.order = (accounts.map(\.order).max() ?? -1) + 1
+        new.initialBalance = 0
+        accounts.append(new)
+        switch money {
+        case .income(let categoryID) where amount > 0:
+            let category = categoryID ?? otherCategoryID(.income)
+            records.append(Record(type: .income, amount: amount, accountID: new.id, categoryID: category, date: now))
+        case .transfer(let from) where amount > 0 && self.account(from) != nil:
+            let currency = currency(of: from)
+            let taken = convert(amount, from: new.currency, to: currency)
+            records.append(Record(type: .transfer, amount: taken, accountID: from, toAccountID: new.id,
+                                  toAmount: currency == new.currency ? nil : amount, date: now))
+        default:
+            accounts[accounts.count - 1].initialBalance = amount
+        }
+    }
+
     /// How a record changes one account's balance, in that account's currency.
     func effect(of record: Record, on accountID: UUID) -> Minor {
         switch record.type {

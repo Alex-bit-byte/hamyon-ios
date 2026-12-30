@@ -2773,6 +2773,16 @@
         }
       }
     },
+    "Войдут в остаток счёта, но не в доходы." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts in the account balance, not as income."
+          }
+        }
+      }
+    },
     "Войти" : {
       "localizations" : {
         "en" : {
@@ -3215,6 +3225,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose the account the money goes to. It must differ from the first one."
+          }
+        }
+      }
+    },
+    "Выберите счёт, с которого перевели деньги." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the account the money was moved from."
           }
         }
       }
@@ -5529,6 +5549,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Record the payment once it's paid, or skip this time."
+          }
+        }
+      }
+    },
+    "Запишутся доходом сегодняшним числом." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded as income dated today."
           }
         }
       }
@@ -7896,6 +7926,16 @@
         }
       }
     },
+    "Можно оставить ноль." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can leave it at zero."
+          }
+        }
+      }
+    },
     "Можно отложить" : {
       "localizations" : {
         "en" : {
@@ -9106,6 +9146,16 @@
         }
       }
     },
+    "Новый доход" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New income"
+          }
+        }
+      }
+    },
     "Новый кредит" : {
       "localizations" : {
         "en" : {
@@ -9822,16 +9872,6 @@
         }
       }
     },
-    "Остаток до первой записи. Можно оставить ноль." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Balance before the first transaction. Zero is fine."
-          }
-        }
-      }
-    },
     "Остаток не вернётся, баланс счёта не изменится. Долг уйдёт в закрытые." : {
       "localizations" : {
         "en" : {
@@ -10051,6 +10091,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pay from?"
+          }
+        }
+      }
+    },
+    "Откуда эти деньги?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where is this money from?"
           }
         }
       }
@@ -10332,6 +10382,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transfer to “%@”"
+          }
+        }
+      }
+    },
+    "Перевод с другого счёта" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfer from another account"
           }
         }
       }
@@ -13877,6 +13937,26 @@
         }
       }
     },
+    "Спишется %@ по текущему курсу." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ will be taken at the current rate."
+          }
+        }
+      }
+    },
+    "Спишутся с другого счёта, общая сумма денег не изменится." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taken from another account; the total stays the same."
+          }
+        }
+      }
+    },
     "Спорт" : {
       "localizations" : {
         "en" : {
@@ -15291,6 +15371,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hold to change the amount"
+          }
+        }
+      }
+    },
+    "Уже были" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already had it"
           }
         }
       }

@@ -124,6 +124,36 @@ struct BalanceTests {
         #expect(balances[move.id] == book.balance(of: cash))
     }
 
+    @Test func moneyOnANewAccountIsOldIncomeOrTransfer() {
+        let (book, cash, _, _, salary) = sample()
+        let now = date("2026-12-10")
+        let new = Account(name: "Новая", currency: "USD")
+        let before = book.totalBalance(at: now.endOfDay)
+        // Was there before: only the starting balance.
+        var old = book
+        old.open(new, holding: 5_00, money: .existing, now: now)
+        #expect(old.records.isEmpty)
+        #expect(old.account(new.id)?.initialBalance == 5_00)
+        // Income: a record, and the account starts from zero.
+        var income = book
+        income.open(new, holding: 5_00, money: .income(categoryID: salary), now: now)
+        #expect(income.records.map(\.type) == [.income])
+        #expect(income.records.first?.categoryID == salary)
+        #expect(income.account(new.id)?.initialBalance == 0)
+        #expect(income.balance(of: new.id, at: now.endOfDay) == 5_00)
+        // A transfer from an account in another currency: the total stays.
+        var moved = book
+        moved.open(new, holding: 5_00, money: .transfer(from: cash), now: now)
+        #expect(moved.balance(of: cash, at: now.endOfDay) == 50_00)
+        #expect(moved.balance(of: new.id, at: now.endOfDay) == 5_00)
+        #expect(moved.totalBalance(at: now.endOfDay) == before)
+        // An account in the red is never income.
+        var owed = book
+        owed.open(new, holding: -5_00, money: .income(categoryID: salary), now: now)
+        #expect(owed.records.isEmpty)
+        #expect(owed.account(new.id)?.initialBalance == -5_00)
+    }
+
     @Test func aBalanceTypedByHandIsRecordedOrCorrected() {
         var (book, cash, _, food, _) = sample()
         let now = date("2026-12-10")

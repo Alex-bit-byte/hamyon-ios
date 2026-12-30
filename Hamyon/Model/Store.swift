@@ -313,6 +313,11 @@ extension Store {
         }
     }
 
+    /// A new account with money on it, see `Book.open`.
+    func open(_ account: Account, holding amount: Minor, money: OpeningMoney) {
+        update { $0.open(account, holding: amount, money: money) }
+    }
+
     /// Saves the account together with the balance the user counted on it, see `Book.setBalance`.
     func save(_ account: Account, balance: Minor, recorded: Bool) {
         update { book in
