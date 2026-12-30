@@ -158,8 +158,8 @@ extension Book {
 enum OpeningMoney: Equatable {
     /// It was there before the account got into the book: the starting balance.
     case existing
-    /// It came today. Nil is «Другой доход».
-    case income(categoryID: UUID?)
+    /// It came today, as «Другой доход».
+    case income
     /// It was moved from another account of the book.
     case transfer(from: UUID)
 }
@@ -172,8 +172,8 @@ extension Book {
         new.initialBalance = 0
         accounts.append(new)
         switch money {
-        case .income(let categoryID) where amount > 0:
-            let category = categoryID ?? otherCategoryID(.income)
+        case .income where amount > 0:
+            let category = otherCategoryID(.income)
             records.append(Record(type: .income, amount: amount, accountID: new.id, categoryID: category, date: now))
         case .transfer(let from) where amount > 0 && self.account(from) != nil:
             let currency = currency(of: from)

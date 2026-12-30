@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A new account is made in steps: the kind, the name and currency, what is on it and where it came from. Fixing one stays `AccountForm`.
+/// A new account is made in steps: the kind, the name and currency, what is on it. Saving asks where the money came from. Fixing one stays `AccountForm`.
 struct AccountScreen: View {
     let account: Account?
     /// Called with the id of an account that was just made, so a step screen can pick it.
@@ -29,26 +29,6 @@ private extension AccountKind {
     }
 }
 
-private enum MoneySource: CaseIterable {
-    case existing, income, transfer
-
-    var title: String {
-        switch self {
-        case .existing: tr("Уже были")
-        case .income: tr("Доход")
-        case .transfer: tr("Перевод")
-        }
-    }
-
-    var hint: String {
-        switch self {
-        case .existing: tr("Войдут в остаток счёта, но не в доходы.")
-        case .income: tr("Запишутся доходом сегодняшним числом.")
-        case .transfer: tr("Спишутся с другого счёта.")
-        }
-    }
-}
-
 private struct AccountWizard: View {
     var onCreated: ((UUID) -> Void)?
 
@@ -58,21 +38,16 @@ private struct AccountWizard: View {
     @State private var negative = false
     @State private var addingCurrency: CurrencyEditorRequest?
     @State private var started = false
-    @State private var source = MoneySource.existing
-    @State private var incomeCategoryID: UUID?
+    @State private var askingSource = false
+    @State private var pickingAccount = false
     @State private var fromID: UUID?
+    private let close = SheetCloser()
 
     private var book: Book { store.book }
 
     /// Money on a new account may have come today or from another account. Not asked while the book has no records:
     /// then everything on the accounts was there before.
-    private var offersSource: Bool { !draft.kind.isDebt && !book.records.isEmpty }
-    /// Income needs a category and a transfer an account: one more step. Most accounts do without it.
-    private var needsDetails: Bool { offersSource && balance > 0 && source != .existing }
-
-    private var amountHint: String {
-        offersSource && balance > 0 ? source.hint : tr("Можно оставить ноль.")
-    }
+    private var asksSource: Bool { balance > 0 && !draft.kind.isDebt && !book.records.isEmpty }
 
     private var balance: Minor {
         let amount = Money.parse(balanceText) ?? 0
@@ -81,16 +56,19 @@ private struct AccountWizard: View {
 
     var body: some View {
         let icons = [(draft.kind.icon, draft.color)]
-        WizardScreen(firstTitle: tr("Новый счёт"), title: tr("Счёт"), count: needsDetails ? 4 : 3, saveTitle: tr("Создать счёт"),
+        WizardScreen(firstTitle: tr("Новый счёт"), title: tr("Счёт"), count: 3, saveTitle: tr("Создать счёт"),
                      dirty: !draft.name.isEmpty || !balanceText.isEmpty,
                      problemTitle: tr("Проверьте счёт"),
                      problem: { step in
                          if step == 1, draft.name.trimmingCharacters(in: .whitespaces).isEmpty { return tr("Введите название счёта.") }
                          if step == 2, !balanceText.isEmpty, Money.parse(balanceText) == nil { return tr("Баланс введён неверно.") }
-                         if step == 3, source == .transfer, fromID == nil { return tr("Выберите счёт, с которого перевели деньги.") }
                          return nil
                      },
-                     onSave: save) { step in
+                     asksFirst: {
+                         askingSource = asksSource
+                         return askingSource
+                     },
+                     onSave: { save(.existing) }) { step in
             switch step {
             case 0:
                 WizardPage {
@@ -111,27 +89,26 @@ private struct AccountWizard: View {
                     ColorChoice(selection: $draft.color).card(padding: 14)
                     Toggle("Не учитывать в статистике", isOn: $draft.excludedFromStats).card(padding: 14)
                 }
-            case 3:
-                WizardPageWithSummary {
-                    WizardSummary(text: Money.format(balance, draft.currency), icons: icons, note: draft.name)
-                } content: {
-                    sourceDetails
-                }
             default:
                 VStack(spacing: 10) {
                     WizardSummary(text: draft.name, icons: icons, note: draft.currency).padding(.horizontal, 16)
                     WizardQuestion(draft.kind.isDebt ? tr("Сколько вы должны?") : tr("Сколько на счёте?"),
-                                   hint: amountHint)
+                                   hint: tr("Можно оставить ноль."))
                         .padding(.horizontal, 12)
                     WizardAmount(text: $balanceText, currency: draft.currency, tint: negative ? Palette.expense : .primary) {
-                        if offersSource {
-                            sourceChips
-                        } else if !draft.kind.isDebt {
+                        if !draft.kind.isDebt {
                             WizardChips(titles: [tr("Баланс отрицательный")], selected: negative ? 0 : -1) { _ in negative.toggle() }
                         }
                     }
                 }
             }
+        }
+        .appDialog(isPresented: $askingSource, title: tr("Откуда эти деньги?"),
+                   message: tr("Если они были у вас раньше, в доходы они не попадут."), choices: sources)
+        .sheet(isPresented: $pickingAccount) {
+            if let fromID { finish(.transfer(from: fromID)) }
+        } content: {
+            SourceAccountSheet(currency: draft.currency) { fromID = $0 }.appAppearance()
         }
         .entryPanel(item: $addingCurrency, height: 420) { CurrencyForm(code: $0.code).appAppearance() }
         // A currency added from here is the one the account is wanted in.
@@ -143,41 +120,16 @@ private struct AccountWizard: View {
             started = true
             draft.currency = book.baseCurrency
             draft.color = book.accounts.count
-            var copy = book
-            let other = copy.otherCategoryID(.income)
-            if book.category(other)?.hidden == false { incomeCategoryID = other }
-            let accounts = book.sortedAccounts()
-            if accounts.count == 1 { fromID = accounts[0].id }
         }
     }
 
-    /// Where the money comes from, and the balance below zero as the last choice: owed money comes from nowhere.
-    private var sourceChips: some View {
-        let sources = MoneySource.allCases
-        return WizardChips(titles: sources.map(\.title) + [tr("В минусе")],
-                           selected: negative ? sources.count : sources.firstIndex(of: source) ?? 0) { index in
-            negative = index == sources.count
-            source = negative ? .existing : sources[index]
+    private var sources: [DialogChoice] {
+        var choices = [DialogChoice(title: tr("Уже были"), icon: "clock.arrow.circlepath", kind: .primary) { finish(.existing) },
+                       DialogChoice(title: tr("Записать доходом"), icon: "square.and.pencil", kind: .primary) { finish(.income) }]
+        if !book.sortedAccounts().isEmpty {
+            choices.append(DialogChoice(title: tr("Перевод с другого счёта"), icon: "arrow.left.arrow.right", kind: .primary) { pickingAccount = true })
         }
-    }
-
-    @ViewBuilder private var sourceDetails: some View {
-        switch source {
-        case .existing:
-            EmptyView()
-        case .income:
-            WizardQuestion(tr("Категория"))
-            CategoryTiles(kind: .income, selected: incomeCategoryID.map { [$0] } ?? [],
-                          onPick: { incomeCategoryID = $0 }, onCreated: { incomeCategoryID = $0 })
-        case .transfer:
-            WizardQuestion(tr("С какого счёта"))
-            AccountTiles(selection: fromID) { fromID = $0 }
-            // Another currency: what leaves the other account is counted at today's rate.
-            if let from = book.account(fromID), from.currency != draft.currency {
-                let taken = Money.format(book.convert(balance, from: draft.currency, to: from.currency), from.currency)
-                Text("Спишется \(taken) по текущему курсу.").font(.app(.footnote)).foregroundStyle(Palette.note).padding(.horizontal, 4)
-            }
-        }
+        return choices
     }
 
     private var kindTiles: some View {
@@ -210,18 +162,55 @@ private struct AccountWizard: View {
         }
     }
 
-    private func save() {
+    private func finish(_ money: OpeningMoney) {
+        save(money)
+        close()
+    }
+
+    private func save(_ money: OpeningMoney) {
         var account = draft
         account.name = account.name.trimmingCharacters(in: .whitespaces)
-        var money = OpeningMoney.existing
-        if needsDetails {
-            switch source {
-            case .existing: break
-            case .income: money = .income(categoryID: incomeCategoryID)
-            case .transfer: if let fromID { money = .transfer(from: fromID) }
-            }
-        }
         store.open(account, holding: balance, money: money)
         onCreated?(account.id)
+    }
+}
+
+/// The account the money was moved from: a tap is the answer.
+private struct SourceAccountSheet: View {
+    let currency: String
+    let onPick: (UUID) -> Void
+
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            FittedSheet {
+                VStack(spacing: 10) {
+                    if store.book.sortedAccounts().contains(where: { $0.currency != currency }) {
+                        Text("Со счёта в другой валюте спишется по текущему курсу.")
+                            .font(.app(.footnote))
+                            .foregroundStyle(Palette.note)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 4)
+                    }
+                    AccountTiles(selection: nil) { id in
+                        onPick(id)
+                        dismiss()
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+            }
+            .navigationTitle(tr("С какого счёта?"))
+            .inlineTitle()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 360)
+        #endif
     }
 }

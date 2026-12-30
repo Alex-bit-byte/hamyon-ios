@@ -125,7 +125,7 @@ struct BalanceTests {
     }
 
     @Test func moneyOnANewAccountIsOldIncomeOrTransfer() {
-        let (book, cash, _, _, salary) = sample()
+        let (book, cash, _, _, _) = sample()
         let now = date("2026-12-10")
         let new = Account(name: "Новая", currency: "USD")
         let before = book.totalBalance(at: now.endOfDay)
@@ -136,9 +136,10 @@ struct BalanceTests {
         #expect(old.account(new.id)?.initialBalance == 5_00)
         // Income: a record, and the account starts from zero.
         var income = book
-        income.open(new, holding: 5_00, money: .income(categoryID: salary), now: now)
+        income.open(new, holding: 5_00, money: .income, now: now)
         #expect(income.records.map(\.type) == [.income])
-        #expect(income.records.first?.categoryID == salary)
+        let other = income.otherCategoryID(.income)
+        #expect(income.records.first?.categoryID == other)
         #expect(income.account(new.id)?.initialBalance == 0)
         #expect(income.balance(of: new.id, at: now.endOfDay) == 5_00)
         // A transfer from an account in another currency: the total stays.
@@ -149,7 +150,7 @@ struct BalanceTests {
         #expect(moved.totalBalance(at: now.endOfDay) == before)
         // An account in the red is never income.
         var owed = book
-        owed.open(new, holding: -5_00, money: .income(categoryID: salary), now: now)
+        owed.open(new, holding: -5_00, money: .income, now: now)
         #expect(owed.records.isEmpty)
         #expect(owed.account(new.id)?.initialBalance == -5_00)
     }

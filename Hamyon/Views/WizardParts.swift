@@ -14,6 +14,8 @@ struct WizardScreen<Content: View>: View {
     let dirty: Bool
     let problemTitle: String
     let problem: (Int) -> String?
+    /// True when saving waits for an answer: the screen that asked then saves and closes by itself.
+    var asksFirst: () -> Bool = { false }
     let onSave: () -> Void
     @ViewBuilder let content: (Int) -> Content
 
@@ -79,7 +81,10 @@ struct WizardScreen<Content: View>: View {
 
     private func next() {
         if let found = problem(index) { message = found; return }
-        if index < count - 1 { move(to: index + 1) } else { onSave(); close() }
+        if index < count - 1 { move(to: index + 1); return }
+        if asksFirst() { return }
+        onSave()
+        close()
     }
 }
 

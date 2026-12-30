@@ -2027,16 +2027,6 @@
         }
       }
     },
-    "В минусе" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Below zero"
-          }
-        }
-      }
-    },
     "В начале периода" : {
       "localizations" : {
         "en" : {
@@ -2783,16 +2773,6 @@
         }
       }
     },
-    "Войдут в остаток счёта, но не в доходы." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Counts in the account balance, not as income."
-          }
-        }
-      }
-    },
     "Войти" : {
       "localizations" : {
         "en" : {
@@ -3235,16 +3215,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose the account the money goes to. It must differ from the first one."
-          }
-        }
-      }
-    },
-    "Выберите счёт, с которого перевели деньги." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose the account the money was moved from."
           }
         }
       }
@@ -4806,6 +4776,16 @@
         }
       }
     },
+    "Если они были у вас раньше, в доходы они не попадут." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you had it before, it will not count as income."
+          }
+        }
+      }
+    },
     "Если сумма каждый раз разная, оставьте ноль." : {
       "localizations" : {
         "en" : {
@@ -5559,16 +5539,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Record the payment once it's paid, or skip this time."
-          }
-        }
-      }
-    },
-    "Запишутся доходом сегодняшним числом." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recorded as income dated today."
           }
         }
       }
@@ -10095,6 +10065,16 @@
         }
       }
     },
+    "Откуда эти деньги?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where is this money from?"
+          }
+        }
+      }
+    },
     "Отложить" : {
       "localizations" : {
         "en" : {
@@ -10372,6 +10352,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transfer to “%@”"
+          }
+        }
+      }
+    },
+    "Перевод с другого счёта" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfer from another account"
           }
         }
       }
@@ -13662,6 +13652,16 @@
         }
       }
     },
+    "Со счёта в другой валюте спишется по текущему курсу." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An account in another currency is charged at the current rate."
+          }
+        }
+      }
+    },
     "Собака" : {
       "localizations" : {
         "en" : {
@@ -13913,26 +13913,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Charge it for me"
-          }
-        }
-      }
-    },
-    "Спишется %@ по текущему курсу." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ will be taken at the current rate."
-          }
-        }
-      }
-    },
-    "Спишутся с другого счёта." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taken from another account."
           }
         }
       }
