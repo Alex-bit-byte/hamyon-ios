@@ -350,7 +350,20 @@ private struct NewCategoryTile: View {
     }
 }
 
+/// The small triangle that ties a row of subcategories to the tile above it.
+private struct TilePointer: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.closeSubpath()
+        }
+    }
+}
+
 /// Categories three in a row with a plus at the end; under the row of a chosen one go its subcategories, also with a plus.
+/// A chosen one without subcategories gets only a small «+ Подкатегория» under its tile.
 /// `lockSubcategories` marks the ones that need the subscription (records and payments, not budgets).
 struct CategoryTiles: View {
     let kind: CategoryKind
@@ -382,8 +395,23 @@ struct CategoryTiles: View {
                     }
                     ForEach(0..<(3 - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
                 }
-                ForEach(row.compactMap { $0 }.filter { chosenParents.contains($0.id) }) { parent in
-                    subcategories(of: parent, book: book)
+                let chosen = row.compactMap { $0 }.filter { chosenParents.contains($0.id) }
+                let withChildren = chosen.filter { !children(of: $0, book: book).isEmpty }
+                if withChildren.count < chosen.count {
+                    // Nothing to choose from yet: only a small button right under the tile it belongs to.
+                    HStack(spacing: 8) {
+                        ForEach(0..<3, id: \.self) { column in
+                            if column < row.count, let category = row[column], chosenParents.contains(category.id),
+                               !withChildren.contains(category) {
+                                firstSubcategoryButton(of: category)
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity).frame(height: 0)
+                            }
+                        }
+                    }
+                }
+                ForEach(withChildren) { parent in
+                    subcategories(of: parent, column: row.firstIndex(of: parent) ?? 0, named: chosen.count > 1, book: book)
                 }
             }
         }
@@ -397,9 +425,66 @@ struct CategoryTiles: View {
         .paywall($paywall)
     }
 
-    private func subcategories(of parent: Category, book: Book) -> some View {
-        let children = book.children(of: parent.id).filter { !$0.hidden }
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 4), spacing: 8) {
+    private func children(of parent: Category, book: Book) -> [Category] {
+        book.children(of: parent.id).filter { !$0.hidden }
+    }
+
+    private func addSubcategory(to parent: Category) {
+        editing = CategoryEditorRequest(category: nil, parent: parent, kind: parent.kind)
+    }
+
+    private func firstSubcategoryButton(of parent: Category) -> some View {
+        Button { addSubcategory(to: parent) } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "plus").font(.app(size: 11, weight: .bold))
+                Text("Подкатегория").font(.app(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(Palette.accent)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .background(Palette.accent.opacity(0.16), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Новая подкатегория")
+        .accessibilityValue(parent.name)
+    }
+
+    /// The subcategories of a chosen tile, no wider than they need, with a pointer to the tile in `column`.
+    /// With several tiles chosen in one row (budgets) the pointer could mean any of them: the name says whose they are.
+    private func subcategories(of parent: Category, column: Int, named: Bool, book: Book) -> some View {
+        let children = children(of: parent, book: book)
+        let columns = min(4, children.count + 1)
+        let side: Alignment = column == 0 ? .leading : column == 1 ? .center : .trailing
+        return VStack(alignment: .leading, spacing: 8) {
+            if named {
+                Text(parent.name).font(.app(size: 12, weight: .semibold)).foregroundStyle(Palette.note).padding(.horizontal, 8)
+            }
+            subcategoryGrid(children, of: parent, columns: columns)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 8)
+        .frame(maxWidth: columns < 4 ? CGFloat(columns) * 92 : .infinity)
+        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: side)
+        .overlay(alignment: .top) {
+            if !named {
+                HStack(spacing: 8) {
+                    ForEach(0..<3, id: \.self) { index in
+                        TilePointer()
+                            .fill(index == column ? Color.cardBackground : .clear)
+                            .frame(width: 18, height: 8)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .offset(y: -7)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func subcategoryGrid(_ children: [Category], of parent: Category, columns: Int) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: columns), spacing: 8) {
             ForEach(children) { child in
                 let on = selected.contains(child.id)
                 let locked = lockSubcategories && !Entitlements.shared.isPlus && !on
@@ -429,21 +514,22 @@ struct CategoryTiles: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
-            Button { editing = CategoryEditorRequest(category: nil, parent: parent, kind: parent.kind) } label: {
-                Image(systemName: "plus")
-                    .font(.app(size: 18, weight: .bold))
-                    .foregroundStyle(Palette.accent)
-                    .frame(width: 46, height: 46)
-                    .background(Palette.accent.opacity(0.16), in: Circle())
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
+            Button { addSubcategory(to: parent) } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "plus")
+                        .font(.app(size: 18, weight: .bold))
+                        .frame(width: 46, height: 46)
+                        .background(Palette.accent.opacity(0.16), in: Circle())
+                    Text("Добавить").font(.app(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .foregroundStyle(Palette.accent)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Новая подкатегория")
+            .accessibilityValue(parent.name)
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 8)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 
