@@ -29,16 +29,14 @@ private extension AccountKind {
     }
 }
 
-private enum MoneySource: CaseIterable, Identifiable {
+private enum MoneySource: CaseIterable {
     case existing, income, transfer
-
-    var id: Self { self }
 
     var title: String {
         switch self {
         case .existing: tr("Уже были")
-        case .income: tr("Новый доход")
-        case .transfer: tr("Перевод с другого счёта")
+        case .income: tr("Доход")
+        case .transfer: tr("Перевод")
         }
     }
 
@@ -46,42 +44,8 @@ private enum MoneySource: CaseIterable, Identifiable {
         switch self {
         case .existing: tr("Войдут в остаток счёта, но не в доходы.")
         case .income: tr("Запишутся доходом сегодняшним числом.")
-        case .transfer: tr("Спишутся с другого счёта, общая сумма денег не изменится.")
+        case .transfer: tr("Спишутся с другого счёта.")
         }
-    }
-
-    var icon: String {
-        switch self {
-        case .existing: "clock.arrow.circlepath"
-        case .income: "plus.circle.fill"
-        case .transfer: "arrow.left.arrow.right"
-        }
-    }
-}
-
-private struct SourceRow: View {
-    let source: MoneySource
-    let on: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                IconBadge(icon: source.icon, tint: Palette.accent, size: 36)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(source.title).font(.app(size: 15, weight: .semibold))
-                    Text(source.hint).font(.app(size: 13)).foregroundStyle(Palette.note)
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-            }
-            .padding(12)
-            .background(on ? Palette.accent.opacity(0.16) : Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(on ? Palette.accent : .clear, lineWidth: 2) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -102,7 +66,13 @@ private struct AccountWizard: View {
 
     /// Money on a new account may have come today or from another account. Not asked while the book has no records:
     /// then everything on the accounts was there before.
-    private var asksSource: Bool { balance > 0 && !book.records.isEmpty }
+    private var offersSource: Bool { !draft.kind.isDebt && !book.records.isEmpty }
+    /// Income needs a category and a transfer an account: one more step. Most accounts do without it.
+    private var needsDetails: Bool { offersSource && balance > 0 && source != .existing }
+
+    private var amountHint: String {
+        offersSource && balance > 0 ? source.hint : tr("Можно оставить ноль.")
+    }
 
     private var balance: Minor {
         let amount = Money.parse(balanceText) ?? 0
@@ -111,7 +81,7 @@ private struct AccountWizard: View {
 
     var body: some View {
         let icons = [(draft.kind.icon, draft.color)]
-        WizardScreen(firstTitle: tr("Новый счёт"), title: tr("Счёт"), count: asksSource ? 4 : 3, saveTitle: tr("Создать счёт"),
+        WizardScreen(firstTitle: tr("Новый счёт"), title: tr("Счёт"), count: needsDetails ? 4 : 3, saveTitle: tr("Создать счёт"),
                      dirty: !draft.name.isEmpty || !balanceText.isEmpty,
                      problemTitle: tr("Проверьте счёт"),
                      problem: { step in
@@ -145,20 +115,18 @@ private struct AccountWizard: View {
                 WizardPageWithSummary {
                     WizardSummary(text: Money.format(balance, draft.currency), icons: icons, note: draft.name)
                 } content: {
-                    WizardQuestion(tr("Откуда эти деньги?"))
-                    ForEach(MoneySource.allCases) { choice in
-                        SourceRow(source: choice, on: source == choice) { source = choice }
-                    }
                     sourceDetails
                 }
             default:
                 VStack(spacing: 10) {
                     WizardSummary(text: draft.name, icons: icons, note: draft.currency).padding(.horizontal, 16)
                     WizardQuestion(draft.kind.isDebt ? tr("Сколько вы должны?") : tr("Сколько на счёте?"),
-                                   hint: tr("Можно оставить ноль."))
+                                   hint: amountHint)
                         .padding(.horizontal, 12)
                     WizardAmount(text: $balanceText, currency: draft.currency, tint: negative ? Palette.expense : .primary) {
-                        if !draft.kind.isDebt {
+                        if offersSource {
+                            sourceChips
+                        } else if !draft.kind.isDebt {
                             WizardChips(titles: [tr("Баланс отрицательный")], selected: negative ? 0 : -1) { _ in negative.toggle() }
                         }
                     }
@@ -183,16 +151,26 @@ private struct AccountWizard: View {
         }
     }
 
+    /// Where the money comes from, and the balance below zero as the last choice: owed money comes from nowhere.
+    private var sourceChips: some View {
+        let sources = MoneySource.allCases
+        return WizardChips(titles: sources.map(\.title) + [tr("В минусе")],
+                           selected: negative ? sources.count : sources.firstIndex(of: source) ?? 0) { index in
+            negative = index == sources.count
+            source = negative ? .existing : sources[index]
+        }
+    }
+
     @ViewBuilder private var sourceDetails: some View {
         switch source {
         case .existing:
             EmptyView()
         case .income:
-            WizardCaption(tr("Категория"))
+            WizardQuestion(tr("Категория"))
             CategoryTiles(kind: .income, selected: incomeCategoryID.map { [$0] } ?? [],
                           onPick: { incomeCategoryID = $0 }, onCreated: { incomeCategoryID = $0 })
         case .transfer:
-            WizardCaption(tr("С какого счёта"))
+            WizardQuestion(tr("С какого счёта"))
             AccountTiles(selection: fromID) { fromID = $0 }
             // Another currency: what leaves the other account is counted at today's rate.
             if let from = book.account(fromID), from.currency != draft.currency {
@@ -236,7 +214,7 @@ private struct AccountWizard: View {
         var account = draft
         account.name = account.name.trimmingCharacters(in: .whitespaces)
         var money = OpeningMoney.existing
-        if asksSource {
+        if needsDetails {
             switch source {
             case .existing: break
             case .income: money = .income(categoryID: incomeCategoryID)

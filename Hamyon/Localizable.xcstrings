@@ -2027,6 +2027,16 @@
         }
       }
     },
+    "В минусе" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below zero"
+          }
+        }
+      }
+    },
     "В начале периода" : {
       "localizations" : {
         "en" : {
@@ -9146,16 +9156,6 @@
         }
       }
     },
-    "Новый доход" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New income"
-          }
-        }
-      }
-    },
     "Новый кредит" : {
       "localizations" : {
         "en" : {
@@ -10095,16 +10095,6 @@
         }
       }
     },
-    "Откуда эти деньги?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Where is this money from?"
-          }
-        }
-      }
-    },
     "Отложить" : {
       "localizations" : {
         "en" : {
@@ -10382,16 +10372,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transfer to “%@”"
-          }
-        }
-      }
-    },
-    "Перевод с другого счёта" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transfer from another account"
           }
         }
       }
@@ -13947,12 +13927,12 @@
         }
       }
     },
-    "Спишутся с другого счёта, общая сумма денег не изменится." : {
+    "Спишутся с другого счёта." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taken from another account; the total stays the same."
+            "value" : "Taken from another account."
           }
         }
       }
@@ -15380,7 +15360,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Already had it"
+            "value" : "Had it already"
           }
         }
       }
