@@ -85,16 +85,18 @@ HAMYON ПЛЮС
 
 ## Заметки для проверяющего
 
+Названия кнопок взяты из английского интерфейса. Меняется вступление, меню или перевод: сверить их здесь.
+
 ```text review
-Hamyon is a personal finance tracker. All records are typed in by the user. The app does not connect to banks, does not move money, and does not offer loans or any other financial service. The "Кредиты" (Loans) section only tracks a loan the user already has elsewhere.
+Hamyon is a personal finance tracker. All records are typed in by the user. The app does not connect to banks, does not move money, and does not offer loans or any other financial service. The "Loans" section only tracks a loan the user already has elsewhere.
 
-No account is needed: tap "Начать" on the first screen to use every feature.
+No account is needed. On the first launch tap "Skip", "Continue for free", choose a currency, tap "Start", then "Not now" on the offer of reminders. The free features are open at once.
 
-Google sign-in is optional and is not an account in our app. It only gives Hamyon access to its own hidden folder in the user's Google Drive (scope drive.appdata) to keep the user's devices in sync. To see it: Планы tab, gear icon, "Войти". Signing out and deleting the data from Google Drive are in the same place.
+Google sign-in is optional and is not an account in our app. It only gives Hamyon access to its own hidden folder in the user's Google Drive (scope drive.appdata) to keep the user's devices in sync. To see it: Plans tab, gear icon, "Sign in". Signing out and deleting the data from Google Drive are in the same place.
 
-Subscription "Hamyon Плюс" (monthly, yearly): Планы tab, gear icon, "Hamyon Плюс". It lifts the limits on the number of accounts, budgets, payments, goals, debts and loans, and unlocks statistics for other periods, subcategories, colour themes, more photo space, search by amount and CSV export.
+Subscription "Hamyon Plus" (monthly, yearly): Plans tab, gear icon, "Hamyon Plus". It lifts the limits on the number of accounts, budgets, payments, goals, debts and loans, and unlocks statistics for other periods, subcategories, colour themes, more photo space, search by amount and CSV export.
 
-The interface is in Russian.
+The interface is in Russian and English and follows the language of the device; on a device in any other language it is in English. It can be changed in the app: Plans tab, gear icon, "Language".
 ```
 
 ## Поля

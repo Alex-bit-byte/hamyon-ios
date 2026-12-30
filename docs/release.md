@@ -1,6 +1,6 @@
 # Выпуск в App Store
 
-> **Код:** `Hamyon/Model/Entitlements.swift`, `Hamyon/PrivacyInfo.xcprivacy`, `Hamyon.xcodeproj`
+> **Код:** `Hamyon/Model/Entitlements.swift`, `Hamyon/PrivacyInfo.xcprivacy`, `HamyonWidgets/PrivacyInfo.xcprivacy`, `Hamyon-Info.plist`, `Hamyon.xcodeproj`
 
 Проверено по проекту 28 декабря 2026.
 
@@ -33,7 +33,8 @@
 
 - [x] Ограничения подписки, её экран, покупка и восстановление в коде.
 - [x] Синхронизация через iCloud и Google Диск в коде: слияние, обмен, вход, настройка.
-- [x] `PrivacyInfo.xcprivacy`: данные не собираются, слежки нет.
+- [x] `PrivacyInfo.xcprivacy` у приложения и у виджетов: данные не собираются, слежки нет, доступ к `UserDefaults` и датам файлов объяснён. Новому расширению нужен свой файл.
+- [x] `ITSAppUsesNonExemptEncryption` = `NO`: приложение шифрует только соединения HTTPS, а в коде лишь считает хеши. Если появится своё шифрование, ответ пересмотреть.
 - [x] Иконки, экран запуска, вступление.
 - [x] В «О приложении» нет обещания «без подписок».
 - [x] Исходный язык проекта русский, аргументы запуска в выпускной сборке не действуют.

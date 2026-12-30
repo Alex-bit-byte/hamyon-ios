@@ -2,7 +2,7 @@ import Foundation
 import StoreKit
 
 /// A version number by its parts, so that 1.10 is newer than 1.9 and the same as 1.10.0.
-struct AppVersion: Comparable {
+nonisolated struct AppVersion: Comparable {
     let parts: [Int]
 
     /// Nil when this is not a number of a version.
