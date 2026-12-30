@@ -51,6 +51,37 @@ private struct SearchGlass: View {
 }
 #endif
 
+/// The period as a sum: was, came in, went out, left. Without the first line, spending more than the income looks
+/// like a mistake when the money was already on the accounts.
+private struct PeriodResultCard: View {
+    let result: PeriodResult
+    let currency: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            line(tr("Было"), result.start)
+            line(tr("Пришло"), result.income, type: .income)
+            line(tr("Ушло"), result.expense, type: .expense)
+            if result.other != 0 { line(tr("Счета вне статистики и курс валют"), result.other, sign: true) }
+            Divider()
+            line(result.isAhead ? tr("Останется") : tr("Осталось"), result.end)
+        }
+    }
+
+    private func line(_ title: String, _ amount: Minor, type: RecordType? = nil, sign: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(.app(.subheadline)).foregroundStyle(Palette.note)
+            Spacer()
+            if sign {
+                Text(Money.format(amount, currency, sign: true)).font(.app(.body).weight(.semibold).monospacedDigit()).lineLimit(1)
+            } else {
+                MoneyText(amount: amount, currency: currency, type: type)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// All records of the period, by day, with search and a filter.
 struct RecordsView: View {
     @Environment(Store.self) private var store
@@ -137,7 +168,15 @@ struct RecordsView: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 }
                 ListSection {
-                    summary(records).id(Self.summaryID)
+                    Group {
+                        // A part of the records does not add up to a balance: a search or a filter shows only its own sums.
+                        if filter.isNarrowed || !search.trimmingCharacters(in: .whitespaces).isEmpty {
+                            summary(records)
+                        } else {
+                            PeriodResultCard(result: book.result(in: period.range), currency: book.baseCurrency)
+                        }
+                    }
+                    .id(Self.summaryID)
                 }
                 .cardRows()
                 if showingCalendar {

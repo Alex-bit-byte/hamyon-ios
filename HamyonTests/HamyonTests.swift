@@ -124,6 +124,33 @@ struct BalanceTests {
         #expect(balances[move.id] == book.balance(of: cash))
     }
 
+    @Test func periodResultAddsUp() {
+        var (book, cash, card, food, salary) = sample()
+        let month = DateRange(start: date("2026-11-01").startOfDay, end: date("2026-12-01").startOfDay)
+        book.records = [
+            Record(type: .expense, amount: 10_00, accountID: cash, categoryID: food, date: date("2026-10-20")),
+            Record(type: .income, amount: 40_00, accountID: cash, categoryID: salary, date: date("2026-11-02")),
+            Record(type: .expense, amount: 100_00, accountID: cash, categoryID: food, date: date("2026-11-03")),
+            Record(type: .expense, amount: 5_00, accountID: cash, categoryID: food, date: date("2026-12-02")),
+        ]
+        // More spent than earned: the rest came from what was there. 90 TJS + 50 USD × 10.
+        let result = book.result(in: month, now: date("2026-12-20"))
+        #expect(result == PeriodResult(start: 590_00, income: 40_00, expense: 100_00, end: 530_00, isAhead: false))
+        #expect(result.other == 0)
+        #expect(book.result(in: month, now: date("2026-11-02")).isAhead)
+        // All the time: from the opening balances to everything recorded.
+        let all = book.result(in: .everything, now: date("2026-12-20"))
+        #expect(all.start == 600_00)
+        #expect(all.end == 525_00)
+        #expect(all.other == 0)
+        // Money moved to an account outside the totals is neither income nor spending.
+        book.accounts[1].excludedFromStats = true
+        book.records.append(Record(type: .transfer, amount: 20_00, accountID: cash, toAccountID: card, toAmount: 2_00, date: date("2026-11-04")))
+        let moved = book.result(in: month, now: date("2026-12-20"))
+        #expect(moved.other == -20_00)
+        #expect(moved.start + moved.income - moved.expense + moved.other == moved.end)
+    }
+
     @Test func excludedAndArchivedAccountsLeaveTheTotal() {
         var (book, cash, card, _, _) = sample()
         book.accounts[1].excludedFromStats = true

@@ -1725,6 +1725,16 @@
       },
       "extractionState" : "manual"
     },
+    "Было" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before"
+          }
+        }
+      }
+    },
     "Быстрый доступ" : {
       "localizations" : {
         "en" : {
@@ -14264,6 +14274,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accounts"
+          }
+        }
+      }
+    },
+    "Счета вне статистики и курс валют" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts outside statistics and exchange rates"
           }
         }
       }

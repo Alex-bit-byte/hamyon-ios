@@ -228,6 +228,36 @@ extension Book {
     }
 }
 
+/// What was on the accounts, what the period changed and what is left: `start + income − expense + other = end`.
+struct PeriodResult: Equatable {
+    let start: Minor
+    let income: Minor
+    let expense: Minor
+    let end: Minor
+    /// Some records of the period are dated after today: `end` is still to come.
+    let isAhead: Bool
+
+    /// What income and expenses do not explain: records on accounts outside the totals, transfers to and from
+    /// them, and foreign money, which the balance counts at today's rate and a record at its own.
+    var other: Minor { end - start - income + expense }
+}
+
+extension Book {
+    /// The sums of the period between the balance before it and the balance after it, records dated ahead included,
+    /// as they are in the income and expenses of the period.
+    func result(in range: DateRange, now: Date = .now) -> PeriodResult {
+        let inside = records.filter { range.contains($0.date) }
+        let balances = totalBalances(before: [range.start, range.end])
+        return PeriodResult(
+            start: balances[0],
+            income: inside.filter { $0.type == .income }.reduce(0) { $0 + inBase($1) },
+            expense: inside.filter { $0.type == .expense }.reduce(0) { $0 + inBase($1) },
+            end: balances[1],
+            isAhead: inside.contains { $0.date >= now.endOfDay }
+        )
+    }
+}
+
 // MARK: - Filters
 
 struct RecordFilter: Equatable {

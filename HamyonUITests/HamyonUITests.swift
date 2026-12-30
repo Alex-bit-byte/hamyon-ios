@@ -360,7 +360,7 @@ final class HamyonUITests: XCTestCase {
 
     func testX1_everyTabOpens() {
         launchDemo()
-        for (tabTitle, marker) in [("Записи", "Доходы"), ("Статистика", "Потрачено за период"), ("Планы", "Бюджеты сейчас"), ("Главная", "Общий баланс")] {
+        for (tabTitle, marker) in [("Записи", "Было"), ("Статистика", "Потрачено за период"), ("Планы", "Бюджеты сейчас"), ("Главная", "Общий баланс")] {
             tab(tabTitle)
             XCTAssertTrue(text(containing: marker).waitForExistence(timeout: 3) || button(containing: marker).exists, "\(tabTitle): \(marker)")
         }
