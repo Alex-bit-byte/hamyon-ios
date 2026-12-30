@@ -19,7 +19,7 @@ SwiftUI, один код для iPhone, iPad и Mac. Swift 5, изоляция �
 - Фото к записям: JPEG в `Application Support/Hamyon/Photos`, до 3 на запись, 1200 пикселей. Лимит места в [subscription.md](subscription.md). В резервные и страховочные копии не входят.
 - Настройки, скрытие сумм, напоминания и список уведомлений лежат в `UserDefaults`.
 - Резервная копия: тот же JSON. Выгрузка записей в CSV не даёт тексту стать формулой в таблице.
-- Сеть: приложение обращается в интернет за курсами валют (`Model/ExchangeRates.swift`, currency-api), когда пользователь сам их обновляет или добавляет валюту, к App Store за подпиской и в iCloud пользователя, если включена синхронизация. У Mac для этого включён доступ в сеть.
+- Сеть: приложение обращается в интернет за курсами валют (`Model/ExchangeRates.swift`, currency-api), когда пользователь сам их обновляет или добавляет валюту, к App Store за подпиской и раз в день за номером новой версии (`Model/AppUpdate.swift`) и в iCloud пользователя, если включена синхронизация. У Mac для этого включён доступ в сеть.
 
 ## Язык
 
@@ -121,6 +121,7 @@ SwiftUI, один код для iPhone, iPad и Mac. Swift 5, изоляция �
 | `HomeCharts.swift`, `QuickAction.swift` | графики карусели, действия быстрого доступа |
 | `Entitlements.swift` | что разрешено без подписки |
 | `Reminders.swift`, `NoticeInbox.swift` | локальные уведомления и их список |
+| `AppUpdate.swift` | новая версия в App Store, тексты «Что нового» |
 | `PhotoStore.swift`, `CSVExport.swift` | файлы фото, выгрузка записей |
 | `AppSettings.swift` | настройки устройства и блокировка (`AppLock`) |
 | `WidgetFeed.swift`, `DemoData.swift` | данные для виджетов, демо-книга |
@@ -136,6 +137,7 @@ SwiftUI, один код для iPhone, iPad и Mac. Swift 5, изоляция �
 | `PlanningViews.swift`, `LoansViews.swift`, `GoalsAndDebts.swift`, `ShoppingViews.swift`, `SmartBudgetView.swift` | разделы «Планов» |
 | `WizardParts.swift`, `PlanWizards.swift`, `AccountWizard.swift` | ввод по шагам для планов и счетов |
 | `AccountViews.swift` | экран счёта и его правка |
+| `UpdateViews.swift` | карточка «Вышла версия», окно «Что нового» |
 | `LanguageViews.swift` | выбор языка в настройках и во вступлении |
 | `SettingsView.swift`, `MoreViews.swift`, `ProfileView.swift` | настройки и их экраны, «О приложении», вход и профиль |
 | `IntroView.swift`, `IntroScenes.swift`, `PlusBridge.swift`, `OnboardingView.swift`, `ReminderOfferView.swift` | вступление, переход к «Плюсу», выбор валюты, предложение уведомлений |

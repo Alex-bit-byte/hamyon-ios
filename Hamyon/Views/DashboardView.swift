@@ -242,6 +242,7 @@ struct DashboardView: View {
         if book.widgets.contains(.balanceTrend) {
             HomeCarousel().guideMark(.carousel)
         }
+        if let release = AppUpdate.shared.offered { UpdateCard(release: release) }
         HomeAccounts().guideMark(.balance, .cash).id(Self.accountsID)
         if book.records.count >= GuideTip.recordsForBackup, GuideTipCard.due(.backup) { GuideTipCard(tip: .backup).card() }
         // The carousel is always at the top.

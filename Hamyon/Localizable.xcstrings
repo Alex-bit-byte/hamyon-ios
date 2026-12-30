@@ -980,6 +980,16 @@
       },
       "extractionState" : "manual"
     },
+    "Английский язык" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "English language"
+          }
+        }
+      }
+    },
     "Аннуитетный" : {
       "localizations" : {
         "en" : {
@@ -3370,6 +3380,16 @@
         }
       }
     },
+    "Вышла версия %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ is out"
+          }
+        }
+      }
+    },
     "Газета" : {
       "localizations" : {
         "en" : {
@@ -3671,6 +3691,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Charts you can swipe"
+          }
+        }
+      }
+    },
+    "Графики на главной" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charts on Home"
           }
         }
       }
@@ -4732,6 +4762,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Has an end date"
+          }
+        }
+      }
+    },
+    "Есть обновление" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update available"
           }
         }
       }
@@ -7347,6 +7387,16 @@
         }
       }
     },
+    "Листаются вбок: баланс, прогноз, траты по дням." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe through them: balance, forecast, spending by day."
+          }
+        }
+      }
+    },
     "Лук" : {
       "localizations" : {
         "en" : {
@@ -7586,6 +7636,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Меняется сразу: «Настройки → Язык»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switches at once: Settings → Language."
           }
         }
       }
@@ -8876,6 +8936,16 @@
         }
       }
     },
+    "Ничего не потеряется" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing gets lost"
+          }
+        }
+      }
+    },
     "Новая запись" : {
       "localizations" : {
         "en" : {
@@ -9168,6 +9238,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sync failed: %@"
+          }
+        }
+      }
+    },
+    "Обновить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update"
+          }
+        }
+      }
+    },
+    "Обновить до версии %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update to version %@"
           }
         }
       }
@@ -9761,6 +9851,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing to set aside yet: payments, debts and budgets already exceed your account balances."
+          }
+        }
+      }
+    },
+    "Откроется App Store" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the App Store"
           }
         }
       }
@@ -11688,6 +11788,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The app suggests limits based on your spending in recent months. The hint in the budget form is free."
+          }
+        }
+      }
+    },
+    "Приложение спросит, прежде чем закрыть форму с введённым." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app asks before it closes a form you have started."
           }
         }
       }
@@ -15065,6 +15175,16 @@
         }
       }
     },
+    "Удержите плитку, чтобы записать другую сумму." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold a tile to record another amount."
+          }
+        }
+      }
+    },
     "Удержите, чтобы сменить сумму" : {
       "localizations" : {
         "en" : {
@@ -15953,6 +16073,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Th"
+          }
+        }
+      }
+    },
+    "Что нового в Hamyon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s new in Hamyon"
           }
         }
       }

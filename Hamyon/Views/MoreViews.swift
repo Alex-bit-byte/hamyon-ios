@@ -18,6 +18,13 @@ struct AboutView: View {
                 Text("Hamyon ведёт учёт личных финансов без подключения к банкам. Резервную копию можно сохранить в Настройки → Данные.")
             }
             .cardRows()
+            if let release = AppUpdate.shared.release {
+                ListSection {
+                    Link(destination: release.page) { Label("Обновить до версии \(release.version)", systemImage: "arrow.down.app.fill") }
+                }
+                .foregroundStyle(Palette.accent)
+                .cardRows()
+            }
             ListSection {
                 Button {
                     router.resetToHome()

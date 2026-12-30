@@ -51,7 +51,7 @@ struct SettingsView: View {
                 row(tr("Уведомления"), "bell.badge.fill", AppColors.color(5), detail: remindersLine) { RemindersForm() }
                 row(tr("Безопасность"), "lock.fill", AppColors.color(7), detail: AppSettings.shared.requireUnlock ? tr("Включена") : tr("Выключена")) { SecuritySettings() }
                 row(tr("Данные"), "externaldrive.fill", AppColors.color(9)) { DataManager() }
-                row(tr("О приложении"), "info.circle.fill", AppColors.color(4)) { AboutView() }
+                row(tr("О приложении"), "info.circle.fill", AppColors.color(4), detail: AppUpdate.shared.release == nil ? nil : tr("Есть обновление")) { AboutView() }
             }
             .cardRows()
             #if DEBUG

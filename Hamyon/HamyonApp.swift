@@ -16,6 +16,7 @@ import AppKit
     /// The arrow on the currency page leads back to the welcome page it was reached from.
     @State private var replayingIntro = false
     @State private var introPage = IntroView.lastPage
+    @State private var showingNews = false
     @State private var showingSplash = !LaunchArguments.contains("-HamyonInMemory")
         || LaunchArguments.contains("-HamyonSplash")
 
@@ -45,6 +46,7 @@ import AppKit
         // Not when the file could not be read: that is an old user, whose reminders must not be lost.
         if !LaunchArguments.contains("-HamyonInMemory"), store.blockedReason == nil, store.loadProblem == nil {
             ReminderSettings.shared.settle(isSetUp: store.book.isSetUp)
+            AppUpdate.shared.settle(isSetUp: store.book.isSetUp)
         }
         startSync(store)
         return store
@@ -146,10 +148,19 @@ import AppKit
                 if phase == .active {
                     Task { await lock.returned() }
                     Task { await PlusShop.shared.recheck() }
+                    Task { await AppUpdate.shared.check() }
                 }
             }
             .task { lock.showCover(); await lock.unlock() }
             .task { PlusShop.shared.start() }
+            .task { await AppUpdate.shared.check() }
+            // Only over the main screen, once nothing covers it.
+            .onChange(of: showingSplash || lock.locked || lock.veiled || !store.book.isSetUp, initial: true) { _, covered in
+                if !covered, router.editor == nil, !AppUpdate.shared.news.isEmpty { showingNews = true }
+            }
+            .sheet(isPresented: $showingNews, onDismiss: { AppUpdate.shared.newsShown() }) {
+                WhatsNewView(items: AppUpdate.shared.news).appAppearance()
+            }
             .task(id: scenePhase) { if scenePhase == .active { await CloudSync.shared.watch() } }
             // Shown over the first-run screen too: a file that was set aside leaves the app empty.
             .alert(tr("Данные"), isPresented: Binding(get: { store.loadProblem != nil }, set: { if !$0 { store.loadProblem = nil } })) {

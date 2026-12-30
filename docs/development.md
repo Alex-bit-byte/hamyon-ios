@@ -44,6 +44,7 @@ xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'generic/platfo
 | `-HamyonHomeChart days`, `-HamyonHomeCharts '(balance,days)'` | страница карусели и набор страниц |
 | `-HamyonIntro`, `-HamyonIntroPage 3`, `-HamyonSplash` | вступление, его страница, заставка |
 | `-HamyonReminderOffer` | предложение включить уведомления после выбора валюты, даже с `-HamyonInMemory` (без него в памяти напоминания включены и предложения нет) |
+| `-HamyonUpdate`, `-HamyonNews` | карточка «Вышла версия 99.0» на главной, окно «Что нового» |
 | `-HamyonGuide` | гид и все подсказки, даже с `-HamyonInMemory` (без него гид в памяти выключен) |
 | `-HamyonCloudFolder <папка>` | папка вместо iCloud и вложенная в неё `google` вместо Google Диска: вход и профиль можно проверить без аккаунтов, Google сразу «впускает» выдуманного человека |
 | `-HamyonGoogleClient <Client ID>` | вход в Google с этим идентификатором, не вписывая его в код |
