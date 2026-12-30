@@ -41,15 +41,23 @@ struct PlusOffers: View {
         ForEach(shop.products) { card($0) }
         if let product = shop.products.first(where: { $0.id == chosen }) ?? shop.products.first {
             Button { buy(product) } label: {
-                PrimaryLabel(title: tr("Оформить за \(product.displayPrice) \(term(product))"))
+                // The price is larger than the free month: the App Store turns down a screen that has it the other way round.
+                PrimaryLabel(title: tr("Оформить за \(product.displayPrice) \(term(product))"),
+                             note: shop.trialIDs.contains(product.id) ? tr("Первый месяц бесплатно") : nil)
                     .opacity(busy ? 0.5 : 1)
                     .overlay { if busy { ProgressView().tint(.white) } }
             }
             .buttonStyle(.plain)
             .disabled(busy)
-        }
-        Text("Подписка продлевается сама, пока вы её не отмените. Отменить можно в настройках аккаунта Apple не позже чем за 24 часа до конца срока.")
+            Group {
+                if shop.trialIDs.contains(product.id) {
+                    Text("Первый месяц бесплатно и со всеми возможностями, потом \(product.displayPrice) \(term(product)), пока вы не отмените подписку. Если отменить её в настройках аккаунта Apple не позже чем за 24 часа до конца месяца, ничего не спишется, а Плюс доработает этот месяц.")
+                } else {
+                    Text("Подписка продлевается сама, пока вы её не отмените. Отменить можно в настройках аккаунта Apple не позже чем за 24 часа до конца срока.")
+                }
+            }
             .font(.app(.footnote)).foregroundStyle(Palette.note)
+        }
         links
     }
 
@@ -149,14 +157,26 @@ struct PlusOffers: View {
 
     // MARK: Already on
 
+    private func term(_ plan: PlusShop.Plan, _ day: String) -> String {
+        switch (plan.isTrial, plan.renews) {
+        case (true, true):
+            if let next = shop.products.first(where: { $0.id == plan.nextID }) {
+                return tr("Бесплатно до \(day), потом \(next.displayPrice) \(term(next)). Чтобы ничего не списалось, отмените не позже чем за 24 часа до этого дня.")
+            }
+            return tr("Бесплатно до \(day), потом подписка станет платной. Чтобы ничего не списалось, отмените не позже чем за 24 часа до этого дня.")
+        case (true, false): return tr("Подписка отменена, ничего не спишется. До \(day) все возможности работают.")
+        case (false, true): return tr("Продлится \(day)")
+        case (false, false): return tr("Действует до \(day), дальше не продлится")
+        }
+    }
+
     private func active(_ plan: PlusShop.Plan) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Плюс подключён", systemImage: "checkmark.seal.fill")
                 .font(.app(.headline)).foregroundStyle(Palette.accent)
             if let until = plan.until {
                 let day = until.formatted(.dateTime.day().month(.wide).year().locale(Language.shared.locale))
-                Text(plan.renews ? "Продлится \(day)" : "Действует до \(day), дальше не продлится")
-                    .foregroundStyle(Palette.note)
+                Text(term(plan, day)).foregroundStyle(Palette.note)
             }
             Button("Управлять подпиской") {
                 #if os(iOS)
@@ -170,6 +190,7 @@ struct PlusOffers: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         #if os(iOS)
         .manageSubscriptionsSheet(isPresented: $managing)
+        .onChange(of: managing) { if !managing { Task { await shop.recheck() } } }
         #endif
     }
 }

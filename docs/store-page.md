@@ -76,6 +76,8 @@ Hamyon показывает, сколько у вас денег и куда о�
 HAMYON ПЛЮС
 Подписка на месяц или на год снимает эти ограничения и добавляет статистику за любой период, подкатегории в записях, все цвета и чёрную тему, больше места для фото, поиск по сумме и выгрузку в CSV. Когда подписка закончится, все ваши записи останутся.
 
+Первый месяц бесплатный для тех, кто оформляет подписку впервые. Потом списывается цена выбранного срока. Если отменить подписку в этот месяц, ничего не спишется, а все возможности останутся до его конца.
+
 Подписка продлевается автоматически, если не отменить её хотя бы за сутки до конца периода. Управлять ей и отменить её можно в настройках аккаунта Apple.
 
 Условия использования: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
@@ -94,7 +96,7 @@ No account is needed. On the first launch tap "Skip", "Continue for free", choos
 
 Google sign-in is optional and is not an account in our app. It only gives Hamyon access to its own hidden folder in the user's Google Drive (scope drive.appdata) to keep the user's devices in sync. To see it: Plans tab, gear icon, "Sign in". Signing out and deleting the data from Google Drive are in the same place.
 
-Subscription "Hamyon Plus" (monthly, yearly): Plans tab, gear icon, "Hamyon Plus". It lifts the limits on the number of accounts, budgets, payments, goals, debts and loans, and unlocks statistics for other periods, subcategories, colour themes, more photo space, search by amount and CSV export.
+Subscription "Hamyon Plus" (monthly, yearly): Plans tab, gear icon, "Hamyon Plus". It lifts the limits on the number of accounts, budgets, payments, goals, debts and loans, and unlocks statistics for other periods, subcategories, colour themes, more photo space, search by amount and CSV export. Both products start with a one-month free trial (introductory offer) for new subscribers.
 
 The interface is in Russian and English and follows the language of the device; on a device in any other language it is in English. It can be changed in the app: Plans tab, gear icon, "Language".
 ```

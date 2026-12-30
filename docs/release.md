@@ -14,7 +14,7 @@
 
 ## Нужно в приложении
 
-- [ ] Подписка: создать в App Store Connect товары из [subscription.md](subscription.md#как-устроено), проверить покупку в TestFlight.
+- [ ] Подписка: создать в App Store Connect товары из [subscription.md](subscription.md#как-устроено), у каждого добавить [вводное предложение](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions): Free, 1 Month, все страны ([пробный месяц](subscription.md#пробный-месяц)). Подтверждённое предложение не правится, только удаляется и создаётся заново. Проверить в TestFlight покупку, пробный месяц и отмену.
 - [ ] Когда сайт заработает: вписать его адрес в `LegalLinks.site` (`PlusOffers.swift`), и ссылки появятся на экране «Плюс» и в «О приложении». В App Store Connect указать `/privacy` (Privacy Policy URL) и `/support` (Support URL). Без политики приложение и подписку не примут.
 - [ ] Включить iCloud, когда появится платный аккаунт: в Xcode у цели `Hamyon` добавить iCloud → CloudKit и контейнер `iCloud.com.azizov.hamyon`, вписать его в `ICloudDrive.containerID` (`CloudDrive.swift`), проверить обмен на двух устройствах, затем в CloudKit Console перенести схему (`Book`, `Photo`) в Production. Без права iCloud приложение с заполненным `containerID` упадёт при запуске. Политика на сайте уже описывает iCloud: если выпуск будет без него, убрать iCloud со страниц `site/`.
 - [ ] Google Диск: приложение зарегистрировано (проект Hamyon в [Google Cloud Console](https://console.cloud.google.com), Google Drive API, доступ `.../auth/drive.appdata`, клиент iOS `com.azizov.hamyon`), Client ID вписан в `GoogleAccount.registeredClient`. Это не секрет. Осталось:
@@ -31,7 +31,7 @@
 
 ## Готово
 
-- [x] Ограничения подписки, её экран, покупка и восстановление в коде.
+- [x] Ограничения подписки, её экран, пробный месяц, покупка и восстановление в коде.
 - [x] Синхронизация через iCloud и Google Диск в коде: слияние, обмен, вход, настройка.
 - [x] `PrivacyInfo.xcprivacy` у приложения и у виджетов: данные не собираются, слежки нет, доступ к `UserDefaults` и датам файлов объяснён. Новому расширению нужен свой файл.
 - [x] `ITSAppUsesNonExemptEncryption` = `NO`: приложение шифрует только соединения HTTPS, а в коде лишь считает хеши. Если появится своё шифрование, ответ пересмотреть.

@@ -59,6 +59,71 @@ struct PlusShopTests {
         session.clearTransactions()
     }
 
+    @Test func cancelledFreeMonthKeepsItsTerm() async throws {
+        let session = try session()
+        let rights = Entitlements()
+        let shop = PlusShop(entitlements: rights)
+        await shop.loadPrices()
+        #expect(shop.trialIDs == Set(PlusShop.productIDs))
+
+        let year = try #require(shop.products.first)
+        #expect(await shop.finish(try await year.purchase()))
+        #expect(rights.isPlus)
+        #expect(shop.plan?.isTrial == true)
+        #expect(shop.plan?.nextID == PlusShop.yearID)
+        // The free term is a month, though the subscription is for a year.
+        let until = try #require(shop.plan?.until)
+        #expect((27...32).contains(until.timeIntervalSinceNow / 86_400))
+
+        // Cancelled at once: everything works to the end of the same month.
+        let begun = try #require(session.allTransactions().first)
+        try session.disableAutoRenewForTransaction(identifier: begun.identifier)
+        await settle(shop) { $0.plan?.renews == false }
+        #expect(rights.isPlus)
+        #expect(shop.plan?.isTrial == true)
+        #expect(shop.plan?.renews == false)
+        #expect(shop.plan?.until == until)
+        session.clearTransactions()
+    }
+
+    @Test func cancelledFreeMonthEndsUnpaidAndIsNotOfferedAgain() async throws {
+        let session = try session()
+        // A month passes in a few seconds.
+        session.timeRate = .oneRenewalEveryTwoSeconds
+        let rights = Entitlements()
+        let shop = PlusShop(entitlements: rights)
+        await shop.loadPrices()
+        #expect(!shop.trialIDs.isEmpty)
+        let begun = try await session.buyProduct(identifier: PlusShop.yearID)
+        try session.disableAutoRenewForTransaction(identifier: UInt(begun.id))
+        await settle(shop) { $0.plan != nil }
+        #expect(rights.isPlus)
+        #expect(shop.plan?.isTrial == true)
+        await settle(shop) { $0.plan == nil && $0.trialIDs.isEmpty }
+        #expect(!rights.isPlus)
+        #expect(shop.trialIDs.isEmpty)
+        #expect(session.allTransactions().count == 1)
+        session.clearTransactions()
+    }
+
+    @Test func freeMonthTurnsIntoAPaidOne() async throws {
+        let session = try session()
+        let rights = Entitlements()
+        let shop = PlusShop(entitlements: rights)
+        await shop.loadPrices()
+        let month = try #require(shop.products.last)
+        #expect(await shop.finish(try await month.purchase()))
+        #expect(shop.plan?.isTrial == true)
+
+        try session.forceRenewalOfSubscription(productIdentifier: PlusShop.monthID)
+        await settle(shop) { $0.plan?.isTrial == false }
+        #expect(rights.isPlus)
+        #expect(shop.plan?.isTrial == false)
+        #expect(shop.plan?.renews == true)
+        #expect(session.allTransactions().count == 2)
+        session.clearTransactions()
+    }
+
     @Test func endOfTermTurnsPlusOff() async throws {
         let session = try session()
         // A month passes in a few seconds.

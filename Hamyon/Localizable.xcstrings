@@ -1412,6 +1412,26 @@
         }
       }
     },
+    "Бесплатно до %@, потом %@ %@. Чтобы ничего не списалось, отмените не позже чем за 24 часа до этого дня." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free until %@, then %@ %@. To avoid being charged, cancel at least 24 hours before that day."
+          }
+        }
+      }
+    },
+    "Бесплатно до %@, потом подписка станет платной. Чтобы ничего не списалось, отмените не позже чем за 24 часа до этого дня." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free until %@, then the subscription becomes paid. To avoid being charged, cancel at least 24 hours before that day."
+          }
+        }
+      }
+    },
     "Билет" : {
       "localizations" : {
         "en" : {
@@ -10326,6 +10346,26 @@
         }
       }
     },
+    "Первый месяц бесплатно" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First month free"
+          }
+        }
+      }
+    },
+    "Первый месяц бесплатно и со всеми возможностями, потом %@ %@, пока вы не отмените подписку. Если отменить её в настройках аккаунта Apple не позже чем за 24 часа до конца месяца, ничего не спишется, а Плюс доработает этот месяц." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first month is free with every feature, then %@ %@ until you cancel. Cancel in your Apple account settings at least 24 hours before the month ends and you won't be charged, and Plus keeps working until the end of that month."
+          }
+        }
+      }
+    },
     "Первый платёж" : {
       "localizations" : {
         "en" : {
@@ -11139,6 +11179,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Active"
+          }
+        }
+      }
+    },
+    "Подписка отменена, ничего не спишется. До %@ все возможности работают." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The subscription is cancelled and you won't be charged. Every feature works until %@."
           }
         }
       }

@@ -18,6 +18,10 @@ final class PlusShop {
         /// The day it renews or ends.
         let until: Date?
         let renews: Bool
+        /// The free month is running: nothing has been paid yet.
+        let isTrial: Bool
+        /// What will be charged for at the end of the term: another one than now after a change of the term.
+        let nextID: String
     }
 
     enum Prices { case loading, ready, failed }
@@ -26,11 +30,14 @@ final class PlusShop {
     private(set) var products: [Product] = []
     private(set) var prices = Prices.loading
     private(set) var plan: Plan?
+    /// The products that start with a free month for this Apple account. The App Store gives it once.
+    private(set) var trialIDs: Set<String> = []
     /// Something to tell the user after a purchase or a restore.
     var message: String?
 
     private let entitlements: Entitlements
     private var listener: Task<Void, Never>?
+    private var statusListener: Task<Void, Never>?
 
     init(entitlements: Entitlements = .shared) {
         self.entitlements = entitlements
@@ -50,6 +57,10 @@ final class PlusShop {
                 await refresh()
             }
         }
+        // Turning the renewal off is not a transaction: it comes only here.
+        statusListener = Task {
+            for await _ in Product.SubscriptionInfo.Status.updates { await refresh() }
+        }
     }
 
     /// The app is in front again: the subscription may have ended, or been bought on another device, meanwhile.
@@ -67,20 +78,36 @@ final class PlusShop {
             current = transaction
         }
         if let current {
-            plan = Plan(productID: current.productID, until: current.expirationDate, renews: await renews(current))
+            let renewal = await renewal(of: current)
+            plan = Plan(productID: current.productID, until: current.expirationDate, renews: renewal?.willAutoRenew ?? true,
+                        isTrial: current.offer?.type == .introductory && current.offer?.paymentMode == .freeTrial,
+                        nextID: renewal?.autoRenewPreference ?? current.productID)
         } else {
             plan = nil
         }
         entitlements.setBought(plan != nil)
+        await checkTrial()
     }
 
-    private func renews(_ transaction: Transaction) async -> Bool {
+    private func renewal(of transaction: Transaction) async -> Product.SubscriptionInfo.RenewalInfo? {
         guard let group = transaction.subscriptionGroupID,
-              let statuses = try? await Product.SubscriptionInfo.status(for: group) else { return true }
+              let statuses = try? await Product.SubscriptionInfo.status(for: group) else { return nil }
         for status in statuses {
-            if case .verified(let info) = status.renewalInfo, info.currentProductID == transaction.productID { return info.willAutoRenew }
+            if case .verified(let info) = status.renewalInfo, info.currentProductID == transaction.productID { return info }
         }
-        return true
+        return nil
+    }
+
+    private func checkTrial() async {
+        let offered = products.filter { Self.isFreeMonth($0.subscription?.introductoryOffer) }
+        guard let subscription = offered.first?.subscription else { return trialIDs = [] }
+        trialIDs = await subscription.isEligibleForIntroOffer ? Set(offered.map(\.id)) : []
+    }
+
+    /// The screen promises a month, so an offer of another length in App Store Connect is not announced.
+    private static func isFreeMonth(_ offer: Product.SubscriptionOffer?) -> Bool {
+        guard let offer else { return false }
+        return offer.paymentMode == .freeTrial && offer.periodCount == 1 && offer.period.unit == .month && offer.period.value == 1
     }
 
     func loadPrices() async {
@@ -89,6 +116,7 @@ final class PlusShop {
         do {
             let found = try await Product.products(for: Self.productIDs)
             products = found.sorted { $0.price > $1.price }
+            await checkTrial()
             prices = products.isEmpty ? .failed : .ready
         } catch {
             prices = .failed

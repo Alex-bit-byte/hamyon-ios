@@ -22,6 +22,7 @@ final class PlusUITests: XCTestCase {
 
         let buy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Оформить за")).firstMatch
         XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        XCTAssertTrue(buy.label.contains("Первый месяц бесплатно"))
         keep("Плюс: верх")
         app.swipeUp()
         keep("Плюс: цены")
@@ -29,8 +30,16 @@ final class PlusUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Подключён")).firstMatch.waitForExistence(timeout: 10))
         row.tap()
         XCTAssertTrue(app.staticTexts["Плюс подключён"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Бесплатно до")).firstMatch.exists)
         app.swipeUp()
         keep("Плюс: подключён")
+
+        // Cancelled during the free month: the open screen says so, and Plus stays on.
+        let begun = try XCTUnwrap(session.allTransactions().first)
+        try session.disableAutoRenewForTransaction(identifier: begun.identifier)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Подписка отменена")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Плюс подключён"].exists)
+        keep("Плюс: отменён")
         session.clearTransactions()
     }
 

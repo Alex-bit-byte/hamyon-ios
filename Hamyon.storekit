@@ -16,7 +16,12 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "21700011",
-          "introductoryOffer" : null,
+          "introductoryOffer" : {
+            "internalID" : "21700021",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1M"
+          },
           "localizations" : [
             { "description" : "Все возможности на год", "displayName" : "Плюс на год", "locale" : "ru" }
           ],
@@ -33,7 +38,12 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "21700012",
-          "introductoryOffer" : null,
+          "introductoryOffer" : {
+            "internalID" : "21700022",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1M"
+          },
           "localizations" : [
             { "description" : "Все возможности на месяц", "displayName" : "Плюс на месяц", "locale" : "ru" }
           ],
