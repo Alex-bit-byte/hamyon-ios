@@ -24,45 +24,133 @@
   </header>
   <main id="main">
     <section class="hero">
-      <div>
+      <div class="lead">
         <h1>Видно, сколько денег есть и куда они уходят</h1>
-        <p>Hamyon ведёт учёт личных финансов на iPhone, iPad и Mac. Записи вы вносите сами: к банку приложение не подключается, рекламы в нём нет.</p>
-        <p class="soon">Скоро в App Store</p>
+        <p>Hamyon ведёт учёт личных финансов на iPhone, iPad и Mac. Записи вы вносите сами, а приложение показывает остаток и прогноз до конца месяца.</p>
+        <p class="soon"><img src="/assets/icon-large.png" alt="" width="44" height="44">Скоро в App Store</p>
+        <ul class="facts"><li>Без рекламы</li><li>Без подключения к банку</li><li>Без регистрации</li></ul>
       </div>
-      <div class="shot">
-        <picture>
-          <source srcset="/assets/home-dark.jpg" media="(prefers-color-scheme: dark)">
-          <img src="/assets/home-light.jpg" width="598" height="1300" alt="Главный экран Hamyon: общий баланс, график за месяц и счета в сомони и долларах">
-        </picture>
+      <div class="phones">
+        <div class="phone back"><img src="/assets/screen-statistics.jpg" width="600" height="1304" alt="Статистика: траты за декабрь по категориям"></div>
+        <div class="phone front"><img src="/assets/screen-home.jpg" width="600" height="1304" alt="Главный экран: общий баланс 18 866,70 сомони, график за месяц и три счёта"></div>
       </div>
     </section>
 
     <section class="part">
-      <h2>Что можно вести</h2>
-      <dl class="pairs">
-        <div><dt>Счета в разных валютах</dt><dd>Наличные, карты и сбережения с общим балансом в вашей основной валюте.</dd></div>
-        <div><dt>Доходы и траты</dt><dd>Категории, метки и фото чеков. Частые траты добавляются в одно касание.</dd></div>
-        <div><dt>Бюджеты</dt><dd>Сколько осталось до конца месяца и хватит ли при нынешних тратах.</dd></div>
-        <div><dt>Плановые платежи</dt><dd>Аренда, связь и подписки с напоминанием до даты платежа.</dd></div>
-        <div><dt>Долги и кредиты</dt><dd>Кто кому должен, график платежей и досрочные погашения.</dd></div>
-        <div><dt>Цели</dt><dd>Сколько уже отложено и сколько осталось собрать.</dd></div>
-      </dl>
+      <h2>Запись занимает несколько секунд</h2>
+      <ol class="steps">
+        <li><div class="demo amount" aria-hidden="true"><b>18</b> смн</div><h3>Сумма</h3><p>Наберите, сколько потратили. Валюту можно сменить тут же.</p></li>
+        <li><div class="demo tiles" aria-hidden="true"><span class="c-orange on"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"/></svg>Кофе</span><span class="c-green"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 10h9l2-7H7"/><circle cx="9" cy="19" r="1"/><circle cx="16" cy="19" r="1"/></svg>Продукты</span><span class="c-purple"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l1.6-4.4A2 2 0 0 1 8.500 6.300h7a2 2 0 0 1 1.900 1.300L19 12v5H5z"/><path d="M5 12h14M8 15h.01M16 15h.01"/></svg>Такси</span></div><h3>Категория</h3><p>Частые траты стоят отдельно и добавляются в одно касание.</p></li>
+        <li><div class="demo done" aria-hidden="true"><span class="c-orange"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"/></svg></span><span>Кофе<small>Карта · сегодня</small></span><b>−18 смн</b></div><h3>Готово</h3><p>Баланс, бюджет и прогноз пересчитаются сами.</p></li>
+      </ol>
     </section>
 
     <section class="part">
-      <h2>Где лежат ваши данные</h2>
-      <p>Своего сервера с записями у нас нет, поэтому увидеть ваши финансы мы не можем.</p>
+      <h2>Все деньги в одном приложении</h2>
+      <div class="grid">
+        <article class="card wide">
+          <div class="demo accounts" aria-hidden="true">
+            <span class="c-green"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/></svg>Наличные<b>842,70 смн</b></span>
+            <span class="c-blue"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M3 10h18M7 15h3"/></svg>Карта<b>11 454 смн</b></span>
+            <span class="c-gold"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/></svg>Доллары<b>600 $</b></span>
+          </div>
+          <h3>Счета в разных валютах</h3>
+          <p>Наличные, карты и сбережения складываются в общий баланс в вашей основной валюте.</p>
+        </article>
+        <article class="card">
+          <div class="demo meter" aria-hidden="true"><span>Еда<b>1 255 смн</b></span><i><i class="half"></i></i><small>осталось из 2 500 до 31 декабря</small></div>
+          <h3>Бюджеты</h3>
+          <p>Сколько осталось до конца месяца и хватит ли при нынешних тратах.</p>
+        </article>
+        <article class="card">
+          <div class="demo donut" aria-hidden="true">
+            <svg viewBox="0 0 42 42"><g fill="none" stroke-width="7"><circle class="s1" cx="21" cy="21" r="15.915" stroke-dasharray="46 54" stroke-dashoffset="25"/><circle class="s2" cx="21" cy="21" r="15.915" stroke-dasharray="16 84" stroke-dashoffset="-22"/><circle class="s3" cx="21" cy="21" r="15.915" stroke-dasharray="14 86" stroke-dashoffset="-39"/><circle class="s4" cx="21" cy="21" r="15.915" stroke-dasharray="20 80" stroke-dashoffset="-54"/></g></svg>
+            <ul><li class="s1">Жильё <b>47 %</b></li><li class="s2">Продукты <b>17 %</b></li><li class="s3">Покупки <b>15 %</b></li></ul>
+          </div>
+          <h3>Статистика</h3>
+          <p>Куда ушли деньги по категориям и как менялся баланс.</p>
+        </article>
+        <article class="card">
+          <div class="demo rows" aria-hidden="true"><span class="c-blue"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/></svg></span><span>Аренда<small>через 3 дня</small></span><b>2 500</b><span class="c-teal"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500a12 12 0 0 1 16 0M7 13a7.500 7.500 0 0 1 10 0M12 17h.01"/></svg></span><span>Интернет<small>через 6 дней</small></span><b>150</b></div>
+          <h3>Плановые платежи</h3>
+          <p>Аренда, связь и подписки с напоминанием до даты платежа.</p>
+        </article>
+        <article class="card">
+          <div class="demo meter" aria-hidden="true"><span>Автокредит<b>27 888,84</b></span><i><i class="tenth"></i></i><small>осталось выплатить из 30 000</small></div>
+          <h3>Долги и кредиты</h3>
+          <p>Кто кому должен, график платежей, переплата и досрочные погашения.</p>
+        </article>
+        <article class="card wide">
+          <div class="demo balance" aria-hidden="true">
+            <svg viewBox="0 0 1200 240" preserveAspectRatio="none">
+              <path class="area" d="M0 186C70 182 100 206 170 203S270 216 320 192 450 176 520 186 640 206 700 201 770 222 812 216 846 40 884 44 930 86 972 81V240H0z"/>
+              <path d="M0 186C70 182 100 206 170 203S270 216 320 192 450 176 520 186 640 206 700 201 770 222 812 216 846 40 884 44 930 86 972 81"/>
+              <path class="next" d="M972 81C1030 74 1100 122 1196 130"/>
+            </svg>
+            <small><span>1 дек.</span><span>сегодня</span><span>31 дек.</span></small>
+          </div>
+          <h3>Прогноз до конца месяца</h3>
+          <p>Пунктир показывает, сколько останется, если тратить как обычно и заплатить всё запланированное.</p>
+        </article>
+        <article class="card">
+          <div class="demo ring" aria-hidden="true"><svg viewBox="0 0 42 42"><g fill="none" stroke-width="4"><circle class="track" cx="21" cy="21" r="15.915"/><circle class="fill" cx="21" cy="21" r="15.915" stroke-dasharray="64 36" stroke-dashoffset="25"/></g></svg><span>Отпуск<b>3 200 смн</b><small>из 5 000</small></span></div>
+          <h3>Цели</h3>
+          <p>Сколько уже отложено и сколько осталось собрать.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="part night">
+      <div>
+        <h2>Удобно каждый день</h2>
+        <ul class="ticks">
+          <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Светлая и тёмная темы</li>
+          <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Виджеты с балансом, тратами и ближайшими платежами</li>
+          <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Вход по Face ID, Touch ID или код-паролю</li>
+          <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Фото чеков, метки и поиск по записям</li>
+          <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Русский и английский языки</li>
+        </ul>
+      </div>
+      <div class="phone"><img src="/assets/screen-dark.jpg" width="600" height="1304" loading="lazy" alt="Записи за декабрь в тёмной теме"></div>
+    </section>
+
+    <section class="part">
+      <h2>Ваши финансы видите только вы</h2>
+      <p class="intro">Своего сервера с записями у нас нет, поэтому увидеть их мы не можем.</p>
       <dl class="places">
         <div><dt>На вашем устройстве</dt><dd>Так работает приложение сразу после установки, без входа и регистрации.</dd></div>
         <div><dt>В вашем облаке, если вы вошли</dt><dd>Hamyon хранит копию в вашем iCloud или на вашем Google Диске, чтобы записи были одинаковыми на всех ваших устройствах. Пользоваться облаком необязательно.</dd></div>
         <div><dt>Зачем вход через Google</dt><dd>Hamyon просит доступ только к своей скрытой папке на вашем Google Диске: туда он сохраняет записи и фото чеков и оттуда их читает. Другие файлы на Диске ему недоступны. Имя и почта аккаунта показываются в вашем профиле в приложении.</dd></div>
       </dl>
-      <p><a href="/privacy">Политика конфиденциальности</a> описывает это подробно.</p>
+      <p class="intro"><a href="/privacy">Политика конфиденциальности</a> описывает это подробно.</p>
     </section>
 
     <section class="part">
       <h2>Бесплатно и по подписке</h2>
-      <p>Вести учёт, пользоваться любыми валютами, получать напоминания и сохранять резервные копии можно бесплатно. Подписка «Hamyon Плюс» снимает ограничения на число счетов, бюджетов и целей, открывает все темы и подробную статистику. Когда она заканчивается, уже созданное остаётся с вами.</p>
+      <div class="plans">
+        <article class="card">
+          <h3>Бесплатно</h3>
+          <ul class="ticks">
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>3 счёта, 3 бюджета, 3 плановых платежа, 3 долга</li>
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>1 цель и 1 кредит</li>
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Любые валюты</li>
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Напоминания и резервные копии</li>
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Синхронизация между вашими устройствами</li>
+          </ul>
+          <p>Без срока и без рекламы.</p>
+        </article>
+        <article class="card plus">
+          <h3>Hamyon Плюс</h3>
+          <ul class="ticks">
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Счета, бюджеты, цели и кредиты без ограничений</li>
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Статистика за любой период и подкатегории в записях</li>
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Все цвета и чёрная тема</li>
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>300 МБ для фото вместо 20</li>
+            <li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Поиск по сумме и выгрузка в CSV</li>
+          </ul>
+          <p>Первый месяц бесплатный для тех, кто оформляет подписку впервые. Когда подписка закончится, всё созданное останется с вами.</p>
+        </article>
+      </div>
     </section>
   </main>
   <footer class="bottom">Hamyon, учёт личных финансов. Издатель: %%PUBLISHER%%. Почта: <a href="mailto:%%SUPPORT_EMAIL%%">%%SUPPORT_EMAIL%%</a></footer>
