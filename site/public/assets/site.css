@@ -71,7 +71,6 @@ nav a[aria-current] { color: var(--ink); font-weight: 750; }
 .phone { --w: 260px; width: var(--w); aspect-ratio: 1090 / 2368; border: 8px solid #0b1512; box-sizing: content-box; border-radius: calc(var(--w) * .17); overflow: hidden; background: #0b1512; box-shadow: 0 30px 60px rgb(0 20 18 / .35); }
 .phone img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--w) * .14); }
 .phones { position: relative; height: 440px; margin-top: var(--s12); }
-.pin { position: relative; height: 100%; }
 .phones .phone { position: absolute; top: 0; left: 50%; }
 .front { translate: -62% 0; }
 .back { translate: -4% 64px; }
@@ -193,9 +192,8 @@ details summary + p { margin-top: 0; }
 @media (min-width: 900px) {
   /* The first panel, and the header above it, run almost the full width of the window. */
   :root { --wide: min(100vw - 48px, 1560px); }
-  .dive { margin-inline: calc((100% - var(--wide)) / 2); }
-  .top:has(+ main > .dive) { width: var(--wide); }
-  .hero { grid-template-columns: 1.15fr 1fr; }
+  .top:has(+ main > .hero) { width: var(--wide); }
+  .hero { margin-inline: calc((100% - var(--wide)) / 2); grid-template-columns: 1.15fr 1fr; }
   .lead { padding-inline: clamp(48px, 6vw, 104px) var(--s12); padding-block: var(--s16); align-self: center; }
   .phones { height: 620px; margin-top: 0; align-self: end; }
   .phones .phone { --w: 270px; }
@@ -250,43 +248,27 @@ details summary + p { margin-top: 0; }
   details[open]::details-content { height: auto; opacity: 1; }
 
   @supports (animation-timeline: view()) and (timeline-scope: --a) {
-    /* The dive: the first screen stays in place while the phone grows, until we are through its glass and the story is there.
-       The phone grows around an empty spot of the chart (39% 33%), so the last thing seen is plain background. */
-    @media (min-height: 560px) {
-      @keyframes dive {
-        20% { scale: 1.35; } 40% { scale: 2.1; } 60% { scale: 3.6; } 80% { scale: 6.6; }
-        to { scale: 12; translate: var(--centre); }
-      }
-      @keyframes veil { from { opacity: 0; } }
-      @keyframes step-aside { to { opacity: 0; translate: var(--aside); visibility: hidden; } }
-      @keyframes unframe { from { clip-path: inset(0 round 36px); } to { clip-path: inset(-150vh -100vw round 36px); } }
-      @keyframes through { to { opacity: 0; visibility: hidden; } }
-      @keyframes surface { from { opacity: 0; } }
-      @keyframes come-up { from { scale: .55; } }
-      main { timeline-scope: --dive; }
-      .hero { z-index: 2; overflow: visible; animation: unframe linear both, through linear both; animation-timeline: var(--t); animation-range: var(--open), var(--out-of); }
-      .front { transform-origin: 39% 33%; z-index: 1; animation: rise 1s .15s var(--out) both, dive linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--whole); }
-      .front::after { content: ""; position: absolute; inset: 0; background: var(--bg); animation: veil linear both; animation-timeline: var(--t); animation-range: var(--haze); }
-      .back { --aside: 60% 140px; animation: rise 1s .3s var(--out) both, step-aside linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--open); }
-      .chip { z-index: 2; }
-      .one { --aside: -120px 60px; animation: pop .7s .95s var(--spring) both, step-aside linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--first); }
-      .two { --aside: 120px -80px; animation: pop .7s 1.25s var(--spring) both, step-aside linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--first); }
-      .story { animation: surface linear both; animation-timeline: var(--t); animation-range: var(--out-of); }
-      main { --t: --dive; --whole: cover 27% cover 73%; --first: cover 27% cover 40%; --open: cover 27% cover 48%; --haze: cover 60% cover 70%; --out-of: cover 69% cover 73%; }
-      .phones { view-timeline: --dive block; height: calc(440px + 130svh); }
-      .pin { position: sticky; top: calc(50svh - 220px); height: 440px; }
-      .front { --centre: calc(-62% + 33px) 0; }
-      .story { margin-top: calc(-50svh - 120px); }
-      @media (min-width: 900px) {
-        main { --t: scroll(root); --whole: 0vh 130vh; --first: 0vh 36vh; --open: 0vh 60vh; --haze: 96vh 120vh; --out-of: 116vh 130vh; }
-        .dive::after { content: ""; display: block; height: 130vh; }
-        .hero { position: sticky; top: min(68px, 100vh - 640px); }
-        .phones { view-timeline: none; height: 620px; }
-        .pin { position: relative; top: 0; height: 100%; }
-        .lead { --aside: -140px 0; animation: step-aside linear both; animation-timeline: var(--t); animation-range: 0vh 45vh; }
-        .front { --centre: calc(-88% - var(--wide) * .267 + 139px) 90px; }
-      }
+    /* The phones and the two cards move apart while the first screen leaves. */
+    @keyframes part { to { translate: var(--to); rotate: var(--turn-to); } }
+    .hero { --t: --phones; --while: cover 32% cover 88%; }
+    .phones { view-timeline: --phones block; }
+    .front { --to: calc(-62% - 44px) 0; --turn-to: -7deg; }
+    .back { --to: calc(-4% + 40px) 64px; --turn-to: 7deg; }
+    .one { --to: -24px 40px; --turn-to: -4deg; }
+    .two { --to: 30px -40px; --turn-to: 5deg; }
+    .front { animation: rise 1s .15s var(--out) both, part linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
+    .back { animation: rise 1s .3s var(--out) both, part linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
+    .one { animation: pop .7s .95s var(--spring) both, part linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
+    .two { animation: pop .7s 1.25s var(--spring) both, part linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
+    @media (min-width: 900px) {
+      /* --room: how far the left phone may go before it reaches the text. */
+      .hero { --t: scroll(root); --while: 0px 560px; --room: clamp(0px, (100vw - 1000px) * .36, 120px); }
+      .front { --to: calc(-88% - var(--room)) 64px; --turn-to: -8deg; }
+      .back { --to: calc(-10% + 50px) 140px; --turn-to: 8deg; }
+      .one { --to: calc(var(--room) * -.75) 30px; }
+      .two { --to: 40px -50px; }
     }
+    @media (min-width: 900px) and (max-width: 1150px) { .front { --turn-to: -3deg; } }
 
     /* The banknote lines drift slower than the page. */
     @keyframes drift { to { transform: translateY(-9vh) scale(1.12); } }
@@ -326,7 +308,7 @@ details summary + p { margin-top: 0; }
     /* The story: one phone, the next screen slides over the previous one. */
     .story .phone { animation: arrive ease-out both; animation-timeline: view(); animation-range: entry 0% entry 50%; }
     @media (min-width: 900px) and (min-height: 560px) {
-      .story { timeline-scope: --s1, --s2, --s3, --s4; display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--s16); margin-top: -640px; }
+      .story { timeline-scope: --s1, --s2, --s3, --s4; display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--s16); margin-top: 0; }
       .story article { display: flex; flex-direction: column; justify-content: center; min-height: 92vh; }
       .story article + article { margin: 0; }
       .story article .phone { display: none; }
@@ -337,7 +319,7 @@ details summary + p { margin-top: 0; }
       .story article:nth-child(1) > * { animation-timeline: --s1; } .story article:nth-child(2) > * { animation-timeline: --s2; }
       .story article:nth-child(3) > * { animation-timeline: --s3; } .story article:nth-child(4) > * { animation-timeline: --s4; }
       .stage { display: block; }
-      .stage .phone { --w: min(300px, 37vh); position: sticky; top: calc(50vh - var(--w) * 1.086 - 8px); margin: calc(46vh - var(--w) * 1.086) auto; animation: come-up ease-out both; animation-timeline: scroll(root); animation-range: 112vh 140vh; }
+      .stage .phone { --w: min(300px, 37vh); position: sticky; top: calc(50vh - var(--w) * 1.086 - 8px); margin: calc(46vh - var(--w) * 1.086) auto; animation: none; }
       .stage img { position: absolute; inset: 0; animation: push cubic-bezier(.3, .6, .2, 1) both; animation-range: cover 18% cover 38%; }
       @keyframes push { from { transform: translateY(102%); } }
       .stage img:nth-child(1) { animation: none; } .stage img:nth-child(2) { animation-timeline: --s2; }
