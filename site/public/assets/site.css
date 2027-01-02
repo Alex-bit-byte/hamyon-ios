@@ -7,6 +7,7 @@
   --accent: #0a6f69; --fill: #0c857f; --on-fill: #ffffff;
   --panel: linear-gradient(125deg, #04403c, #0a6a64 62%, #12857d); --on-panel: #ffffff; --on-panel-note: #d3ebe8;
   --blue: #2f72d6; --green: #2f8a5b; --red: #c9483a; --orange: #b8651a; --gold: #95690f; --bezel: #0b1512;
+  --tint-1: #d5ece4; --tint-2: #f2ebdb; --tint-line: #c08a2e; --lines: .17;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px; --s16: 64px; --s24: 96px;
   --radius: 28px; --radius-small: 16px;
   --page: 1160px; --text: 700px;
@@ -17,6 +18,7 @@
     --bg: #0c1117; --card: #161e28; --line: #2a3644; --soft: #202b38; --ink: #f2f5f8; --note: #bcc5d2;
     --accent: #2dd4bf; --fill: #2dd4bf; --on-fill: #04211f; --panel: linear-gradient(125deg, #052f2d, #08534e 62%, #0d6f68);
     --blue: #7db0ff; --green: #63cc95; --red: #ff8f80; --orange: #f2a55e; --gold: #e3bb58; --bezel: #33454a;
+    --tint-1: #0c2c2d; --tint-2: #1c1a2b; --tint-line: #d9b15a; --lines: .15;
     --shade: none;
   }
 }
@@ -25,6 +27,12 @@
 html, body { overflow-x: clip; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--s6); }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.6 Manrope, system-ui, sans-serif; overflow-wrap: break-word; }
+/* Behind everything: a soft tint and thin lines like the ones printed on banknotes. */
+body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; }
+body::before { inset: 0; background: radial-gradient(60vmax 45vmax at 92% 8%, var(--tint-1), transparent), radial-gradient(55vmax 45vmax at 4% 88%, var(--tint-2), transparent); }
+body::after { inset: -12vh 0; background: linear-gradient(100deg, var(--accent), var(--tint-line) 55%, var(--accent)); opacity: var(--lines); mask: url("/assets/pattern.svg") center / cover no-repeat; }
+body:has(.text)::after { opacity: calc(var(--lines) * .6); }
+
 h1, h2, h3 { text-wrap: balance; margin: 0; }
 h1 { font-size: clamp(30px, 3.2vw + 18px, 52px); line-height: 1.08; font-weight: 800; letter-spacing: -0.035em; }
 h2 { font-size: clamp(28px, 2.4vw + 18px, 46px); line-height: 1.12; font-weight: 800; letter-spacing: -0.03em; }
@@ -276,6 +284,10 @@ details summary + p { margin-top: 0; }
       }
     }
 
+    /* The banknote lines drift slower than the page. */
+    @keyframes drift { to { transform: translateY(-9vh) scale(1.12); } }
+    body::after { animation: drift linear both; animation-timeline: scroll(root); }
+
     /* Things arrive as they enter the window. */
     @keyframes arrive { from { translate: 0 72px; scale: .95; opacity: 0; } }
     .part > h2, .part > .intro, .grid .card, .plans .card, .places > div { animation: arrive cubic-bezier(.2, .7, .3, 1) both; animation-timeline: view(); animation-range: entry 0% entry min(100%, 260px); }
@@ -329,4 +341,4 @@ details summary + p { margin-top: 0; }
     }
   }
 }
-@media print { .top nav, .bottom, .phones { display: none; } details > * { display: block; } }
+@media print { body::before, body::after, .top nav, .bottom, .phones { display: none; } details > * { display: block; } }
