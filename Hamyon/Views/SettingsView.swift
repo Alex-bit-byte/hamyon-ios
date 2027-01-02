@@ -27,41 +27,41 @@ struct SettingsView: View {
             }
             ListSection {
                 Button { showingPlus = true } label: {
-                    label(tr("Hamyon Плюс"), "star.fill", AppColors.color(8), detail: Entitlements.shared.isPlus ? tr("Подключён") : nil)
+                    label(tr("Hamyon Плюс"), "star.fill", PlateColor.yellow, detail: Entitlements.shared.isPlus ? tr("Подключён") : nil)
                 }
                 .buttonStyle(.plain)
             }
             .cardRows()
             ListSection {
-                row(tr("Общие"), "slider.horizontal.3", AppColors.color(1)) { GeneralSettings() }
-                Button { editingWidgets = true } label: { label(tr("Главная"), "rectangle.3.group.fill", AppColors.color(2), detail: tr("Виджеты")) }
+                row(tr("Общие"), "slider.horizontal.3", PlateColor.grey) { GeneralSettings() }
+                Button { editingWidgets = true } label: { label(tr("Главная"), "rectangle.3.group.fill", PlateColor.blue, detail: tr("Виджеты")) }
                     .buttonStyle(.plain)
-                row(tr("Язык"), "globe", AppColors.color(4), detail: Language.shared.current.title) { LanguageSettings() }
-                row(tr("Тема"), "paintpalette.fill", AppTheme.shared.shownColor.accent, detail: AppTheme.shared.shownColor.title) { ThemeForm().navigationTitle(tr("Тема")).inlineTitle() }
+                row(tr("Язык"), "globe", PlateColor.sky, detail: Language.shared.current.title) { LanguageSettings() }
+                row(tr("Тема"), "paintpalette.fill", PlateColor.purple, detail: AppTheme.shared.shownColor.title) { ThemeForm().navigationTitle(tr("Тема")).inlineTitle() }
                 #if os(iOS)
-                row(tr("Быстрый доступ"), "hand.tap.fill", AppColors.color(2)) { QuickAccessSettings() }
+                row(tr("Быстрый доступ"), "hand.tap.fill", PlateColor.amber) { QuickAccessSettings() }
                 #endif
             }
             .cardRows()
             ListSection {
-                row(tr("Счета"), "wallet.bifold.fill", AppColors.color(0), detail: "\(book.accounts.count)") { AccountsManager() }
-                row(tr("Валюты"), "dollarsign.arrow.circlepath", AppColors.color(4), detail: book.baseCurrency) { CurrenciesManager() }
-                row(tr("Категории"), "square.grid.2x2.fill", AppColors.color(1), detail: "\(book.categories.filter { $0.parentID == nil }.count)") { CategoriesManager() }
-                row(tr("Метки"), "tag.fill", AppColors.color(3), detail: book.labels.isEmpty ? nil : "\(book.labels.count)") { LabelsManager() }
-                row(tr("Шаблоны"), "doc.on.doc.fill", AppColors.color(6), detail: book.templates.isEmpty ? nil : "\(book.templates.count)") { TemplatesManager() }
+                row(tr("Счета"), "wallet.bifold.fill", PlateColor.green, detail: "\(book.accounts.count)") { AccountsManager() }
+                row(tr("Валюты"), "dollarsign.arrow.circlepath", PlateColor.teal, detail: book.baseCurrency) { CurrenciesManager() }
+                row(tr("Категории"), "square.grid.2x2.fill", PlateColor.orange, detail: "\(book.categories.filter { $0.parentID == nil }.count)") { CategoriesManager() }
+                row(tr("Метки"), "tag.fill", PlateColor.violet, detail: book.labels.isEmpty ? nil : "\(book.labels.count)") { LabelsManager() }
+                row(tr("Шаблоны"), "doc.on.doc.fill", PlateColor.blue, detail: book.templates.isEmpty ? nil : "\(book.templates.count)") { TemplatesManager() }
             }
             .cardRows()
             ListSection {
-                row(tr("Уведомления"), "bell.badge.fill", AppColors.color(5), detail: remindersLine) { RemindersForm() }
-                row(tr("Безопасность"), "lock.fill", AppColors.color(7), detail: AppSettings.shared.requireUnlock ? tr("Включена") : tr("Выключена")) { SecuritySettings() }
-                row(tr("Данные"), "externaldrive.fill", AppColors.color(9)) { DataManager() }
-                row(tr("О приложении"), "info.circle.fill", AppColors.color(4), detail: AppUpdate.shared.release == nil ? nil : tr("Есть обновление")) { AboutView() }
+                row(tr("Уведомления"), "bell.badge.fill", PlateColor.red, detail: remindersLine) { RemindersForm() }
+                row(tr("Безопасность"), "lock.fill", PlateColor.green, detail: AppSettings.shared.requireUnlock ? tr("Включена") : tr("Выключена")) { SecuritySettings() }
+                row(tr("Данные"), "externaldrive.fill", PlateColor.grey) { DataManager() }
+                row(tr("О приложении"), "info", PlateColor.blue, detail: AppUpdate.shared.release == nil ? nil : tr("Есть обновление")) { AboutView() }
             }
             .cardRows()
             ListSection {
-                link(tr("Поддержка"), "questionmark.bubble.fill", AppColors.color(2), to: LegalLinks.support)
+                link(tr("Поддержка"), "questionmark.bubble.fill", PlateColor.indigo, to: LegalLinks.support)
                 link(tr("Мы в Telegram"), "paperplane.fill", Palette.telegram, to: LegalLinks.telegram)
-                Button(action: rate) { label(tr("Оценить нас"), "heart.fill", AppColors.color(5)) }
+                Button(action: rate) { label(tr("Оценить нас"), "heart.fill", PlateColor.pink) }
                     .buttonStyle(.plain)
                     .disabled(openingStore)
             }
@@ -69,7 +69,7 @@ struct SettingsView: View {
             #if DEBUG
             ListSection {
                 @Bindable var entitlements = Entitlements.shared
-                Toggle(isOn: $entitlements.debugPlus) { label(tr("Плюс без покупки"), "hammer.fill", AppColors.color(8)) }
+                Toggle(isOn: $entitlements.debugPlus) { label(tr("Плюс без покупки"), "hammer.fill", PlateColor.grey) }
             } header: {
                 Text("Для разработки")
             } footer: {
@@ -115,14 +115,9 @@ struct SettingsView: View {
         NavigationLink { destination() } label: { label(title, icon, tint, detail: detail) }
     }
 
-    /// Solid icons with no plate: the coloured circles belong to categories and accounts.
     private func label(_ title: String, _ icon: String, _ tint: Color, detail: String? = nil) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.app(size: 19, weight: .medium))
-                .foregroundStyle(tint)
-                .frame(width: 30, height: 30)
-                .accessibilityHidden(true)
+            SettingsIcon(name: icon, color: tint)
             Text(title)
             Spacer()
             if let detail { Text(detail).foregroundStyle(Palette.note) }
