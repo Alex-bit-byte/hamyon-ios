@@ -595,22 +595,38 @@ struct PlannedRow: View {
     let payment: PlannedPayment
     let date: Date
     let book: Book
+    /// In the calendar also the dates already dealt with.
+    var state = PlannedOccurrence.State.waiting
+
+    private var status: String {
+        switch state {
+        case .waiting: payment.autoConfirm ? tr("автоматически") : tr("по подтверждению")
+        case .recorded: tr("Записано")
+        case .skipped: tr("Пропущено")
+        }
+    }
+
+    /// What was really paid, when it is recorded.
+    private var paid: Record? {
+        if case .recorded(let record) = state { record } else { nil }
+    }
 
     var body: some View {
         let category = book.category(payment.categoryID)
-        let overdue = date < Date.now.startOfDay
+        let overdue = state == .waiting && date < Date.now.startOfDay
         HStack(spacing: 12) {
             IconBadge(icon: payment.type == .transfer ? "arrow.left.arrow.right" : (category?.icon ?? "calendar.badge.clock"),
                       tint: category.map { AppColors.color($0.color) } ?? Palette.balance, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(payment.name).font(.rowTitle).lineLimit(1)
-                Text("\(date.dayTitle) · \(payment.autoConfirm ? tr("автоматически") : tr("по подтверждению"))")
+                Text("\(date.dayTitle) · \(status)")
                     .font(.rowDetail)
                     .foregroundStyle(overdue ? Palette.expense : Palette.note)
             }
             Spacer()
-            MoneyText(amount: payment.amount, currency: book.currency(of: payment.accountID), type: payment.type)
+            MoneyText(amount: paid?.amount ?? payment.amount, currency: book.currency(of: paid?.accountID ?? payment.accountID), type: paid?.type ?? payment.type)
         }
+        .opacity(state == .skipped ? 0.55 : 1)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -689,9 +705,15 @@ struct PlannedPaymentsView: View {
     @State private var editing: PlannedEditorRequest?
     @State private var paywall: PlusFeature?
     @State private var deleting: PlannedPayment?
+    /// The month as a calendar of payments instead of the list.
+    @State private var showingCalendar = false
+    @State private var month = Period(mode: .month)
+    @State private var selectedDay: Date?
 
     var body: some View {
         let book = store.book
+        // Without payments there is no button back to the list.
+        let calendarShown = showingCalendar && !book.planned.isEmpty
         let active = book.planned.compactMap { payment in book.nextDate(of: payment).map { (payment, $0) } }.sorted { $0.1 < $1.1 }
         let finished = book.planned.filter { book.nextDate(of: $0) == nil }
         let dueIDs = Set(book.duePayments().map(\.id))
@@ -704,7 +726,8 @@ struct PlannedPaymentsView: View {
                 }
                 .cardRows()
             }
-            if !active.isEmpty {
+            if calendarShown { calendarSections(book, dueIDs: dueIDs) }
+            if !calendarShown, !active.isEmpty {
                 let monthEnd = Period(mode: .month).range
                 let thisMonth = book.planned.reduce(Minor(0)) { sum, payment in
                     guard payment.type == .expense else { return sum }
@@ -720,41 +743,12 @@ struct PlannedPaymentsView: View {
                 }
                 ListSection(tr("Предстоящие")) {
                     ForEach(active, id: \.0.id) { payment, date in
-                        VStack(alignment: .leading, spacing: 10) {
-                            Button { editing = PlannedEditorRequest(payment: payment) } label: {
-                                PlannedRow(payment: payment, date: date, book: book)
-                            }
-                            .buttonStyle(.plain)
-                            if dueIDs.contains(payment.id) {
-                                HStack(spacing: 10) {
-                                    Button { store.confirm(planned: payment.id) } label: {
-                                        Label("Записать", systemImage: "checkmark").frame(maxWidth: .infinity)
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(Palette.accentStrong)
-                                    Button { store.skip(planned: payment.id) } label: {
-                                        Label("Пропустить", systemImage: "forward.end").frame(maxWidth: .infinity)
-                                    }
-                                    .buttonStyle(.bordered)
-                                }
-                            }
-                        }
-                        .swipeActions(edge: .leading) {
-                            Button { store.confirm(planned: payment.id) } label: { Label("Записать", systemImage: "checkmark") }
-                                .tint(Palette.income)
-                            Button { store.skip(planned: payment.id) } label: { Label("Пропустить", systemImage: "forward.end") }
-                                .tint(Palette.loan)
-                        }
-                        .deleteSwipe { deleting = payment }
-                        .contextMenu {
-                            Button { store.confirm(planned: payment.id) } label: { Label("Записать сейчас", systemImage: "checkmark") }
-                            Button { store.skip(planned: payment.id) } label: { Label("Пропустить этот раз", systemImage: "forward.end") }
-                        }
+                        nextRow(payment, date: date, due: dueIDs.contains(payment.id), book: book)
                     }
                 }
                 .cardRows()
             }
-            if !finished.isEmpty {
+            if !calendarShown, !finished.isEmpty {
                 ListSection(tr("Завершённые")) {
                     ForEach(finished) { payment in
                         Button { editing = PlannedEditorRequest(payment: payment) } label: {
@@ -776,6 +770,17 @@ struct PlannedPaymentsView: View {
         .navigationTitle(tr("Плановые платежи"))
         .inlineTitle()
         .toolbar {
+            if !book.planned.isEmpty {
+                ToolbarItem(placement: .automatic) {
+                    Button {
+                        showingCalendar.toggle()
+                        month = Period(mode: .month)
+                        selectedDay = nil
+                    } label: {
+                        Label(showingCalendar ? "Списком" : "Календарь", systemImage: showingCalendar ? "list.bullet" : "calendar")
+                    }
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } } label: { Label("Новый платёж", systemImage: "plus") }
             }
@@ -784,6 +789,73 @@ struct PlannedPaymentsView: View {
                    choices: { payment in [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(planned: payment.id) }] })
         .entryPanel(item: $editing, height: 780) { PlannedScreen(payment: $0.payment).appAppearance() }
         .paywall($paywall)
+    }
+
+    /// The month of payments, what it costs, and the payments of the chosen day or of the whole month.
+    @ViewBuilder private func calendarSections(_ book: Book, dueIDs: Set<UUID>) -> some View {
+        let all = book.plannedOccurrences(in: month.range)
+        let ofDay = all.filter { $0.date.startOfDay == selectedDay }
+        // The last payment of the chosen day may have been moved or deleted.
+        let shown = ofDay.isEmpty ? all : ofDay
+        ListSection {
+            PaymentsCalendar(month: $month, occurrences: all, book: book, selected: $selectedDay)
+        }
+        .cardRows()
+        ListSection {
+            AmountLine(title: tr("Плановых трат за месяц"), amount: Money.double(book.plannedSpending(all)), tint: Palette.expense)
+        }
+        .cardRows()
+        ListSection {
+            if shown.isEmpty {
+                Text("В этом месяце платежей нет").foregroundStyle(Palette.note)
+            }
+            ForEach(shown) { item in
+                if item.isNext {
+                    nextRow(item.payment, date: item.date, due: dueIDs.contains(item.payment.id), book: book)
+                } else {
+                    Button { editing = PlannedEditorRequest(payment: item.payment) } label: {
+                        PlannedRow(payment: item.payment, date: item.date, book: book, state: item.state)
+                    }
+                    .buttonStyle(.plain)
+                    .deleteSwipe { deleting = item.payment }
+                }
+            }
+        }
+        .cardRows()
+    }
+
+    /// The nearest date of a payment: it can be recorded or skipped.
+    private func nextRow(_ payment: PlannedPayment, date: Date, due: Bool, book: Book) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { editing = PlannedEditorRequest(payment: payment) } label: {
+                PlannedRow(payment: payment, date: date, book: book)
+            }
+            .buttonStyle(.plain)
+            if due {
+                HStack(spacing: 10) {
+                    Button { store.confirm(planned: payment.id) } label: {
+                        Label("Записать", systemImage: "checkmark").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Palette.accentStrong)
+                    Button { store.skip(planned: payment.id) } label: {
+                        Label("Пропустить", systemImage: "forward.end").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+        }
+        .swipeActions(edge: .leading) {
+            Button { store.confirm(planned: payment.id) } label: { Label("Записать", systemImage: "checkmark") }
+                .tint(Palette.income)
+            Button { store.skip(planned: payment.id) } label: { Label("Пропустить", systemImage: "forward.end") }
+                .tint(Palette.loan)
+        }
+        .deleteSwipe { deleting = payment }
+        .contextMenu {
+            Button { store.confirm(planned: payment.id) } label: { Label("Записать сейчас", systemImage: "checkmark") }
+            Button { store.skip(planned: payment.id) } label: { Label("Пропустить этот раз", systemImage: "forward.end") }
+        }
     }
 }
 
