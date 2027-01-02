@@ -60,7 +60,7 @@ struct SettingsView: View {
             .cardRows()
             ListSection {
                 link(tr("Поддержка"), "questionmark.bubble.fill", AppColors.color(2), to: LegalLinks.support)
-                link(tr("Мы в Telegram"), "paperplane.fill", AppColors.color(6), to: LegalLinks.telegram)
+                link(tr("Мы в Telegram"), "paperplane.fill", Palette.telegram, to: LegalLinks.telegram)
                 Button(action: rate) { label(tr("Оценить нас"), "heart.fill", AppColors.color(5)) }
                     .buttonStyle(.plain)
                     .disabled(openingStore)

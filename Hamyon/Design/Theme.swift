@@ -31,6 +31,8 @@ extension Color {
 
 /// Muted sage, sand, clay and slate tones. Each color has a darker variant for light mode text.
 enum Palette {
+    /// The blue of Telegram's own sign.
+    static let telegram = Color(light: 0x229ED9, dark: 0x2AABEE)
     static var accent: Color { AppTheme.shared.shownColor.accent }
     static let income = Color(light: 0x23996A, dark: 0x23996A)
     static let loan = Color(light: 0xC48A1E, dark: 0xC48A1E)
