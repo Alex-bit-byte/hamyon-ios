@@ -721,6 +721,9 @@ private struct PullToAdd: ViewModifier {
     /// seen as the pull falling back from its highest point.
     @State private var phaseSeen = false
     @State private var peak: CGFloat = 0
+    /// This pull has already run the action. A deep pull is still past the threshold on its way back,
+    /// so nothing arms again until the screen has returned to its place.
+    @State private var fired = false
     private let threshold: CGFloat = 85
 
     func body(content: Content) -> some View {
@@ -731,10 +734,16 @@ private struct PullToAdd: ViewModifier {
                 max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
             } action: { _, new in
                 pull = new
-                if new >= threshold, dragging || !phaseSeen { armed = true } else if new < 8 { armed = false }
+                if new < 8 {
+                    armed = false
+                    fired = false
+                } else if new >= threshold, !fired, dragging || !phaseSeen {
+                    armed = true
+                }
                 if armed { peak = max(peak, new) } else { peak = 0 }
                 if armed, !phaseSeen, new < peak - 14 {
                     armed = false
+                    fired = true
                     peak = 0
                     action()
                 }
@@ -745,6 +754,7 @@ private struct PullToAdd: ViewModifier {
                 // Let go while armed: open the form.
                 if old == .interacting, new != .interacting, armed {
                     armed = false
+                    fired = true
                     action()
                 }
             }
