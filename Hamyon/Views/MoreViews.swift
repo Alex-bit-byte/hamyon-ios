@@ -797,7 +797,7 @@ struct DataManager: View {
             if photoBytes > 0 {
                 ListSection {
                     AmountLineText(title: tr("Занимают"), value: tr("\(photoBytes / 1_048_576) МБ из \(Entitlements.shared.photoLimitBytes / 1_048_576)"))
-                    Button(role: .destructive) { confirmingPhotoDelete = true } label: { Label("Удалить все фото…", systemImage: "photo.badge.minus") }
+                    Button(role: .destructive) { confirmingPhotoDelete = true } label: { Label("Удалить все фото…", systemImage: "photo.badge.minus").foregroundStyle(Palette.expense) }
                 } header: {
                     Text("Фото")
                 } footer: {
@@ -806,7 +806,7 @@ struct DataManager: View {
                 .cardRows()
             }
             ListSection {
-                Button(role: .destructive) { resetting = true } label: { Label("Сброс данных…", systemImage: "trash") }
+                Button(role: .destructive) { resetting = true } label: { Label("Сброс данных…", systemImage: "trash").foregroundStyle(Palette.expense) }
             } footer: {
                 Text("Всё или записи одного месяца.")
             }
