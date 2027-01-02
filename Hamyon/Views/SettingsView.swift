@@ -59,14 +59,8 @@ struct SettingsView: View {
             }
             .cardRows()
             ListSection {
-                if let support = LegalLinks.support {
-                    Button { openURL(support) } label: { label(tr("Поддержка"), "questionmark.bubble.fill", AppColors.color(2)) }
-                        .buttonStyle(.plain)
-                }
-                if let telegram = LegalLinks.telegram {
-                    Button { openURL(telegram) } label: { label(tr("Мы в Telegram"), "paperplane.fill", AppColors.color(6)) }
-                        .buttonStyle(.plain)
-                }
+                link(tr("Поддержка"), "questionmark.bubble.fill", AppColors.color(2), to: LegalLinks.support)
+                link(tr("Мы в Telegram"), "paperplane.fill", AppColors.color(6), to: LegalLinks.telegram)
                 Button(action: rate) { label(tr("Оценить нас"), "heart.fill", AppColors.color(5)) }
                     .buttonStyle(.plain)
                     .disabled(openingStore)
@@ -101,6 +95,18 @@ struct SettingsView: View {
             // The window that comes by itself has nothing more to ask for now.
             ReviewMoment.shared.asked()
             openingStore = false
+        }
+    }
+
+    /// A page outside the app. Without an address users do not see the row; a build for checking shows that it is waiting.
+    @ViewBuilder
+    private func link(_ title: String, _ icon: String, _ tint: Color, to url: URL?) -> some View {
+        if let url {
+            Button { openURL(url) } label: { label(title, icon, tint) }.buttonStyle(.plain)
+        } else {
+            #if DEBUG
+            label(title, icon, tint, detail: "ждёт адреса")
+            #endif
         }
     }
 
