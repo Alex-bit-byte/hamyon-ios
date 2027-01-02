@@ -329,35 +329,38 @@ struct DebtsView: View {
     @State private var showingCalendar = false
     @State private var month = Period(mode: .month)
     @State private var selectedDay: Date?
+    @State private var showingAllDue = false
 
     var body: some View {
         let book = store.book
         let found = book.debts(matching: search)
         // Without debts there is no button back to the list.
         let calendarShown = showingCalendar && !book.debts.isEmpty
-        List {
-            if book.debts.isEmpty {
-                ListSection {
-                    EmptyHint(title: tr("Долгов нет"), message: tr("Отмечайте, кому дали в долг и у кого взяли. Возвраты уменьшают остаток."),
-                              icon: "person.2.fill", actionTitle: tr("Новый долг")) { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } }
-                }
-                .cardRows()
-            }
-            if !book.debts.isEmpty {
-                ListSection { ListSearchField(prompt: tr("Поиск по долгам"), text: $search) }
-                if calendarShown {
-                    calendarSections(found, book: book)
-                } else if found.isEmpty {
+        ScrollViewReader { list in
+            List {
+                if book.debts.isEmpty {
                     ListSection {
-                        EmptyHint(title: tr("Ничего не найдено"), message: tr("Нет долгов с таким именем или заметкой."), icon: "magnifyingglass")
+                        EmptyHint(title: tr("Долгов нет"), message: tr("Отмечайте, кому дали в долг и у кого взяли. Возвраты уменьшают остаток."),
+                                  icon: "person.2.fill", actionTitle: tr("Новый долг")) { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } }
                     }
                     .cardRows()
-                } else {
-                    listSections(found, book: book)
+                }
+                if !book.debts.isEmpty {
+                    ListSection { ListSearchField(prompt: tr("Поиск по долгам"), text: $search) }
+                    if calendarShown {
+                        calendarSections(found, book: book, list: list)
+                    } else if found.isEmpty {
+                        ListSection {
+                            EmptyHint(title: tr("Ничего не найдено"), message: tr("Нет долгов с таким именем или заметкой."), icon: "magnifyingglass")
+                        }
+                        .cardRows()
+                    } else {
+                        listSections(found, book: book)
+                    }
                 }
             }
+            .appListStyle()
         }
-        .appListStyle()
         .pullToAdd { Entitlements.shared.attempt(.debts, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle(tr("Долги"))
         .inlineTitle()
@@ -372,26 +375,62 @@ struct DebtsView: View {
         .onChange(of: showingCalendar) {
             month = Period(mode: .month)
             selectedDay = nil
+            showingAllDue = false
         }
         .entryPanel(isPresented: $adding, height: 720) { DebtScreen(debt: nil).appAppearance() }
         .paywall($paywall)
     }
 
-    /// The month and under it what happens in it, or on the chosen day.
-    @ViewBuilder private func calendarSections(_ found: [Debt], book: Book) -> some View {
+    /// The month, then the chosen day, or the nearest days to pay back and what happened in the month.
+    @ViewBuilder private func calendarSections(_ found: [Debt], book: Book, list: ScrollViewProxy) -> some View {
         let all = book.events(of: found, in: month.range)
-        let ofDay = all.filter { $0.date.startOfDay == selectedDay }
         // The chosen day may have nothing left after a search or a change.
-        let shown = ofDay.isEmpty ? all : ofDay
-        ListSection { DebtsCalendar(month: $month, events: all, selected: $selectedDay) }.cardRows()
-        ListSection {
-            if shown.isEmpty { Text("В этом месяце по долгам ничего нет").foregroundStyle(Palette.note) }
-            ForEach(shown) { event in
-                NavigationLink { DebtDetailView(debtID: event.debt.id) } label: { DebtEventRow(event: event, book: book) }
-                    .deleteSwipe { deleting = event.debt }
+        let ofDay = all.filter { $0.date.startOfDay == selectedDay }
+        ListSection { DebtsCalendar(month: $month, events: all, selected: $selectedDay).id(Self.calendarID) }.cardRows()
+        if ofDay.isEmpty {
+            let due = book.dueEvents(of: found)
+            if !due.isEmpty { dueSection(due, book: book, list: list) }
+            let happened = all.filter { $0.kind != .due }
+            if !happened.isEmpty {
+                ListSection(tr("Что было")) { eventRows(happened, book: book) }.cardRows()
+            } else if due.isEmpty {
+                ListSection { Text("В этом месяце по долгам ничего нет").foregroundStyle(Palette.note) }.cardRows()
+            }
+        } else {
+            ListSection { eventRows(ofDay, book: book) }.cardRows()
+        }
+    }
+
+    private static let calendarID = "calendar"
+    /// How many of the nearest days are shown before «Показать все».
+    private static let dueShown = 3
+
+    /// A tap turns the calendar to the day.
+    private func dueSection(_ due: [DebtEvent], book: Book, list: ScrollViewProxy) -> some View {
+        ListSection(tr("Ближайшие сроки")) {
+            ForEach(showingAllDue ? due : Array(due.prefix(Self.dueShown))) { event in
+                Button {
+                    month = Period(mode: .month, anchor: event.date)
+                    selectedDay = event.date.startOfDay
+                    withAnimation { list.scrollTo(Self.calendarID, anchor: .center) }
+                } label: {
+                    DebtDueRow(event: event, book: book)
+                }
+                .buttonStyle(.plain)
+                .deleteSwipe { deleting = event.debt }
+            }
+            if !showingAllDue, due.count > Self.dueShown {
+                Button("Показать все: \(due.count)") { showingAllDue = true }
             }
         }
         .cardRows()
+    }
+
+    private func eventRows(_ events: [DebtEvent], book: Book) -> some View {
+        ForEach(events) { event in
+            NavigationLink { DebtDetailView(debtID: event.debt.id) } label: { DebtEventRow(event: event, book: book) }
+                .deleteSwipe { deleting = event.debt }
+        }
     }
 
     @ViewBuilder private func listSections(_ found: [Debt], book: Book) -> some View {
@@ -488,6 +527,9 @@ struct DebtDetailView: View {
                         AmountLine(title: tr("Сумма долга"), amount: Money.double(debt.amount))
                         AmountLine(title: tr("Возвращено"), amount: Money.double(book.repaid(debt)), tint: Palette.income)
                         if let due = debt.dueDate { HStack { Text("Срок").foregroundStyle(Palette.note); Spacer(); Text(due.shortDate) } }
+                        if debt.state != .active, let date = debt.settledAt {
+                            AmountLineText(title: debt.state == .forgiven ? tr("Прощён") : tr("Закрыт"), value: date.shortDate)
+                        }
                         if !debt.note.isEmpty { Text(debt.note).foregroundStyle(Palette.note) }
                     }
                 }

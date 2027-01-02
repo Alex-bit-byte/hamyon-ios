@@ -197,3 +197,64 @@ extension LoanMath {
         schedule(principal: principal, annualRate: annualRate, termMonths: termMonths, scheme: scheme, firstPayment: firstPayment).first?.payment
     }
 }
+
+// MARK: - Calendar
+
+/// A day in the life of a loan.
+struct LoanEvent: Identifiable {
+    enum Kind {
+        case started
+        /// A payment of the schedule; `isNext` is the one to record now.
+        case payment(LoanInstallment, isNext: Bool)
+        case extra(LoanExtraPayment)
+    }
+
+    let loan: Loan
+    let date: Date
+    let kind: Kind
+
+    var amount: Minor {
+        switch kind {
+        case .started: loan.principal
+        case .payment(let row, _): row.payment
+        case .extra(let extra): extra.amount
+        }
+    }
+
+    var id: String {
+        switch kind {
+        case .started: "\(loan.id).started"
+        case .payment(let row, _): "\(loan.id).\(row.index)"
+        case .extra(let extra): "\(extra.id)"
+        }
+    }
+}
+
+extension Book {
+    /// Loans whose name, lender or note has `text` in it; all of them for an empty text.
+    func loans(matching text: String) -> [Loan] {
+        let needle = text.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !needle.isEmpty else { return allLoans }
+        return allLoans.filter { "\($0.name) \($0.lender) \($0.note)".lowercased().contains(needle) }
+    }
+
+    /// What happens with `loans` in `range`, by date.
+    func events(of loans: [(loan: Loan, summary: LoanSummary)], in range: DateRange) -> [LoanEvent] {
+        loans.flatMap { loan, summary in
+            let next = summary.nextInstallment?.index
+            return [LoanEvent(loan: loan, date: loan.start, kind: .started)]
+                + summary.schedule.map { LoanEvent(loan: loan, date: $0.date, kind: .payment($0, isNext: $0.index == next)) }
+                + loan.extras.map { LoanEvent(loan: loan, date: $0.date, kind: .extra($0)) }
+        }
+        .filter { range.contains($0.date) }
+        .sorted { ($0.date, $0.loan.name) < ($1.date, $1.loan.name) }
+    }
+
+    /// What `events` take out of the accounts, in the base currency.
+    func spending(on events: [LoanEvent]) -> Minor {
+        events.reduce(Minor(0)) { sum, event in
+            if case .started = event.kind { return sum }
+            return sum + toBase(event.amount, currency(of: event.loan.accountID))
+        }
+    }
+}

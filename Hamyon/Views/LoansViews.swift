@@ -28,15 +28,18 @@ struct LoansView: View {
     @State private var adding = false
     @State private var paywall: PlusFeature?
     @State private var deleting: Loan?
+    @State private var search = ""
+    /// The month as a calendar of payments instead of the list.
+    @State private var showingCalendar = false
+    @State private var month = Period(mode: .month)
+    @State private var selectedDay: Date?
 
     var body: some View {
         let book = store.book
         // One calculation of the schedule per loan: everything below reads it.
-        let loans = book.allLoans.map { (loan: $0, summary: book.summary(of: $0)) }
-        let active = loans.filter { $0.summary.remaining > 0 }
-        let closed = loans.filter { $0.summary.remaining == 0 }
+        let loans = book.loans(matching: search).map { (loan: $0, summary: book.summary(of: $0)) }
         List {
-            if loans.isEmpty {
+            if book.allLoans.isEmpty {
                 ListSection {
                     EmptyHint(title: tr("Кредитов нет"),
                               message: tr("Укажите сумму, ставку и срок: Hamyon посчитает платёж, покажет график и напомнит о каждом платеже."),
@@ -44,40 +47,18 @@ struct LoansView: View {
                 }
                 .cardRows()
             }
-            if !active.isEmpty {
-                ListSection {
-                    ForEach(active, id: \.loan.id) { loan, summary in
-                        VStack(alignment: .leading, spacing: 10) {
-                            NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, summary: summary, book: book) }
-                            if let due = summary.nextInstallment, due.date.startOfDay <= Date.now.startOfDay {
-                                Button { store.payNextInstallment(of: loan.id) } label: {
-                                    Label("Записать платёж \(Money.format(due.payment, book.currency(of: loan.accountID)))", systemImage: "checkmark")
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Palette.accentStrong)
-                            }
-                        }
-                        .deleteSwipe { deleting = loan }
+            if !book.allLoans.isEmpty {
+                ListSection { ListSearchField(prompt: tr("Поиск по кредитам"), text: $search) }
+                if showingCalendar {
+                    calendarSections(loans, book: book)
+                } else if loans.isEmpty {
+                    ListSection {
+                        EmptyHint(title: tr("Ничего не найдено"), message: tr("Нет кредитов с таким названием или банком."), icon: "magnifyingglass")
                     }
-                } header: {
-                    HStack {
-                        Text("Действующие")
-                        Spacer()
-                        let total = active.reduce(Minor(0)) { $0 + book.toBase($1.summary.remaining, book.currency(of: $1.loan.accountID)) }
-                        Text(Money.format(total, book.baseCurrency)).monospacedDigit()
-                    }
+                    .cardRows()
+                } else {
+                    listSections(loans, book: book)
                 }
-                .cardRows()
-            }
-            if !closed.isEmpty {
-                ListSection(tr("Выплаченные")) {
-                    ForEach(closed, id: \.loan.id) { loan, summary in
-                        NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, summary: summary, book: book) }
-                            .deleteSwipe { deleting = loan }
-                    }
-                }
-                .cardRows()
             }
         }
         .appListStyle()
@@ -86,11 +67,87 @@ struct LoansView: View {
         .inlineTitle()
         .appDialog(item: $deleting, title: { tr("Удалить кредит «\($0.name)»?") }, message: { _ in tr("Уже сделанные записи останутся.") },
                    choices: { loan in [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(loan: loan.id) }] })
+        .onChange(of: showingCalendar) {
+            month = Period(mode: .month)
+            selectedDay = nil
+        }
         .toolbar {
+            if !book.allLoans.isEmpty {
+                ToolbarItem(placement: .automatic) { CalendarButton(shown: $showingCalendar) }
+            }
             ToolbarItem(placement: .primaryAction) { Button { Entitlements.shared.attempt(.loans, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый кредит", systemImage: "plus") } }
         }
         .entryPanel(isPresented: $adding, height: 760) { LoanScreen(loan: nil).appAppearance() }
         .paywall($paywall)
+    }
+
+    /// The month of payments, what it costs, and the events of the chosen day or of the whole month.
+    @ViewBuilder private func calendarSections(_ loans: [(loan: Loan, summary: LoanSummary)], book: Book) -> some View {
+        let all = book.events(of: loans, in: month.range)
+        let ofDay = all.filter { $0.date.startOfDay == selectedDay }
+        // The chosen day may have nothing left after a search or a change.
+        let shown = ofDay.isEmpty ? all : ofDay
+        ListSection { LoansCalendar(month: $month, events: all, selected: $selectedDay) }.cardRows()
+        ListSection {
+            AmountLine(title: tr("Платежи за месяц"), amount: Money.double(book.spending(on: all)), tint: Palette.expense)
+        }
+        .cardRows()
+        ListSection {
+            if shown.isEmpty { Text("В этом месяце платежей нет").foregroundStyle(Palette.note) }
+            ForEach(shown) { event in
+                VStack(alignment: .leading, spacing: 10) {
+                    NavigationLink { LoanDetailView(loanID: event.loan.id) } label: { LoanEventRow(event: event, book: book) }
+                    if case .payment(let row, isNext: true) = event.kind { payButton(row, of: event.loan, book: book) }
+                }
+                .deleteSwipe { deleting = event.loan }
+            }
+        }
+        .cardRows()
+    }
+
+    /// Only once the day of the payment has come.
+    @ViewBuilder private func payButton(_ next: LoanInstallment, of loan: Loan, book: Book) -> some View {
+        if next.date.startOfDay <= Date.now.startOfDay {
+            Button { store.payNextInstallment(of: loan.id) } label: {
+                Label("Записать платёж \(Money.format(next.payment, book.currency(of: loan.accountID)))", systemImage: "checkmark")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Palette.accentStrong)
+        }
+    }
+
+    @ViewBuilder private func listSections(_ loans: [(loan: Loan, summary: LoanSummary)], book: Book) -> some View {
+        let active = loans.filter { $0.summary.remaining > 0 }
+        let closed = loans.filter { $0.summary.remaining == 0 }
+        if !active.isEmpty {
+            ListSection {
+                ForEach(active, id: \.loan.id) { loan, summary in
+                    VStack(alignment: .leading, spacing: 10) {
+                        NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, summary: summary, book: book) }
+                        if let next = summary.nextInstallment { payButton(next, of: loan, book: book) }
+                    }
+                    .deleteSwipe { deleting = loan }
+                }
+            } header: {
+                HStack {
+                    Text("Действующие")
+                    Spacer()
+                    let total = active.reduce(Minor(0)) { $0 + book.toBase($1.summary.remaining, book.currency(of: $1.loan.accountID)) }
+                    Text(Money.format(total, book.baseCurrency)).monospacedDigit()
+                }
+            }
+            .cardRows()
+        }
+        if !closed.isEmpty {
+            ListSection(tr("Выплаченные")) {
+                ForEach(closed, id: \.loan.id) { loan, summary in
+                    NavigationLink { LoanDetailView(loanID: loan.id) } label: { LoanRow(loan: loan, summary: summary, book: book) }
+                        .deleteSwipe { deleting = loan }
+                }
+            }
+            .cardRows()
+        }
     }
 }
 

@@ -317,6 +317,38 @@ final class HamyonUITests: XCTestCase {
         XCTAssertTrue(button(containing: "Фаррух, Срок возврата").waitForExistence(timeout: 3))
     }
 
+    /// A row of the nearest days turns the calendar to its month and day.
+    func testF07H4_theNearestDayOpensInTheCalendar() {
+        launchDemo()
+        tab("Планы")
+        button(containing: "Долги").tap()
+        app.navigationBars.buttons["Календарь"].tap()
+        XCTAssertTrue(text(containing: "Ближайшие сроки").waitForExistence(timeout: 3))
+        app.buttons["Предыдущий период"].firstMatch.tap()
+        app.buttons["Предыдущий период"].firstMatch.tap()
+        XCTAssertFalse(button(containing: "Фаррух, Срок возврата").exists)
+        button(containing: "Фаррух, Через").tap()
+        // The tile starts with its date; the row under the calendar starts with the name.
+        let day = button(containing: ", Фаррух, Срок возврата")
+        XCTAssertTrue(day.waitForExistence(timeout: 3))
+        XCTAssertTrue(day.isSelected)
+        XCTAssertTrue(button(containing: "Срок возврата ·").exists, "the chosen day is under the calendar")
+    }
+
+    /// A forgiven debt stays in the calendar with a heart.
+    func testF07H3_aForgivenDebtStaysInTheCalendar() {
+        launchDemo()
+        tab("Планы")
+        button(containing: "Долги").tap()
+        button(containing: "Фаррух").tap()
+        button(containing: "Простить долг").tap()
+        app.buttons["Простить"].firstMatch.tap()
+        XCTAssertTrue(button(containing: "Открыть снова").waitForExistence(timeout: 3))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons["Календарь"].tap()
+        XCTAssertTrue(button(containing: "Фаррух, Прощён").waitForExistence(timeout: 3))
+    }
+
     func testF07H1_lentMoneyComesBack() {
         launchFresh()
         tab("Планы")
@@ -543,6 +575,21 @@ final class HamyonUITests: XCTestCase {
         tab("Планы")
         button(containing: "Кредиты").tap()
         XCTAssertTrue(button(containing: "Автокредит").waitForExistence(timeout: 3))
+    }
+
+    func testP1_loansAreSearchedAndShownInACalendar() {
+        launchDemo()
+        tab("Планы")
+        button(containing: "Кредиты").tap()
+        let search = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Поиск по кредитам")).firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        search.tap()
+        search.typeText("zzz")
+        XCTAssertTrue(text(containing: "Ничего не найдено").waitForExistence(timeout: 3))
+        app.buttons["Очистить поиск"].tap()
+        app.navigationBars.buttons["Календарь"].tap()
+        XCTAssertTrue(text(containing: "Платежи за месяц").waitForExistence(timeout: 3))
+        XCTAssertTrue(button(containing: "Автокредит, Платёж").exists)
     }
 
     /// «Частые траты» on Home: one tap records, «Отменить» takes it back, an amount that varies is a second tap,

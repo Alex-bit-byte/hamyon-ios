@@ -357,6 +357,8 @@ nonisolated struct Debt: Codable, Hashable, Identifiable {
     var date: Date
     var dueDate: Date?
     var state: DebtState = .active
+    /// When it was closed or forgiven; nil while it is open and in older files.
+    var settledAt: Date?
     /// When this was last changed on any device (set by `Store`); nil in files from before sync.
     var modified: Date?
 }

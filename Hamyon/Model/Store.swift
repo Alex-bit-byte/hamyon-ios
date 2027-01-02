@@ -654,13 +654,13 @@ extension Store {
             book.records.append(Record(type: Book.repaymentType(debt.direction), amount: amount, accountID: accountID,
                                        categoryID: category, date: date,
                                        note: tr("Возврат долга: \(debt.person)"), payee: debt.person, debtID: debtID))
-            if book.remaining(debt) == 0 { book.debts[index].state = .closed }
+            if book.remaining(debt) == 0 { book.debts[index].setState(.closed, at: date) }
         }
     }
 
     func setState(_ state: DebtState, debt id: UUID) {
         update { book in
-            if let index = book.debts.firstIndex(where: { $0.id == id }) { book.debts[index].state = state }
+            if let index = book.debts.firstIndex(where: { $0.id == id }) { book.debts[index].setState(state) }
         }
     }
 

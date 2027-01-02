@@ -115,7 +115,7 @@ struct BookMerge {
             ["type", "amount", "accountID", "toAccountID", "categoryID"], ["startDate", "repeatUnit", "repeatEvery"],
         ]), fix: { Self.joinSchedules($0, $1, $2, &$3) })
         book.goals = list(base?.goals, local.goals, remote.goals) { _, _, _, goal in goal.recount() }
-        book.debts = list(base?.debts, local.debts, remote.debts, Rules(groups: [["direction", "accountID", "amount"]]))
+        book.debts = list(base?.debts, local.debts, remote.debts, Rules(groups: [["direction", "accountID", "amount"], ["state", "settledAt"]]))
         let loans = list(base?.loans, local.allLoans, remote.allLoans, Rules(groups: [
             ["principal", "annualRate", "termMonths", "scheme", "start", "firstPayment", "accountID", "customPayment"],
         ])) { earlier, mine, theirs, loan in
@@ -394,10 +394,11 @@ struct BookMerge {
             let own = sides.compactMap { side in side.debts.first { $0.id == debt.id }.map { (debt: $0, repaid: side.repaid($0), left: side.remaining($0)) } }
             let repaid = merged.repaid(debt), left = merged.remaining(debt)
             if debt.state == .active, left == 0, !own.isEmpty, own.allSatisfy({ $0.left > 0 }) {
-                book.debts[index].state = .closed
+                // The same date on every device.
+                book.debts[index].setState(.closed, at: merged.repayments(of: debt).first?.date ?? debt.date)
             } else if debt.state == .closed, left > 0 {
                 let closed = own.filter { $0.debt.state == .closed }
-                if !closed.isEmpty, closed.allSatisfy({ repaid < $0.repaid || debt.amount > $0.debt.amount }) { book.debts[index].state = .active }
+                if !closed.isEmpty, closed.allSatisfy({ repaid < $0.repaid || debt.amount > $0.debt.amount }) { book.debts[index].setState(.active) }
             }
         }
     }

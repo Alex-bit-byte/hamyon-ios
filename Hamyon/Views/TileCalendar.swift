@@ -28,7 +28,8 @@ struct TileCalendar: View {
         let range = month.range
         let firstWeekday = (calendar.component(.weekday, from: range.start) + 5) % 7 // Monday is 0
         VStack(spacing: 12) {
-            MonthHeader(month: $month)
+            // Turning the page lets the chosen day go; a month set from outside may come with its day.
+            MonthHeader(month: Binding(get: { month }, set: { month = $0; selected = nil }))
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(MonthCalendar.weekdays, id: \.self) { Text($0).font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note) }
                 // Blanks get negative ids, so they never clash with the days in the same grid.
@@ -53,7 +54,6 @@ struct TileCalendar: View {
             }
         }
         .padding(.vertical, 4)
-        .onChange(of: month) { selected = nil }
     }
 
     private func empty(number: Int, isToday: Bool) -> some View {

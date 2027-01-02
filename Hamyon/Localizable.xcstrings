@@ -1474,6 +1474,16 @@
         }
       }
     },
+    "Ближайшие сроки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nearest due dates"
+          }
+        }
+      }
+    },
     "Ближайший платёж" : {
       "localizations" : {
         "en" : {
@@ -7077,6 +7087,16 @@
         }
       }
     },
+    "Кредит получен" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loan received"
+          }
+        }
+      }
+    },
     "Кредит удалён" : {
       "localizations" : {
         "en" : {
@@ -9064,6 +9084,16 @@
         }
       }
     },
+    "Нет кредитов с таким названием или банком." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No loans with this name or lender."
+          }
+        }
+      }
+    },
     "Нет плановых платежей" : {
       "localizations" : {
         "en" : {
@@ -10832,6 +10862,16 @@
         }
       }
     },
+    "Платежи за месяц" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payments this month"
+          }
+        }
+      }
+    },
     "Платежи и кредиты: накануне и в день" : {
       "localizations" : {
         "en" : {
@@ -11425,6 +11465,16 @@
         }
       }
     },
+    "Поиск по кредитам" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search loans"
+          }
+        }
+      }
+    },
     "Поиск по сумме" : {
       "localizations" : {
         "en" : {
@@ -11531,6 +11581,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show whole month"
+          }
+        }
+      }
+    },
+    "Показать все: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all: %lld"
           }
         }
       }
@@ -12391,6 +12451,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skipped"
+          }
+        }
+      }
+    },
+    "Просрочен на %lld дней" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Просрочен на %lld день"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Просрочен на %lld дня"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Просрочен на %lld дней"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Просрочен на %lld дня"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Overdue by %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Overdue by %lld days"
+                }
+              }
+            }
           }
         }
       }
@@ -16392,6 +16504,58 @@
         }
       }
     },
+    "Через %lld дней" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Через %lld день"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Через %lld дня"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Через %lld дней"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Через %lld дня"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "In %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "In %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Черепаха" : {
       "localizations" : {
         "en" : {
@@ -16431,6 +16595,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Th"
+          }
+        }
+      }
+    },
+    "Что было" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What happened"
           }
         }
       }

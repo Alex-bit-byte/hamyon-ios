@@ -60,9 +60,9 @@ extension Book {
         guard let index = debts.firstIndex(where: { $0.id == id }), let earlier = old.debts.first(where: { $0.id == id }) else { return }
         let left = remaining(debts[index])
         if debts[index].state == .closed, left > 0, repaid(debts[index]) < old.repaid(earlier) || debts[index].amount > earlier.amount {
-            debts[index].state = .active
+            debts[index].setState(.active)
         } else if debts[index].state == .active, left == 0, old.remaining(earlier) > 0 {
-            debts[index].state = .closed
+            debts[index].setState(.closed, at: repayments(of: debts[index]).first?.date ?? .now)
         }
     }
 
