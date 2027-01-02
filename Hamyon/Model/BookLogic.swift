@@ -995,6 +995,44 @@ extension Book {
     func remaining(_ debt: Debt) -> Minor {
         max(0, debt.amount - repaid(debt))
     }
+
+    /// Debts whose person or note has `text` in it; all of them for an empty text.
+    func debts(matching text: String) -> [Debt] {
+        let needle = text.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !needle.isEmpty else { return debts }
+        return debts.filter { "\($0.person) \($0.note)".lowercased().contains(needle) }
+    }
+
+    /// What happens with `debts` in `range`, by date. A closed debt has no day to pay it back any more.
+    func events(of debts: [Debt], in range: DateRange) -> [DebtEvent] {
+        debts.flatMap { debt in
+            var events = [DebtEvent(debt: debt, date: debt.date, kind: .opened)]
+            if debt.state == .active, let due = debt.dueDate { events.append(DebtEvent(debt: debt, date: due, kind: .due)) }
+            return events + repayments(of: debt).map { DebtEvent(debt: debt, date: $0.date, kind: .repaid($0)) }
+        }
+        .filter { range.contains($0.date) }
+        .sorted { ($0.date, $0.debt.person) < ($1.date, $1.debt.person) }
+    }
+}
+
+/// A day in the life of a debt.
+struct DebtEvent: Identifiable {
+    enum Kind: Equatable {
+        case opened, due
+        case repaid(Record)
+    }
+
+    let debt: Debt
+    let date: Date
+    let kind: Kind
+
+    var id: String {
+        switch kind {
+        case .opened: "\(debt.id).opened"
+        case .due: "\(debt.id).due"
+        case .repaid(let record): "\(record.id)"
+        }
+    }
 }
 
 

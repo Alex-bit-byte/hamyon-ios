@@ -47,7 +47,7 @@ struct GoalSummary: View {
 
 struct GoalsView: View {
     @Environment(Store.self) private var store
-    @State private var editing: GoalEditorRequest?
+    @State private var adding = false
     @State private var paywall: PlusFeature?
     @State private var depositing: Goal?
     /// A full goal's window only takes money out.
@@ -60,7 +60,7 @@ struct GoalsView: View {
             if book.goals.isEmpty {
                 ListSection {
                     EmptyHint(title: tr("Целей нет"), message: tr("Машина, отпуск, подушка безопасности: задайте сумму и дату, приложение посчитает, сколько откладывать."),
-                              icon: "flag", actionTitle: tr("Новая цель")) { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } }
+                              icon: "flag", actionTitle: tr("Новая цель")) { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
                 .cardRows()
             }
@@ -70,10 +70,9 @@ struct GoalsView: View {
                     ListSection(state.title) {
                         ForEach(goals) { goal in
                             VStack(spacing: 10) {
-                                Button { editing = GoalEditorRequest(goal: goal) } label: {
+                                NavigationLink { GoalDetailView(goalID: goal.id) } label: {
                                     GoalSummary(goal: goal, currency: book.baseCurrency)
                                 }
-                                .buttonStyle(.plain)
                                 // In plain sight under the goal: a swipe or a long press is easy to miss.
                                 // A reached goal has no button: "Повторить" and "Удалить" are in its long-press menu.
                                 if goal.state == .reached {
@@ -115,15 +114,15 @@ struct GoalsView: View {
             }
         }
         .appListStyle()
-        .pullToAdd { Entitlements.shared.attempt(.goals, in: store.book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } }
+        .pullToAdd { Entitlements.shared.attempt(.goals, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle(tr("Цели"))
         .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { editing = GoalEditorRequest(goal: nil) } } label: { Label("Новая цель", systemImage: "plus") }
+                Button { Entitlements.shared.attempt(.goals, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новая цель", systemImage: "plus") }
             }
         }
-        .entryPanel(item: $editing, height: 760) { GoalScreen(goal: $0.goal).appAppearance() }
+        .entryPanel(isPresented: $adding, height: 760) { GoalScreen(goal: nil).appAppearance() }
         .paywall($paywall)
         .entryPanel(item: $depositing, height: 520) { GoalDeposit(goal: $0, withdrawOnly: withdrawOnly).appAppearance() }
         .appDialog(item: $deleting, title: { tr("Удалить цель «\($0.name)»?") }, message: { _ in tr("Это нельзя отменить.") },
@@ -145,11 +144,6 @@ struct GoalsView: View {
         }
         .buttonStyle(.plain)
     }
-}
-
-struct GoalEditorRequest: Identifiable {
-    let id = UUID()
-    let goal: Goal?
 }
 
 /// Put money towards a goal, or take some back.
@@ -240,7 +234,6 @@ struct GoalForm: View {
     @State private var keypadShown = false
     @FocusState private var nameFocused: Bool
     @State private var amountFocus = false
-    @State private var confirmingDelete = false
     @State private var problem: String?
 
     private var entry: [AnyHashable] { [draft, Money.parse(targetText) ?? 0, Money.parse(savedText) ?? 0, hasDate] }
@@ -279,16 +272,6 @@ struct GoalForm: View {
                 ListSection(tr("Значок")) { IconChoice(selection: $draft.icon, tint: AppColors.color(draft.color)) }.cardRows()
                 ListSection(tr("Цвет")) { ColorChoice(selection: $draft.color) }.cardRows()
                 ListSection { TextField("Заметка", text: $draft.note, axis: .vertical) }.cardRows()
-                if let goal {
-                    ListSection {
-                        Button(role: .destructive) { confirmingDelete = true } label: {
-                            Label("Удалить цель", systemImage: "trash").foregroundStyle(Palette.expense)
-                        }
-                    }
-                    .cardRows()
-                    .appDialog(isPresented: $confirmingDelete, title: tr("Удалить цель «\(goal.name)»?"),
-                               choices: [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(goal: goal.id); close() }])
-                }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -341,9 +324,17 @@ struct DebtsView: View {
     @State private var adding = false
     @State private var paywall: PlusFeature?
     @State private var deleting: Debt?
+    @State private var search = ""
+    /// The month as a calendar of debts instead of the list.
+    @State private var showingCalendar = false
+    @State private var month = Period(mode: .month)
+    @State private var selectedDay: Date?
 
     var body: some View {
         let book = store.book
+        let found = book.debts(matching: search)
+        // Without debts there is no button back to the list.
+        let calendarShown = showingCalendar && !book.debts.isEmpty
         List {
             if book.debts.isEmpty {
                 ListSection {
@@ -352,34 +343,18 @@ struct DebtsView: View {
                 }
                 .cardRows()
             }
-            ForEach(DebtDirection.allCases) { direction in
-                let active = book.debts.filter { $0.direction == direction && $0.state == .active }
-                if !active.isEmpty {
+            if !book.debts.isEmpty {
+                ListSection { ListSearchField(prompt: tr("Поиск по долгам"), text: $search) }
+                if calendarShown {
+                    calendarSections(found, book: book)
+                } else if found.isEmpty {
                     ListSection {
-                        ForEach(active) { debt in
-                            NavigationLink { DebtDetailView(debtID: debt.id) } label: { DebtRow(debt: debt, book: book) }
-                                .deleteSwipe { deleting = debt }
-                        }
-                    } header: {
-                        HStack {
-                            Text(direction.title)
-                            Spacer()
-                            let total = active.reduce(Minor(0)) { $0 + book.toBase(book.remaining($1), book.currency(of: $1.accountID)) }
-                            Text(Money.format(total, book.baseCurrency)).monospacedDigit()
-                        }
+                        EmptyHint(title: tr("Ничего не найдено"), message: tr("Нет долгов с таким именем или заметкой."), icon: "magnifyingglass")
                     }
                     .cardRows()
+                } else {
+                    listSections(found, book: book)
                 }
-            }
-            let closed = book.debts.filter { $0.state != .active }
-            if !closed.isEmpty {
-                ListSection(tr("Закрытые")) {
-                    ForEach(closed) { debt in
-                        NavigationLink { DebtDetailView(debtID: debt.id) } label: { DebtRow(debt: debt, book: book) }
-                            .deleteSwipe { deleting = debt }
-                    }
-                }
-                .cardRows()
             }
         }
         .appListStyle()
@@ -389,10 +364,66 @@ struct DebtsView: View {
         .appDialog(item: $deleting, title: { tr("Удалить долг «\($0.person)»?") }, message: { _ in tr("Уже сделанные записи останутся.") },
                    choices: { debt in [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(debt: debt.id) }] })
         .toolbar {
+            if !book.debts.isEmpty {
+                ToolbarItem(placement: .automatic) { CalendarButton(shown: $showingCalendar) }
+            }
             ToolbarItem(placement: .primaryAction) { Button { Entitlements.shared.attempt(.debts, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый долг", systemImage: "plus") } }
+        }
+        .onChange(of: showingCalendar) {
+            month = Period(mode: .month)
+            selectedDay = nil
         }
         .entryPanel(isPresented: $adding, height: 720) { DebtScreen(debt: nil).appAppearance() }
         .paywall($paywall)
+    }
+
+    /// The month and under it what happens in it, or on the chosen day.
+    @ViewBuilder private func calendarSections(_ found: [Debt], book: Book) -> some View {
+        let all = book.events(of: found, in: month.range)
+        let ofDay = all.filter { $0.date.startOfDay == selectedDay }
+        // The chosen day may have nothing left after a search or a change.
+        let shown = ofDay.isEmpty ? all : ofDay
+        ListSection { DebtsCalendar(month: $month, events: all, selected: $selectedDay) }.cardRows()
+        ListSection {
+            if shown.isEmpty { Text("В этом месяце по долгам ничего нет").foregroundStyle(Palette.note) }
+            ForEach(shown) { event in
+                NavigationLink { DebtDetailView(debtID: event.debt.id) } label: { DebtEventRow(event: event, book: book) }
+                    .deleteSwipe { deleting = event.debt }
+            }
+        }
+        .cardRows()
+    }
+
+    @ViewBuilder private func listSections(_ found: [Debt], book: Book) -> some View {
+        ForEach(DebtDirection.allCases) { direction in
+            let active = found.filter { $0.direction == direction && $0.state == .active }
+            if !active.isEmpty {
+                ListSection {
+                    ForEach(active) { debt in
+                        NavigationLink { DebtDetailView(debtID: debt.id) } label: { DebtRow(debt: debt, book: book) }
+                            .deleteSwipe { deleting = debt }
+                    }
+                } header: {
+                    HStack {
+                        Text(direction.title)
+                        Spacer()
+                        let total = active.reduce(Minor(0)) { $0 + book.toBase(book.remaining($1), book.currency(of: $1.accountID)) }
+                        Text(Money.format(total, book.baseCurrency)).monospacedDigit()
+                    }
+                }
+                .cardRows()
+            }
+        }
+        let closed = found.filter { $0.state != .active }
+        if !closed.isEmpty {
+            ListSection(tr("Закрытые")) {
+                ForEach(closed) { debt in
+                    NavigationLink { DebtDetailView(debtID: debt.id) } label: { DebtRow(debt: debt, book: book) }
+                        .deleteSwipe { deleting = debt }
+                }
+            }
+            .cardRows()
+        }
     }
 }
 

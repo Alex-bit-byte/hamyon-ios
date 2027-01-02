@@ -242,6 +242,17 @@ nonisolated enum RepeatUnit: String, Codable, CaseIterable, Identifiable {
         case .year: tr("Каждый год")
         }
     }
+
+    /// After a number: "Каждые 2 нед."
+    var short: String {
+        switch self {
+        case .none: ""
+        case .day: tr("дн.")
+        case .week: tr("нед.")
+        case .month: tr("мес.")
+        case .year: tr("г.")
+        }
+    }
 }
 
 nonisolated struct PlannedPayment: Codable, Hashable, Identifiable {

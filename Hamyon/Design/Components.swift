@@ -236,6 +236,34 @@ struct PeriodBar: View {
     }
 }
 
+/// A search field inside a list, above what it searches.
+struct ListSearchField: View {
+    let prompt: String
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Palette.note).accessibilityHidden(true)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .accessibilityAddTraits(.isSearchField)
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.note) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(tr("Очистить поиск"))
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 42)
+        .background(Color.primary.opacity(0.07), in: Capsule())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
+    }
+}
+
 /// The top of a month calendar: the month's name, the way back to today and the arrows, all in the calendar's own card.
 struct MonthHeader: View {
     @Binding var month: Period

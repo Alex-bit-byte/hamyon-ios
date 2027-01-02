@@ -289,7 +289,33 @@ final class HamyonUITests: XCTestCase {
         XCTAssertTrue(button(containing: "Внести в цель").waitForExistence(timeout: 3))
     }
 
+    func testF06H2_goalOpensItsDescription() {
+        launchDemo()
+        tab("Планы")
+        button(containing: "Цели").tap()
+        button(containing: "Новый ноутбук").tap()
+        XCTAssertTrue(text(containing: "Осталось накопить").waitForExistence(timeout: 3))
+        XCTAssertFalse(app.textFields["Название"].exists)
+        app.navigationBars.buttons["Изменить"].tap()
+        XCTAssertTrue(app.textFields["Название"].waitForExistence(timeout: 3))
+    }
+
     // MARK: F07 Debt
+
+    func testF07H2_debtsAreSearchedAndShownInACalendar() {
+        launchDemo()
+        tab("Планы")
+        button(containing: "Долги").tap()
+        XCTAssertTrue(button(containing: "Фаррух").waitForExistence(timeout: 3))
+        let search = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Поиск по долгам")).firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        search.tap()
+        search.typeText("zzz")
+        XCTAssertTrue(text(containing: "Ничего не найдено").waitForExistence(timeout: 3))
+        app.buttons["Очистить поиск"].tap()
+        app.navigationBars.buttons["Календарь"].tap()
+        XCTAssertTrue(button(containing: "Фаррух, Срок возврата").waitForExistence(timeout: 3))
+    }
 
     func testF07H1_lentMoneyComesBack() {
         launchFresh()
@@ -463,6 +489,8 @@ final class HamyonUITests: XCTestCase {
         let row = button(containing: "Аренда квартиры")
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         row.tap()
+        // The description first, the form behind the pencil.
+        app.navigationBars.buttons["Изменить"].tap()
         let name = app.textFields["Название"]
         XCTAssertTrue(name.waitForExistence(timeout: 3))
         name.tap()
@@ -489,7 +517,7 @@ final class HamyonUITests: XCTestCase {
         XCTAssertTrue(undo.waitForExistence(timeout: 3))
         undo.tap()
         XCTAssertFalse(undo.waitForExistence(timeout: 2))
-        app.navigationBars.buttons["Отмена"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["Записать"].firstMatch.waitForExistence(timeout: 3), "платёж снова ждёт подтверждения")
     }
 

@@ -1474,6 +1474,16 @@
         }
       }
     },
+    "Ближайший платёж" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next payment"
+          }
+        }
+      }
+    },
     "Ближайший платёж — %@ Он запишется расходом со счёта «%@». Досрочный платёж уменьшает следующие платежи, срок остаётся." : {
       "localizations" : {
         "en" : {
@@ -2091,6 +2101,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No payments this month"
+          }
+        }
+      }
+    },
+    "В этом месяце по долгам ничего нет" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing on debts this month"
           }
         }
       }
@@ -5018,6 +5038,16 @@
         }
       }
     },
+    "Завершён" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished"
+          }
+        }
+      }
+    },
     "Завершённые" : {
       "localizations" : {
         "en" : {
@@ -5561,6 +5591,16 @@
         }
       }
     },
+    "Запись удалится, платёж снова будет ждать." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The transaction is deleted and the payment waits again."
+          }
+        }
+      }
+    },
     "Запишите платёж, когда он оплачен, или пропустите этот раз." : {
       "localizations" : {
         "en" : {
@@ -6010,6 +6050,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mortgage"
+          }
+        }
+      }
+    },
+    "История" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
           }
         }
       }
@@ -8422,6 +8472,16 @@
         }
       }
     },
+    "Накоплено" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved"
+          }
+        }
+      }
+    },
     "Накоплено %@" : {
       "localizations" : {
         "en" : {
@@ -8980,6 +9040,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "None"
+          }
+        }
+      }
+    },
+    "Нет долгов с таким именем или заметкой." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No debts with this name or note."
           }
         }
       }
@@ -9806,6 +9876,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Left to repay: %@. The term stays the same; payments get smaller."
+          }
+        }
+      }
+    },
+    "Осталось накопить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left to save"
           }
         }
       }
@@ -10863,22 +10943,22 @@
         }
       }
     },
-    "Платёж снова будет ждать подтверждения, а запись удалится из списка." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The payment will await confirmation again, and the transaction will be removed from the list."
-          }
-        }
-      }
-    },
     "Платёж снова будет ждать подтверждения." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The payment will await confirmation again."
+          }
+        }
+      }
+    },
+    "Платёж удалён" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment deleted"
           }
         }
       }
@@ -11325,6 +11405,16 @@
         }
       }
     },
+    "Поиск по долгам" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search debts"
+          }
+        }
+      }
+    },
     "Поиск по записям" : {
       "localizations" : {
         "en" : {
@@ -11391,6 +11481,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing repaid yet"
+          }
+        }
+      }
+    },
+    "Пока ничего не внесено" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing added yet"
           }
         }
       }
@@ -11919,16 +12019,6 @@
         }
       }
     },
-    "При автозаписи он запишется снова, если срок уже наступил: выключите её выше." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With auto-record on, it will be recorded again if already due: turn it off above."
-          }
-        }
-      }
-    },
     "При дифференцированном платеже сумма меняется каждый месяц, весь график показан в карточке кредита." : {
       "localizations" : {
         "en" : {
@@ -11976,6 +12066,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The app asks before it closes a form you have started."
+          }
+        }
+      }
+    },
+    "Примерная оценка по прошлым тратам." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rough estimate based on past spending."
           }
         }
       }
@@ -12565,6 +12665,16 @@
         }
       },
       "extractionState" : "manual"
+    },
+    "Раньше" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier"
+          }
+        }
+      }
     },
     "Раньше записывали" : {
       "localizations" : {
@@ -13644,6 +13754,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change action"
+          }
+        }
+      }
+    },
+    "Сначала выключите автозапись, иначе он запишется снова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off auto-record first, or it will be recorded again."
           }
         }
       }
@@ -16096,6 +16216,16 @@
         }
       }
     },
+    "Цель удалена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal deleted"
+          }
+        }
+      }
+    },
     "Цена за всё" : {
       "localizations" : {
         "en" : {
@@ -16650,16 +16780,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This can't be undone."
-          }
-        }
-      }
-    },
-    "Это оценка, а не план: среднее за три прошлых периода без плановых платежей, на оставшиеся дни. Точная цифра — «Свободно после плановых» выше." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This is an estimate, not a plan: the average of three past periods without scheduled payments, for the days left. The exact figure is “Free after scheduled” above."
           }
         }
       }

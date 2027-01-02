@@ -3,7 +3,11 @@ import UniformTypeIdentifiers
 
 struct LoanRef: Hashable { let id: UUID }
 struct DebtRef: Hashable { let id: UUID }
+/// A payment to record or skip, from its reminder.
 struct PaymentRef: Hashable { let id: UUID }
+/// A payment with its description.
+struct PlannedRef: Hashable { let id: UUID }
+struct GoalRef: Hashable { let id: UUID }
 
 enum PlanningSection: String, Hashable, CaseIterable {
     case budgets, planned, goals, debts, loans, shopping
@@ -101,6 +105,8 @@ struct PlanningView: View {
         .navigationDestination(for: LoanRef.self) { LoanDetailView(loanID: $0.id) }
         .navigationDestination(for: DebtRef.self) { DebtDetailView(debtID: $0.id) }
         .navigationDestination(for: PaymentRef.self) { PaymentConfirmView(paymentID: $0.id) }
+        .navigationDestination(for: PlannedRef.self) { PaymentDetailView(paymentID: $0.id) }
+        .navigationDestination(for: GoalRef.self) { GoalDetailView(goalID: $0.id) }
         .navigationDestination(for: ShoppingRef.self) { ShoppingListView(listID: $0.id) }
     }
 
@@ -389,7 +395,7 @@ struct BudgetDetailView: View {
                     } header: {
                         Text("Прогноз по средним тратам")
                     } footer: {
-                        Text("Это оценка, а не план: среднее за три прошлых периода без плановых платежей, на оставшиеся дни. Точная цифра — «Свободно после плановых» выше.")
+                        Text("Примерная оценка по прошлым тратам.")
                     }
                     .cardRows()
                 }
@@ -702,7 +708,7 @@ struct PaymentConfirmView: View {
 
 struct PlannedPaymentsView: View {
     @Environment(Store.self) private var store
-    @State private var editing: PlannedEditorRequest?
+    @State private var adding = false
     @State private var paywall: PlusFeature?
     @State private var deleting: PlannedPayment?
     /// The month as a calendar of payments instead of the list.
@@ -722,7 +728,7 @@ struct PlannedPaymentsView: View {
                 ListSection {
                     EmptyHint(title: tr("Плановых платежей нет"),
                               message: tr("Повторяющиеся траты и доходы по графику: приложение напомнит о них или запишет само."),
-                              icon: "calendar.badge.plus", actionTitle: tr("Добавить платёж")) { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } }
+                              icon: "calendar.badge.plus", actionTitle: tr("Добавить платёж")) { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { adding = true } }
                 }
                 .cardRows()
             }
@@ -751,14 +757,13 @@ struct PlannedPaymentsView: View {
             if !calendarShown, !finished.isEmpty {
                 ListSection(tr("Завершённые")) {
                     ForEach(finished) { payment in
-                        Button { editing = PlannedEditorRequest(payment: payment) } label: {
+                        NavigationLink { PaymentDetailView(paymentID: payment.id) } label: {
                             HStack {
                                 Text(payment.name).foregroundStyle(Palette.note)
                                 Spacer()
                                 MoneyText(amount: payment.amount, currency: book.currency(of: payment.accountID), type: payment.type)
                             }
                         }
-                        .buttonStyle(.plain)
                         .deleteSwipe { deleting = payment }
                     }
                 }
@@ -766,28 +771,24 @@ struct PlannedPaymentsView: View {
             }
         }
         .appListStyle()
-        .pullToAdd { Entitlements.shared.attempt(.payments, in: store.book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } }
+        .pullToAdd { Entitlements.shared.attempt(.payments, in: store.book, paywall: { paywall = $0 }) { adding = true } }
         .navigationTitle(tr("Плановые платежи"))
         .inlineTitle()
         .toolbar {
             if !book.planned.isEmpty {
-                ToolbarItem(placement: .automatic) {
-                    Button {
-                        showingCalendar.toggle()
-                        month = Period(mode: .month)
-                        selectedDay = nil
-                    } label: {
-                        Label(showingCalendar ? "Списком" : "Календарь", systemImage: showingCalendar ? "list.bullet" : "calendar")
-                    }
-                }
+                ToolbarItem(placement: .automatic) { CalendarButton(shown: $showingCalendar) }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { editing = PlannedEditorRequest(payment: nil) } } label: { Label("Новый платёж", systemImage: "plus") }
+                Button { Entitlements.shared.attempt(.payments, in: book, paywall: { paywall = $0 }) { adding = true } } label: { Label("Новый платёж", systemImage: "plus") }
             }
         }
         .appDialog(item: $deleting, title: { tr("Удалить «\($0.name)»?") }, message: { _ in tr("Уже сделанные записи останутся.") },
                    choices: { payment in [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(planned: payment.id) }] })
-        .entryPanel(item: $editing, height: 780) { PlannedScreen(payment: $0.payment).appAppearance() }
+        .entryPanel(isPresented: $adding, height: 780) { PlannedScreen(payment: nil).appAppearance() }
+        .onChange(of: showingCalendar) {
+            month = Period(mode: .month)
+            selectedDay = nil
+        }
         .paywall($paywall)
     }
 
@@ -813,10 +814,9 @@ struct PlannedPaymentsView: View {
                 if item.isNext {
                     nextRow(item.payment, date: item.date, due: dueIDs.contains(item.payment.id), book: book)
                 } else {
-                    Button { editing = PlannedEditorRequest(payment: item.payment) } label: {
+                    NavigationLink { PaymentDetailView(paymentID: item.payment.id) } label: {
                         PlannedRow(payment: item.payment, date: item.date, book: book, state: item.state)
                     }
-                    .buttonStyle(.plain)
                     .deleteSwipe { deleting = item.payment }
                 }
             }
@@ -827,10 +827,9 @@ struct PlannedPaymentsView: View {
     /// The nearest date of a payment: it can be recorded or skipped.
     private func nextRow(_ payment: PlannedPayment, date: Date, due: Bool, book: Book) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button { editing = PlannedEditorRequest(payment: payment) } label: {
+            NavigationLink { PaymentDetailView(paymentID: payment.id) } label: {
                 PlannedRow(payment: payment, date: date, book: book)
             }
-            .buttonStyle(.plain)
             if due {
                 HStack(spacing: 10) {
                     Button { store.confirm(planned: payment.id) } label: {
@@ -875,17 +874,11 @@ struct PlannedForm: View {
     @FocusState private var nameFocused: Bool
     @State private var amountFocus = false
     @State private var hasEnd = false
-    @State private var confirmingDelete = false
     @State private var problem: String?
 
     private var book: Book { store.book }
 
-    /// The count of handled payments is not typed: undoing the last payment changes it and is saved at once.
-    private var entry: [AnyHashable] {
-        var typed = draft
-        typed.handled = 0
-        return [typed, Money.parse(amountText) ?? 0, hasEnd]
-    }
+    private var entry: [AnyHashable] { [draft, Money.parse(amountText) ?? 0, hasEnd] }
 
     var body: some View {
         FormChrome {
@@ -925,7 +918,7 @@ struct PlannedForm: View {
                         ForEach(RepeatUnit.allCases) { Text($0.title).tag($0) }
                     }
                     if draft.repeatUnit != .none {
-                        Stepper("Каждые \(draft.repeatEvery) \(unitName)", value: $draft.repeatEvery, in: 1...36)
+                        Stepper("Каждые \(draft.repeatEvery) \(draft.repeatUnit.short)", value: $draft.repeatEvery, in: 1...36)
                         Toggle("Есть дата окончания", isOn: $hasEnd)
                         if hasEnd {
                             DatePicker("Последний платёж не позже", selection: Binding(get: { draft.endDate ?? .now }, set: { draft.endDate = $0 }),
@@ -957,32 +950,6 @@ struct PlannedForm: View {
                     }
                 }
                 .cardRows()
-                if let payment {
-                    if let current = book.planned.first(where: { $0.id == payment.id }), let last = book.lastHandled(of: current) {
-                        ListSection {
-                            Button {
-                                store.undoLast(planned: payment.id)
-                                draft.handled = store.book.planned.first(where: { $0.id == payment.id })?.handled ?? draft.handled
-                            } label: {
-                                let day = last.date.formatted(.dateTime.day().month(.wide).locale(Language.shared.locale))
-                                Label(last.record == nil ? "Отменить пропуск за \(day)" : "Отменить запись за \(day)",
-                                      systemImage: "arrow.uturn.backward")
-                            }
-                        } footer: {
-                            Text((last.record == nil ? tr("Платёж снова будет ждать подтверждения.") : tr("Платёж снова будет ждать подтверждения, а запись удалится из списка."))
-                                 + (current.autoConfirm ? " " + tr("При автозаписи он запишется снова, если срок уже наступил: выключите её выше.") : ""))
-                        }
-                        .cardRows()
-                    }
-                    ListSection {
-                        Button(role: .destructive) { confirmingDelete = true } label: {
-                            Label("Удалить платёж", systemImage: "trash").foregroundStyle(Palette.expense)
-                        }
-                    }
-                    .cardRows()
-                    .appDialog(isPresented: $confirmingDelete, title: tr("Удалить «\(payment.name)»?"), message: tr("Уже сделанные записи останутся."),
-                               choices: [DialogChoice(title: tr("Удалить"), icon: "trash") { store.delete(planned: payment.id); close() }])
-                }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -1007,16 +974,6 @@ struct PlannedForm: View {
             .alert(tr("Проверьте платёж"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button(tr("Понятно"), role: .cancel) {}
             } message: { Text(problem ?? "") }
-        }
-    }
-
-    private var unitName: String {
-        switch draft.repeatUnit {
-        case .none: ""
-        case .day: tr("дн.")
-        case .week: tr("нед.")
-        case .month: tr("мес.")
-        case .year: tr("г.")
         }
     }
 

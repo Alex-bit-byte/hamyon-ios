@@ -328,8 +328,10 @@ final class Router {
             open(.loan(id))
         } else if let id = record.goalID, book.goals.contains(where: { $0.id == id }) {
             open(section: .goals)
+            planningPath.append(GoalRef(id: id))
         } else if let id = record.plannedPaymentID, book.planned.contains(where: { $0.id == id }) {
             open(section: .planned)
+            planningPath.append(PlannedRef(id: id))
         } else {
             edit(record)
         }
