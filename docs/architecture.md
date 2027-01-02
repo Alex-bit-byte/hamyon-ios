@@ -19,7 +19,7 @@ SwiftUI, один код для iPhone, iPad и Mac. Swift 5, изоляция �
 - Фото к записям: JPEG в `Application Support/Hamyon/Photos`, до 3 на запись, 1200 пикселей. Лимит места в [subscription.md](subscription.md). В резервные и страховочные копии не входят.
 - Настройки, скрытие сумм, напоминания и список уведомлений лежат в `UserDefaults`.
 - Резервная копия: тот же JSON. Выгрузка записей в CSV не даёт тексту стать формулой в таблице.
-- Сеть: приложение обращается в интернет за курсами валют (`Model/ExchangeRates.swift`, currency-api), когда пользователь сам их обновляет или добавляет валюту, к App Store за подпиской и раз в день за номером новой версии (`Model/AppUpdate.swift`) и в iCloud пользователя, если включена синхронизация. У Mac для этого включён доступ в сеть.
+- Сеть: приложение обращается в интернет за курсами валют (`Model/ExchangeRates.swift`, currency-api), когда пользователь сам их обновляет или добавляет валюту, к App Store за подпиской и раз в день за номером новой версии (`Model/AppUpdate.swift`) и в iCloud или на Google Диск пользователя, если он вошёл. У Mac для этого включён доступ в сеть.
 
 ## Язык
 
@@ -119,13 +119,14 @@ SwiftUI, один код для iPhone, iPad и Mac. Swift 5, изоляция �
 | `Money.swift`, `Period.swift`, `ExchangeRates.swift` | суммы и каталог валют, календарь и периоды, курсы из интернета |
 | `CategoryIcons.swift`, `DefaultData.swift` | значки и слова к ним, стартовые категории |
 | `HomeCharts.swift`, `QuickAction.swift` | графики карусели, действия быстрого доступа |
-| `Entitlements.swift` | что разрешено без подписки |
+| `Entitlements.swift`, `PlusShop.swift` | что разрешено без подписки, покупка в App Store |
+| `Guide.swift` | части гида, подсказки и что уже показано |
 | `Reminders.swift`, `NoticeInbox.swift` | локальные уведомления и их список |
 | `AppUpdate.swift` | новая версия в App Store, тексты «Что нового» |
 | `ReviewMoment.swift` | когда просить оценку в App Store |
 | `PhotoStore.swift`, `CSVExport.swift` | файлы фото, выгрузка записей |
 | `AppSettings.swift` | настройки устройства и блокировка (`AppLock`) |
-| `WidgetFeed.swift`, `DemoData.swift` | данные для виджетов, демо-книга |
+| `WidgetFeed.swift`, `DemoData.swift`, `LaunchArguments.swift` | данные для виджетов, демо-книга, аргументы запуска |
 
 ### `Hamyon/Views`
 
@@ -138,19 +139,20 @@ SwiftUI, один код для iPhone, iPad и Mac. Swift 5, изоляция �
 | `PlanningViews.swift`, `LoansViews.swift`, `GoalsAndDebts.swift`, `ShoppingViews.swift`, `SmartBudgetView.swift` | разделы «Планов» |
 | `WizardParts.swift`, `PlanWizards.swift`, `AccountWizard.swift` | ввод по шагам для планов и счетов |
 | `AccountViews.swift` | экран счёта и его правка |
-| `UpdateViews.swift` | карточка «Вышла версия», окно «Что нового» |
+| `UpdateViews.swift`, `ReviewPrompt.swift` | карточка «Вышла версия», окно «Что нового», окно оценки |
+| `GuideView.swift` | гид для новичка и разовые подсказки |
 | `LanguageViews.swift` | выбор языка в настройках и во вступлении |
 | `SettingsView.swift`, `MoreViews.swift`, `ProfileView.swift` | настройки и их экраны, «О приложении», вход и профиль |
 | `IntroView.swift`, `IntroScenes.swift`, `PlusBridge.swift`, `OnboardingView.swift`, `ReminderOfferView.swift` | вступление, переход к «Плюсу», выбор валюты, предложение уведомлений |
-| `PaywallView.swift`, `PlusStory.swift` | экран подписки |
+| `PaywallView.swift`, `PlusStory.swift`, `PlusOffers.swift` | экран подписки, цены и кнопка покупки, ссылки на сайт и канал |
 
 ### `Hamyon/Design`
 
 | Файлы | Что внутри |
 |---|---|
 | `AppTheme.swift`, `Theme.swift`, `AppFont.swift` | темы, палитра и списки, шрифт |
-| `Components.swift`, `PrimaryLabel.swift`, `BrandIcon.swift` | общие элементы, главная кнопка, значок приложения |
-| `AppDialog.swift`, `AmountEntry.swift`, `TapOutside.swift` | окна подтверждения, цифровая панель, скрытие клавиатуры |
+| `Components.swift`, `PrimaryLabel.swift`, `BrandIcon.swift`, `SettingsIcon.swift` | общие элементы, главная кнопка, значок приложения, значки настроек |
+| `AppDialog.swift`, `LeaveGuard.swift`, `AmountEntry.swift`, `TapOutside.swift` | окна подтверждения, вопрос «Выйти без сохранения?», цифровая панель, скрытие клавиатуры |
 | `SplashView.swift`, `BackupDocument.swift` | заставка, файл резервной копии |
 
 `Hamyon/HamyonApp.swift`: запуск, `Router` (вкладки, пути, ссылки), окно блокировки `LockCover`.

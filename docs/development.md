@@ -18,7 +18,7 @@ xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'platform=macOS
 xcodebuild test -project Hamyon.xcodeproj -scheme Hamyon -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:HamyonTests
 ```
 
-UI-тесты (XCUITest, 34): тот же вызов с `-only-testing:HamyonUITests`. Быстрее собрать один раз (`build-for-testing`) и запускать частями (`test-without-building`). Тесты сами включают подписку аргументом `-HamyonPro`. `StoreShots` снимает экраны для App Store и без особой переменной пропускается ([store-page.md](store-page.md#снимки-экрана)).
+UI-тесты (XCUITest, 36): тот же вызов с `-only-testing:HamyonUITests`. Быстрее собрать один раз (`build-for-testing`) и запускать частями (`test-without-building`). Тесты сами включают подписку аргументом `-HamyonPro`. `StoreShots` снимает экраны для App Store и без особой переменной пропускается ([store-page.md](store-page.md#снимки-экрана)).
 
 Покупка в симуляторе: при запуске из Xcode цены берутся из `Hamyon.storekit`. При установке через `simctl` этого файла нет, экран покажет «Цены не загрузились». Без Xcode покупку проверяют тесты `PlusShopTests` и `PlusUITests`.
 
@@ -38,6 +38,7 @@ xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'generic/platfo
 |---|---|
 | `-HamyonInMemory` | данные в памяти, без напоминаний, вступления и заставки; файл пользователя не трогается |
 | `-HamyonDemo` | демо-книга, если приложение ещё не настроено |
+| `-HamyonBig` | вместе с `-HamyonDemo`: демо-книга примерно на десять лет, проверить скорость экранов |
 | `-HamyonManyAccounts` | демо-книга с семью счетами |
 | `-HamyonPro`, `-HamyonFree` | подписка включена или выключена |
 | `-HamyonThemeColor blue`, `-HamyonAppearance dark` | цвет и режим темы |
