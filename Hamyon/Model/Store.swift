@@ -4,7 +4,10 @@ import Observation
 /// Holds the book, saves it to a JSON file after every change, and offers the edits the screens need.
 @Observable
 final class Store {
+    /// What the screens show and edit: the user's book, or the demo one while it is open.
     private(set) var book: Book
+    /// The user's book while the demo one is shown. It stays in its file; the demo book has a file of its own.
+    private var aside: Book?
     /// Shown once when the saved file could not be read; the broken file is kept beside the new one.
     var loadProblem: String?
     /// Told about every saved change, old book first (reminders listen here).
@@ -18,6 +21,7 @@ final class Store {
 
     private let fileURL: URL?
     @ObservationIgnored private let writer = BookWriter()
+    @ObservationIgnored private let demoWriter = BookWriter()
 
     /// Results of long calculations over all records (the forecast, the balance line), kept until the book changes
     /// or the hour turns, so a screen that is drawn again does not count them again.
@@ -64,7 +68,7 @@ final class Store {
         }
         do {
             self.book = try Store.decode(data)
-            if self.book.isSetUp { makeSnapshot(daily: true) }
+            if self.book.isSetUp { makeSnapshot(daily: true); reopenDemo() }
         } catch let error as StoreError {
             self.book = Book()
             blockedReason = error.localizedDescription
@@ -127,13 +131,38 @@ final class Store {
         let old = book
         book = copy
         memo.removeAll()
+        // The demo book is nobody's data: no reminders, no cloud.
+        if showsDemo { saveDemo(); return }
         save()
         onChange?(old, copy)
         onEdit?()
     }
 
+    /// Changes the user's book while the demo one is shown.
+    private func updateAside(tracked: Bool = true, _ change: (inout Book) -> Void) {
+        guard let old = aside else { return }
+        var copy = old
+        change(&copy)
+        guard copy != old else { return }
+        if tracked { copy.track(changesFrom: old) }
+        aside = copy
+        save()
+        // Wiped on another device: the app begins anew here too.
+        if !copy.isSetUp { removeDemo() }
+        onChange?(old, copy)
+        onEdit?()
+    }
+
+    /// For changes that concern the user's book even while the demo one is shown.
+    func updateBoth(_ change: (inout Book) -> Void) {
+        update(change)
+        updateAside(change)
+    }
+
     /// Takes the book merged with another device's: its times and deletion marks are already right.
-    func adopt(_ merged: Book) { update(tracked: false) { $0 = merged } }
+    func adopt(_ merged: Book) {
+        if showsDemo { updateAside(tracked: false) { $0 = merged } } else { update(tracked: false) { $0 = merged } }
+    }
 
     /// The balance counts records up to the end of today, so a new day changes it without any edit:
     /// drops the kept results and has the screens drawn again.
@@ -144,7 +173,7 @@ final class Store {
 
     private func save() {
         guard let fileURL, blockedReason == nil else { return }
-        writer.write(book, to: fileURL) { [weak self] problem in
+        writer.write(ownBook, to: fileURL) { [weak self] problem in
             Task { @MainActor [weak self] in self?.loadProblem = tr("Не удалось сохранить данные: \(problem)") }
         }
     }
@@ -153,6 +182,7 @@ final class Store {
     /// False when it could not be written, even at a second try (the disk is full).
     @discardableResult
     func flush() -> Bool {
+        _ = demoWriter.finish()
         if writer.finish() { return true }
         save()
         return writer.finish()
@@ -164,16 +194,18 @@ final class Store {
         update { $0 = DefaultData.book(base: base) }
     }
 
-    func backupData() throws -> Data { try Store.encode(book) }
+    func backupData() throws -> Data { try Store.encode(ownBook) }
 
     func restore(from data: Data) throws {
         let restored = try Store.decode(data)
+        removeDemo()
         makeSnapshot(daily: false)
         update { $0 = restored }
     }
 
     /// Wipes everything; the app goes back to its first-run setup.
     func eraseAll() {
+        removeDemo()
         let photos = book.records.flatMap(\.photoNames)
         makeSnapshot(daily: false)
         update(tracked: false) { $0 = Book(); $0.deleted = [.everything(.now)] }
@@ -198,6 +230,55 @@ final class Store {
         }
         PhotoStore.delete(photos)
         return before - book.records.count
+    }
+
+    // MARK: Demo data
+
+    var showsDemo: Bool { aside != nil }
+
+    /// The user's own book, whatever is shown. Sync, reminders, widgets and backups take this one.
+    var ownBook: Book { aside ?? book }
+
+    private var demoURL: URL? { fileURL?.deletingLastPathComponent().appendingPathComponent("hamyon.demo.json") }
+
+    /// Puts the user's book aside and shows made-up data instead.
+    func showDemo() {
+        guard !showsDemo, book.isSetUp, blockedReason == nil else { return }
+        let demo = DemoData.book(base: book.baseCurrency)
+        aside = book
+        book = demo
+        memo.removeAll()
+        saveDemo()
+    }
+
+    /// Back to the user's book. What was written among the demo data goes with them.
+    func removeDemo() {
+        guard let own = aside else { return }
+        let photos = Set(book.records.flatMap(\.photoNames)).subtracting(own.records.flatMap(\.photoNames))
+        book = own
+        aside = nil
+        memo.removeAll()
+        _ = demoWriter.finish()
+        if let demoURL { try? FileManager.default.removeItem(at: demoURL) }
+        PhotoStore.delete(Array(photos))
+    }
+
+    /// The demo data were open when the app was closed.
+    private func reopenDemo() {
+        guard let demoURL, let data = try? Data(contentsOf: demoURL) else { return }
+        guard let demo = try? Store.decode(data), demo.isSetUp else {
+            try? FileManager.default.removeItem(at: demoURL)
+            return
+        }
+        aside = book
+        book = demo
+    }
+
+    private func saveDemo() {
+        guard let demoURL else { return }
+        demoWriter.write(book, to: demoURL) { [weak self] problem in
+            Task { @MainActor [weak self] in self?.loadProblem = tr("Не удалось сохранить данные: \(problem)") }
+        }
     }
 
     // MARK: Safety snapshots
@@ -252,19 +333,19 @@ final class Store {
     /// Removes photo files no record uses (left by cancelled forms or by deleted accounts).
     func sweepPhotos() {
         guard loadProblem == nil, book.isSetUp else { return }
-        PhotoStore.sweep(keeping: Set(book.records.flatMap(\.photoNames)))
+        PhotoStore.sweep(keeping: Set((book.records + ownBook.records).flatMap(\.photoNames)))
     }
 
     /// Removes every photo file and the references to them from records.
     func deleteAllPhotos() {
-        update { book in
+        updateBoth { book in
             for index in book.records.indices { book.records[index].photos = nil }
         }
         PhotoStore.delete((try? FileManager.default.contentsOfDirectory(atPath: PhotoStore.directory.path)) ?? [])
     }
 
     func runDuePayments(now: Date = .now) {
-        update { $0.runAutoConfirm(now: now) }
+        updateBoth { $0.runAutoConfirm(now: now) }
     }
 }
 

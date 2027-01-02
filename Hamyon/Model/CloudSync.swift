@@ -143,7 +143,7 @@ final class CloudSync {
         isWorking = true
         defer { isWorking = false }
         do {
-            try await drive.removePhotos(Array((memories[cloud]?.photos ?? []).union(store?.book.records.flatMap(\.photoNames) ?? [])))
+            try await drive.removePhotos(Array((memories[cloud]?.photos ?? []).union(store?.ownBook.records.flatMap(\.photoNames) ?? [])))
             try await drive.removeBook()
             forget(cloud)
             await signOut()
@@ -192,7 +192,7 @@ final class CloudSync {
     private func bookChanged() {
         guard !adopting, let store else { return }
         // Erased: that goes to the cloud in use. One that is off is not to be emptied later.
-        if store.book.wasErased { for cloud in clouds where cloud != current { forget(cloud) } }
+        if store.ownBook.wasErased { for cloud in clouds where cloud != current { forget(cloud) } }
         guard isOn else { return }
         pending?.cancel()
         pending = Task { [weak self] in
@@ -295,7 +295,7 @@ final class CloudSync {
             }
             guard current == cloud else { return false }
             if try await agrees(store, cloud) { return true }
-            let book = store.book
+            let book = store.ownBook
             // A book that was never set up has nothing to send.
             guard book.isSetUp || book.wasErased else { return true }
             let file = try await Self.pack(book)
@@ -320,12 +320,12 @@ final class CloudSync {
         var base = try await memories[cloud]?.file.asyncMap(Self.unpack)
         base?.migrate()
         while true {
-            let before = store.book
+            let before = store.ownBook
             // As it will be read from the file: with times in whole seconds, like the other two.
             let local = try await Self.unpack(Self.pack(before))
             guard current == cloud else { return false }
             guard !FormGate.shared.isAnyOpen else { again = true; return false }
-            guard store.book == before else { continue }
+            guard store.ownBook == before else { continue }
             let merged = Book.merged(base: base, local: local, remote: remote)
             if merged != local {
                 // Copies are few, so one is made only when much is about to change.
@@ -339,7 +339,7 @@ final class CloudSync {
             // The files of the records another device deleted: nothing else would ever remove them here.
             PhotoStore.delete(Array(Set(before.records.flatMap(\.photoNames)).subtracting(merged.records.flatMap(\.photoNames))))
             remember(file, tag: tag, account: account, cloud)
-            settled[cloud] = merged == remote ? store.book : nil
+            settled[cloud] = merged == remote ? store.ownBook : nil
             return true
         }
     }
@@ -352,7 +352,7 @@ final class CloudSync {
 
     /// Whether the book here is what the cloud has.
     private func agrees(_ store: Store, _ cloud: Cloud) async throws -> Bool {
-        let book = store.book
+        let book = store.ownBook
         if let known = settled[cloud] { return known == book }
         guard let file = memories[cloud]?.file else { return false }
         var common = try await Self.unpack(file)
@@ -372,7 +372,7 @@ final class CloudSync {
     // MARK: Photos
 
     private func exchangePhotos(_ store: Store, _ cloud: Cloud, _ drive: any CloudDrive) async throws {
-        let used = Set(store.book.records.flatMap(\.photoNames))
+        let used = Set(store.ownBook.records.flatMap(\.photoNames))
         defer { saveMemory(cloud) }
         for name in used.sorted() {
             guard current == cloud else { return }

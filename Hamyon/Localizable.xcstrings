@@ -1032,6 +1032,16 @@
       },
       "extractionState" : "manual"
     },
+    "Аренда квартиры" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apartment rent"
+          }
+        }
+      }
+    },
     "Аренда, связь, зарплата по графику" : {
       "localizations" : {
         "en" : {
@@ -2416,6 +2426,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All repaid"
+          }
+        }
+      }
+    },
+    "Вернутся ваши счета и записи. Всё, что вы записали среди демо-данных, тоже удалится." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your accounts and records come back. Anything you added to the demo data is deleted too."
           }
         }
       }
@@ -3821,6 +3841,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lent"
+          }
+        }
+      }
+    },
+    "Дал в долг: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lent: %@"
           }
         }
       }
@@ -7004,6 +7034,16 @@
       },
       "extractionState" : "manual"
     },
+    "Кофейня" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffee shop"
+          }
+        }
+      }
+    },
     "Кошелёк" : {
       "localizations" : {
         "en" : {
@@ -9254,6 +9294,16 @@
         }
       }
     },
+    "Новый ноутбук" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New laptop"
+          }
+        }
+      }
+    },
     "Новый платёж" : {
       "localizations" : {
         "en" : {
@@ -9780,6 +9830,16 @@
         }
       }
     },
+    "ООО Сомон" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somon LLC"
+          }
+        }
+      }
+    },
     "Оранжевый" : {
       "localizations" : {
         "en" : {
@@ -10283,6 +10343,16 @@
         }
       }
     },
+    "Отпуск на Искандеркуль" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iskanderkul vacation"
+          }
+        }
+      }
+    },
     "Отчёт" : {
       "localizations" : {
         "en" : {
@@ -10530,6 +10600,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transfer from “%@”"
+          }
+        }
+      }
+    },
+    "Перевод текста" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text translation"
           }
         }
       }
@@ -11425,6 +11505,16 @@
       },
       "extractionState" : "manual"
     },
+    "Поездка в Худжанд" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trip to Khujand"
+          }
+        }
+      }
+    },
     "Позже" : {
       "localizations" : {
         "en" : {
@@ -11605,6 +11695,16 @@
         }
       }
     },
+    "Показать демо-данные" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show demo data"
+          }
+        }
+      }
+    },
     "Показать ещё" : {
       "localizations" : {
         "en" : {
@@ -11621,6 +11721,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show as tiles"
+          }
+        }
+      }
+    },
+    "Показать на демо-данных?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try it with demo data?"
           }
         }
       }
@@ -12085,6 +12195,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "With decreasing payments the amount changes monthly; the full schedule is in the loan card."
+          }
+        }
+      }
+    },
+    "Придуманные счета, траты и планы за три месяца. Ваши данные останутся как есть, а демо удаляется одной кнопкой на главной." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Three months of made-up accounts, spending and plans. Your own data stay as they are, and one button on Home removes the demo."
           }
         }
       }
@@ -12683,6 +12803,16 @@
         }
       },
       "extractionState" : "manual"
+    },
+    "Работа" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work"
+          }
+        }
+      }
     },
     "Равные платежи" : {
       "localizations" : {
@@ -13901,6 +14031,16 @@
         }
       },
       "extractionState" : "manual"
+    },
+    "Снятие в банкомате" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ATM withdrawal"
+          }
+        }
+      }
     },
     "Снять" : {
       "localizations" : {
@@ -15405,6 +15545,26 @@
         }
       }
     },
+    "Удалить демо-данные" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete demo data"
+          }
+        }
+      }
+    },
+    "Удалить демо-данные?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete demo data?"
+          }
+        }
+      }
+    },
     "Удалить долг" : {
       "localizations" : {
         "en" : {
@@ -15950,6 +16110,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The file doesn't look like a Hamyon backup: %@"
+          }
+        }
+      }
+    },
+    "Фаррух" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farrukh"
           }
         }
       }
@@ -16934,6 +17104,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Это %lld %% остатка: остальное остаётся запасом на непредвиденное."
+          }
+        }
+      }
+    },
+    "Это демо-данные" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is demo data"
           }
         }
       }

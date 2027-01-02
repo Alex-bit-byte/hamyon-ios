@@ -1007,7 +1007,7 @@ struct RemindersForm: View {
         .onChange(of: [settings.payments, settings.debts, settings.budgets, settings.loans]) {
             Task {
                 await check()
-                await Notifier.shared.reschedule(store.book)
+                await Notifier.shared.reschedule(store.ownBook)
             }
         }
     }

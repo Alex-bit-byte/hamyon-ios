@@ -121,7 +121,7 @@ struct ReminderOfferView: View {
             let allowed = await Notifier.shared.authorized()
             if allowed { ReminderSettings.shared.turnAllOn() }
             finish()
-            if allowed { await Notifier.shared.reschedule(store.book) }
+            if allowed { await Notifier.shared.reschedule(store.ownBook) }
         }
     }
 

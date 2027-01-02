@@ -133,10 +133,13 @@ final class Guide {
     private(set) var tips: Set<GuideTip>
     /// Asked for from the settings: comes at once.
     @ObservationIgnored private(set) var hurried = false
+    /// The demo data are still to be offered, once the guide is over.
+    private var demoWaits = false
     @ObservationIgnored private let defaults: UserDefaults
 
     private static let toursKey = "HamyonGuideTours"
     private static let tipsKey = "HamyonGuideTips"
+    private static let demoKey = "HamyonGuideDemo"
 
     /// UI tests work on data in memory and must not find the guide in their way.
     static var allowed: Bool {
@@ -150,6 +153,7 @@ final class Guide {
             : Set((defaults.stringArray(forKey: Self.toursKey) ?? []).compactMap(GuideTour.init))
         tips = !allowed ? [] : forced ? Set(GuideTip.allCases)
             : Set((defaults.stringArray(forKey: Self.tipsKey) ?? []).compactMap(GuideTip.init))
+        demoWaits = allowed && (forced || defaults.bool(forKey: Self.demoKey))
     }
 
     /// Every part is to be shown, each on its screen.
@@ -158,6 +162,8 @@ final class Guide {
         pending = Set(GuideTour.allCases)
         tips = Set(GuideTip.allCases)
         self.hurried = hurried
+        // Asked for again from the settings: the user has data of their own by now.
+        if !hurried { demoWaits = true }
         save()
     }
 
@@ -184,6 +190,15 @@ final class Guide {
         save()
     }
 
+    /// The guide was walked through or skipped: time to offer the demo data.
+    var offersDemo: Bool { demoWaits && step == nil && pending.isEmpty }
+
+    /// Offered once, whatever the answer.
+    func demoOffered() {
+        demoWaits = false
+        save()
+    }
+
     func due(_ tip: GuideTip) -> Bool { tips.contains(tip) && step == nil && !pending.contains(tip.tour) }
 
     func dismiss(_ tip: GuideTip) {
@@ -196,6 +211,7 @@ final class Guide {
         step = nil
         pending = []
         tips = []
+        demoWaits = false
         save()
     }
 
@@ -215,5 +231,6 @@ final class Guide {
     private func save() {
         defaults.set(pending.map(\.rawValue).sorted(), forKey: Self.toursKey)
         defaults.set(tips.map(\.rawValue).sorted(), forKey: Self.tipsKey)
+        defaults.set(demoWaits, forKey: Self.demoKey)
     }
 }

@@ -17,7 +17,7 @@ private struct ReviewPrompt: ViewModifier {
                 before = editor.existing == nil ? store.book.records.count : nil
             } else if let count = before {
                 before = nil
-                guard store.book.records.count > count else { return }
+                guard !store.showsDemo, store.book.records.count > count else { return }
                 ReviewMoment.shared.recorded()
                 if ReviewMoment.shared.isDue() { Task { await ask() } }
             }

@@ -95,7 +95,7 @@ import AppKit
         if LaunchArguments.contains("-HamyonInMemory"), !DemoData.requested { return }
         #endif
         guard store.blockedReason == nil else { return }
-        WidgetFeed.publish(store.book)
+        WidgetFeed.publish(store.ownBook)
     }
 
     /// The welcome pages come once, before the first-run screen; tests skip them (`-HamyonIntro` forces them).

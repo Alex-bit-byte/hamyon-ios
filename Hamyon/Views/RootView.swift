@@ -86,7 +86,7 @@ struct RootView: View {
         .task {
             // Reminders whose time has come move into the notifications list.
             while !Task.isCancelled {
-                NoticeInbox.shared.sync(store.book)
+                NoticeInbox.shared.sync(store.ownBook)
                 checkDay()
                 try? await Task.sleep(for: .seconds(60))
             }
@@ -94,12 +94,12 @@ struct RootView: View {
         .onAppear {
             store.runDuePayments()
             if !LaunchArguments.contains("-HamyonInMemory") {
-                Notifier.shared.bookChanged(before: nil, after: store.book)
+                Notifier.shared.bookChanged(before: nil, after: store.ownBook)
                 store.sweepPhotos()
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { checkDay(); store.runDuePayments(); NoticeInbox.shared.sync(store.book) }
+            if phase == .active { checkDay(); store.runDuePayments(); NoticeInbox.shared.sync(store.ownBook) }
         }
     }
 

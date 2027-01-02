@@ -104,4 +104,24 @@ struct GuideTests {
         #expect(guide.step == nil)
         #expect(!guide.pending.contains(.plans))
     }
+
+    @Test func demoDataAreOfferedOnceTheGuideIsOver() {
+        let saved = defaults()
+        let guide = guide(saved)
+        #expect(!guide.offersDemo)
+        guide.begin()
+        #expect(!guide.offersDemo)
+        guide.start(.home)
+        guide.skipAll()
+        #expect(guide.offersDemo)
+        // Not answered before the app was closed: offered again.
+        #expect(self.guide(saved).offersDemo)
+        guide.demoOffered()
+        #expect(!guide.offersDemo)
+        #expect(!self.guide(saved).offersDemo)
+        // The guide shown again from the settings does not bring the offer back.
+        guide.begin(hurried: true)
+        guide.skipAll()
+        #expect(!guide.offersDemo)
+    }
 }

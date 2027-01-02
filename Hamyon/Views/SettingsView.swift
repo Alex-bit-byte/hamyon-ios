@@ -277,7 +277,7 @@ struct NotificationsView: View {
         .appListStyle()
         .navigationTitle(tr("Уведомления"))
         .inlineTitle()
-        .onAppear { inbox.sync(store.book) }
+        .onAppear { inbox.sync(store.ownBook) }
         .toolbar {
             if !notices.isEmpty {
                 ToolbarItem(placement: .primaryAction) { Button("Очистить") { inbox.dismissAll() } }

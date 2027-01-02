@@ -64,6 +64,7 @@ private struct GuideTourOverlay: ViewModifier {
     /// The button of the header; SwiftUI does not tell where it is.
     @State private var calendarButton: CGRect?
     @State private var held = false
+    @State private var offeringDemo = false
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -135,6 +136,21 @@ private struct GuideTourOverlay: ViewModifier {
                 try? await Task.sleep(for: .milliseconds(600))
                 if !Task.isCancelled { findItems() }
             }
+            .task(id: guide.offersDemo) {
+                guard guide.offersDemo else { return }
+                try? await Task.sleep(for: .milliseconds(700))
+                while !Task.isCancelled, covered { try? await Task.sleep(for: .milliseconds(500)) }
+                guard !Task.isCancelled else { return }
+                guide.demoOffered()
+                offeringDemo = !store.showsDemo
+            }
+            .appDialog(isPresented: $offeringDemo,
+                       title: tr("Показать на демо-данных?"),
+                       message: tr("Придуманные счета, траты и планы за три месяца. Ваши данные останутся как есть, а демо удаляется одной кнопкой на главной."),
+                       choices: [DialogChoice(title: tr("Показать демо-данные"), icon: "sparkles", kind: .primary) {
+                           store.showDemo()
+                           router.resetToHome()
+                       }])
             // The form opened by the pull is closed: go on.
             .onChange(of: router.editor == nil) { _, closed in if closed, guide.step == .pull { guide.next() } }
             #if os(iOS)

@@ -8,11 +8,11 @@ extension Store {
         // The reminders and the widgets hold ready texts; kept results may too.
         dayChanged()
         guard book.isSetUp else { return }
-        update { $0.translateStartingNames() }
+        updateBoth { $0.translateStartingNames() }
         #if DEBUG
         if LaunchArguments.contains("-HamyonInMemory") { return }
         #endif
-        let current = book
+        let current = ownBook
         Task { await Notifier.shared.reschedule(current) }
     }
 }

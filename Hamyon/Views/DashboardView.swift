@@ -239,12 +239,13 @@ struct DashboardView: View {
     }
 
     @ViewBuilder private var blocks: some View {
+        if store.showsDemo { DemoCard() }
         if book.widgets.contains(.balanceTrend) {
             HomeCarousel().guideMark(.carousel)
         }
         if let release = AppUpdate.shared.offered { UpdateCard(release: release) }
         HomeAccounts().guideMark(.balance, .cash).id(Self.accountsID)
-        if book.records.count >= GuideTip.recordsForBackup, GuideTipCard.due(.backup) { GuideTipCard(tip: .backup).card() }
+        if !store.showsDemo, book.records.count >= GuideTip.recordsForBackup, GuideTipCard.due(.backup) { GuideTipCard(tip: .backup).card() }
         // The carousel is always at the top.
         ForEach(DashboardWidget.home(book.widgets, frequentAt: AppSettings.shared.frequentPlace).filter { $0 != .balanceTrend }) { widget in
             WidgetCard(widget: widget)
