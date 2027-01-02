@@ -765,6 +765,22 @@ private extension Int {
 
 // MARK: - Planned payments
 
+/// One date of a planned payment and what became of it.
+struct PlannedOccurrence: Identifiable {
+    enum State: Equatable {
+        case waiting, skipped
+        case recorded(Record)
+    }
+
+    let payment: PlannedPayment
+    let date: Date
+    let state: State
+    /// The one that "Записать" and "Пропустить" act on.
+    let isNext: Bool
+
+    var id: String { "\(payment.id).\(Int(date.timeIntervalSince1970))" }
+}
+
 extension Book {
     /// Date of occurrence number `index` (0 is the start). Months and years count from the start date,
     /// so a payment on the 31st lands on the last day of shorter months and returns to the 31st after them.
@@ -805,6 +821,51 @@ extension Book {
             index += 1
         }
         return result
+    }
+
+    /// Every occurrence in `range`, the recorded and skipped ones too, by date: what the payments calendar shows.
+    func plannedOccurrences(in range: DateRange) -> [PlannedOccurrence] {
+        let calendar = AppCalendar.current
+        let byID = Dictionary(records.lazy.filter { $0.plannedPaymentID != nil }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var result: [PlannedOccurrence] = []
+        for payment in planned {
+            // A step is never longer than this many days, so the first index is at or before the range, not past it.
+            let longest: Int = switch payment.repeatUnit {
+            case .none, .day: 1
+            case .week: 7
+            case .month: 31
+            case .year: 366
+            }
+            let days = calendar.dateComponents([.day], from: payment.startDate, to: range.start).day ?? 0
+            var index = payment.repeatUnit == .none ? 0 : max(0, days / (longest * max(1, payment.repeatEvery)) - 1)
+            while let date = occurrence(index, of: payment), date < range.end {
+                if date >= range.start {
+                    let state: PlannedOccurrence.State
+                    if index >= payment.handled {
+                        state = .waiting
+                    } else if let record = byID[plannedRecordID(payment, on: date)]
+                        ?? byID.values.first(where: { $0.plannedPaymentID == payment.id && calendar.isDate($0.date, equalTo: date, toGranularity: .minute) }) {
+                        state = .recorded(record)
+                    } else {
+                        state = .skipped
+                    }
+                    result.append(PlannedOccurrence(payment: payment, date: date, state: state, isNext: index == payment.handled))
+                }
+                index += 1
+            }
+        }
+        return result.sorted { ($0.date, $0.payment.name) < ($1.date, $1.payment.name) }
+    }
+
+    /// Planned spending among `occurrences` in the base currency; what was skipped does not count.
+    func plannedSpending(_ occurrences: [PlannedOccurrence]) -> Minor {
+        occurrences.reduce(Minor(0)) { sum, item in
+            switch item.state {
+            case .skipped: sum
+            case .recorded(let record): record.type == .expense ? sum + inBase(record) : sum
+            case .waiting: item.payment.type == .expense ? sum + toBase(item.payment.amount, currency(of: item.payment.accountID)) : sum
+            }
+        }
     }
 
     /// Payments whose next occurrence is today or earlier.
