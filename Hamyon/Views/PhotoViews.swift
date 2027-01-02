@@ -26,6 +26,8 @@ struct PhotoAttachments: View {
 
     @State private var picked: [PhotosPickerItem] = []
     @State private var problem: String?
+    /// Photos from iCloud are downloaded first, and that can take a while.
+    @State private var loading = false
 
     static func megabytes(_ bytes: Int) -> Int { bytes / 1_048_576 }
 
@@ -72,14 +74,16 @@ struct PhotoAttachments: View {
                     }
                     #endif
                     PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) {
-                        bigButton(tr("Из галереи"), "photo.on.rectangle")
+                        bigButton(tr("Из галереи"), "photo.on.rectangle", waiting: loading)
                     }
+                    .disabled(loading)
                 }
                 .buttonStyle(.plain)
             } else if room > 0 {
                 PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) {
-                    Label("Фото из галереи", systemImage: "photo.on.rectangle")
+                    Label { Text("Фото из галереи") } icon: { WaitingIcon("photo.on.rectangle", waiting: loading) }
                 }
+                .disabled(loading)
                 #if os(iOS)
                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
                     Button { takingPhoto = true } label: { Label("Снять фото", systemImage: "camera") }
@@ -92,7 +96,9 @@ struct PhotoAttachments: View {
         .onChange(of: picked) { _, items in
             guard !items.isEmpty else { return }
             picked = []
+            loading = true
             Task {
+                defer { loading = false }
                 for item in items {
                     guard let data = try? await item.loadTransferable(type: Data.self) else { problem = tr("Не удалось прочитать фото."); continue }
                     add(data)
@@ -104,8 +110,8 @@ struct PhotoAttachments: View {
         } message: { Text(problem ?? "") }
     }
 
-    private func bigButton(_ title: String, _ icon: String) -> some View {
-        Label(title, systemImage: icon)
+    private func bigButton(_ title: String, _ icon: String, waiting: Bool = false) -> some View {
+        Label { Text(title) } icon: { WaitingIcon(icon, waiting: waiting) }
             .font(.app(size: 15, weight: .semibold))
             .foregroundStyle(Palette.accent)
             .lineLimit(1)

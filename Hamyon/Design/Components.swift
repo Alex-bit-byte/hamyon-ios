@@ -38,6 +38,21 @@ extension RecordType {
     }
 }
 
+/// The icon of a button that gives way to a spinner while the button does its work.
+struct WaitingIcon: View {
+    let name: String
+    let waiting: Bool
+
+    init(_ name: String, waiting: Bool) {
+        self.name = name
+        self.waiting = waiting
+    }
+
+    var body: some View {
+        if waiting { ProgressView().controlSize(.small) } else { Image(systemName: name) }
+    }
+}
+
 /// An SF Symbol on a tinted circle: categories, accounts, goals.
 struct IconBadge: View {
     let icon: String

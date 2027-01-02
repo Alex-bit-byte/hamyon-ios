@@ -14,6 +14,7 @@ struct RecordSteps: View {
     @State private var unknownCurrency: CurrencyEditorRequest?
     @State private var manualRate: CurrencyEditorRequest?
     @State private var waitingFor: String?
+    @State private var loadingRate = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(form: RecordForm) {
@@ -57,9 +58,11 @@ struct RecordSteps: View {
             .clipped()
 
             Button(action: next) {
-                PrimaryLabel(title: last ? tr("Сохранить") : tr("Далее"))
+                PrimaryLabel(title: last ? tr("Сохранить") : tr("Далее"), waiting: loadingRate)
             }
             .buttonStyle(.plain)
+            // Until the rate is here the sum is still in the account's currency: going on would save a wrong one.
+            .disabled(loadingRate)
             .keyboardShortcut(.defaultAction)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
@@ -95,7 +98,9 @@ struct RecordSteps: View {
     }
 
     private func addFromInternet(_ code: String) {
+        loadingRate = true
         Task {
+            defer { loadingRate = false }
             guard let rate = await ExchangeRates.fetch()?.rate(code, in: book.baseCurrency) else {
                 form.problem = tr("Не удалось взять курс \(code) из интернета. Проверьте связь или введите курс вручную.")
                 return

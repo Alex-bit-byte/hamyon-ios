@@ -562,7 +562,7 @@ struct CurrenciesManager: View {
             }
             .cardRows()
             ListSection {
-                Button(action: update) { Label("Обновить курсы из интернета", systemImage: "arrow.clockwise") }
+                Button(action: update) { Label { Text("Обновить курсы из интернета") } icon: { WaitingIcon("arrow.clockwise", waiting: loading) } }
                     .disabled(loading)
                 if let status { Text(status).font(.app(.footnote)).foregroundStyle(Palette.note) }
             } footer: {
@@ -647,7 +647,7 @@ struct CurrencyForm: View {
                 }
                 .cardRows()
                 ListSection {
-                    Button(action: take) { Label("Взять курс из интернета", systemImage: "arrow.down.circle") }
+                    Button(action: take) { Label { Text("Взять курс из интернета") } icon: { WaitingIcon("arrow.down.circle", waiting: loading) } }
                         .disabled(loading)
                     if let status { Text(status).font(.app(.footnote)).foregroundStyle(Palette.note) }
                 } footer: {

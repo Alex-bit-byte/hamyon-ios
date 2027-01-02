@@ -165,7 +165,7 @@ private struct SignedInView: View {
                 ListSection {
                     Label { Text(problem) } icon: { Image(systemName: "exclamationmark.circle").foregroundStyle(Palette.expense) }
                     if cloud.needsSignIn {
-                        Button { Task { await cloud.signInAgain(browser: webSession.page) } } label: { Label("Войти снова", systemImage: "person.crop.circle") }
+                        Button { Task { await cloud.signInAgain(browser: webSession.page) } } label: { Label { Text("Войти снова") } icon: { WaitingIcon("person.crop.circle", waiting: cloud.signingIn != nil) } }
                             .disabled(cloud.signingIn != nil)
                     }
                 }
@@ -174,7 +174,7 @@ private struct SignedInView: View {
             ListSection {
                 AmountLineText(title: tr("Данные"), value: place.name)
                 AmountLineText(title: tr("Обновлено"), value: state)
-                Button { Task { await cloud.sync() } } label: { Label("Обновить сейчас", systemImage: "arrow.clockwise") }
+                Button { Task { await cloud.sync() } } label: { Label { Text("Обновить сейчас") } icon: { WaitingIcon("arrow.clockwise", waiting: cloud.isWorking) } }
                     .disabled(cloud.isWorking)
             } footer: {
                 Text("Обновляется само. Чтобы видеть те же данные на другом устройстве, войдите там в тот же аккаунт.")

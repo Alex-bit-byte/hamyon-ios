@@ -43,9 +43,8 @@ struct PlusOffers: View {
             Button { buy(product) } label: {
                 // The price is larger than the free month: the App Store turns down a screen that has it the other way round.
                 PrimaryLabel(title: tr("Оформить за \(product.displayPrice) \(term(product))"),
-                             note: shop.trialIDs.contains(product.id) ? tr("Первый месяц бесплатно") : nil)
-                    .opacity(busy ? 0.5 : 1)
-                    .overlay { if busy { ProgressView().tint(.white) } }
+                             note: shop.trialIDs.contains(product.id) ? tr("Первый месяц бесплатно") : nil,
+                             waiting: busy)
             }
             .buttonStyle(.plain)
             .disabled(busy)
