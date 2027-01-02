@@ -191,8 +191,12 @@ details summary + p { margin-top: 0; }
   .accounts b { margin: 0; font-size: 21px; }
 }
 @media (min-width: 900px) {
+  /* The first panel, and the header above it, run almost the full width of the window. */
+  :root { --wide: min(100vw - 48px, 1560px); }
+  .dive { margin-inline: calc((100% - var(--wide)) / 2); }
+  .top:has(+ main > .dive) { width: var(--wide); }
   .hero { grid-template-columns: 1.15fr 1fr; }
-  .lead { padding-block: var(--s16); align-self: center; }
+  .lead { padding-inline: clamp(48px, 6vw, 104px) var(--s12); padding-block: var(--s16); align-self: center; }
   .phones { height: 620px; margin-top: 0; align-self: end; }
   .phones .phone { --w: 270px; }
   .one { top: 440px; left: calc(50% - 290px); }
@@ -280,7 +284,7 @@ details summary + p { margin-top: 0; }
         .phones { view-timeline: none; height: 620px; }
         .pin { position: relative; top: 0; height: 100%; }
         .lead { --aside: -140px 0; animation: step-aside linear both; animation-timeline: var(--t); animation-range: 0vh 45vh; }
-        .front { --centre: calc(-88% - 190px) 90px; }
+        .front { --centre: calc(-88% - var(--wide) * .267 + 139px) 90px; }
       }
     }
 
