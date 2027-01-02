@@ -122,6 +122,7 @@ SwiftUI, один код для iPhone, iPad и Mac. Swift 5, изоляция �
 | `Entitlements.swift` | что разрешено без подписки |
 | `Reminders.swift`, `NoticeInbox.swift` | локальные уведомления и их список |
 | `AppUpdate.swift` | новая версия в App Store, тексты «Что нового» |
+| `ReviewMoment.swift` | когда просить оценку в App Store |
 | `PhotoStore.swift`, `CSVExport.swift` | файлы фото, выгрузка записей |
 | `AppSettings.swift` | настройки устройства и блокировка (`AppLock`) |
 | `WidgetFeed.swift`, `DemoData.swift` | данные для виджетов, демо-книга |

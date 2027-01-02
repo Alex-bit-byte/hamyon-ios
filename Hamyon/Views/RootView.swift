@@ -82,6 +82,7 @@ struct RootView: View {
             RecordForm(request: request)
                 .appAppearance()
         }
+        .asksForReview()
         .task {
             // Reminders whose time has come move into the notifications list.
             while !Task.isCancelled {
