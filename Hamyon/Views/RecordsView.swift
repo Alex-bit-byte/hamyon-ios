@@ -122,6 +122,7 @@ struct RecordsView: View {
     var body: some View {
         let records = records
         let allDays = book.groupedByDay(records)
+        let latest = book.records.lazy.map(\.date).max()
         let days = showingCalendar && selectedDay != nil ? allDays.filter { $0.day == selectedDay } : allDays
         ScrollViewReader { list in
             List {
@@ -162,10 +163,13 @@ struct RecordsView: View {
                     #if os(iOS)
                     searchRow
                     #endif
-                    PeriodBar(period: $period, latest: book.records.lazy.map(\.date).max())
-                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    // The calendar has the month and its arrows in its own card.
+                    if !showingCalendar {
+                        PeriodBar(period: $period, latest: latest)
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    }
                 }
                 ListSection {
                     Group {
@@ -181,7 +185,7 @@ struct RecordsView: View {
                 .cardRows()
                 if showingCalendar {
                     ListSection {
-                        MonthCalendar(month: period.anchor, records: records, book: book, selected: $selectedDay)
+                        MonthCalendar(month: $period, hasNext: period.hasNext(latest: latest), records: records, book: book, selected: $selectedDay)
                             .guideMark(.days)
                     }
                     .cardRows()
@@ -450,7 +454,8 @@ struct FilterForm: View {
 
 /// One month as a grid of days, Monday first: what came in and went out each day. A tap shows that day's records.
 struct MonthCalendar: View {
-    let month: Date
+    @Binding var month: Period
+    let hasNext: Bool
     let records: [Record]
     let book: Book
     @Binding var selected: Date?
@@ -460,11 +465,12 @@ struct MonthCalendar: View {
 
     var body: some View {
         let calendar = AppCalendar.current
-        let range = Period(mode: .month, anchor: month).range
+        let range = month.range
         let firstWeekday = (calendar.component(.weekday, from: range.start) + 5) % 7 // Monday is 0
         let dayCount = range.days
         let totals = dailyTotals()
-        VStack(spacing: 6) {
+        VStack(spacing: 12) {
+            MonthHeader(month: $month, hasNext: hasNext)
             LazyVGrid(columns: columns, spacing: 5) {
                 ForEach(Self.weekdays, id: \.self) { Text($0).font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note) }
                 // Blanks get negative ids, so they never clash with the days in the same grid.

@@ -224,7 +224,7 @@ struct PeriodBar: View {
             .buttonStyle(.plain)
             .fixedSize()
             Spacer(minLength: 0)
-            let atNow = period.mode == .all || (period.range.end > .now && (latest ?? .distantPast) < period.range.end)
+            let atNow = !period.hasNext(latest: latest)
             CircleIconButton(icon: "chevron.right", label: tr("Следующий период")) { period = period.shifted(by: 1) }
                 .disabled(atNow)
                 .opacity(atNow ? 0.3 : 1)
@@ -232,6 +232,30 @@ struct PeriodBar: View {
         .sheet(isPresented: $choosingDates) {
             CustomPeriodForm(period: $period)
                 .appAppearance()
+        }
+    }
+}
+
+/// The top of a month calendar: the month's name, the way back to today and the arrows, all in the calendar's own card.
+struct MonthHeader: View {
+    @Binding var month: Period
+    /// Whether there is anything to see in the next month.
+    var hasNext = true
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(month.title).headingFont().lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            if !month.isCurrent() {
+                Button("Сегодня") { month = Period(mode: .month) }
+                    .font(.app(.footnote).weight(.semibold))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Palette.accent)
+            }
+            CircleIconButton(icon: "chevron.left", label: tr("Предыдущий период")) { month = month.shifted(by: -1) }
+            CircleIconButton(icon: "chevron.right", label: tr("Следующий период")) { month = month.shifted(by: 1) }
+                .disabled(!hasNext)
+                .opacity(hasNext ? 1 : 0.3)
         }
     }
 }

@@ -16,7 +16,7 @@ struct PaymentsCalendar: View {
         let firstWeekday = (calendar.component(.weekday, from: range.start) + 5) % 7 // Monday is 0
         let byDay = Dictionary(grouping: occurrences) { $0.date.startOfDay }
         VStack(spacing: 12) {
-            header
+            MonthHeader(month: $month)
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(MonthCalendar.weekdays, id: \.self) { Text($0).font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note) }
                 // Blanks get negative ids, so they never clash with the days in the same grid.
@@ -41,30 +41,11 @@ struct PaymentsCalendar: View {
             }
         }
         .padding(.vertical, 4)
+        .onChange(of: month) { selected = nil }
     }
 
     private static let tile: CGFloat = 46
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 13, style: .continuous) }
-
-    private var header: some View {
-        HStack(spacing: 8) {
-            Text(month.title).headingFont().lineLimit(1).minimumScaleFactor(0.7)
-            Spacer(minLength: 0)
-            if !month.isCurrent() {
-                Button("Сегодня") { show(Period(mode: .month)) }
-                    .font(.app(.footnote).weight(.semibold))
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Palette.accent)
-            }
-            CircleIconButton(icon: "chevron.left", label: tr("Предыдущий период")) { show(month.shifted(by: -1)) }
-            CircleIconButton(icon: "chevron.right", label: tr("Следующий период")) { show(month.shifted(by: 1)) }
-        }
-    }
-
-    private func show(_ period: Period) {
-        month = period
-        selected = nil
-    }
 
     private func emptyTile(number: Int, isToday: Bool) -> some View {
         Text("\(number)")

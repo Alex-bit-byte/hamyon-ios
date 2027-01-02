@@ -59,4 +59,13 @@ struct PaymentsCalendarTests {
         let book = book { PlannedPayment(name: "Курс", amount: 1_00, accountID: $0, startDate: date(2026, 11, 1), repeatUnit: .week, endDate: date(2026, 11, 15)) }
         #expect(book.plannedOccurrences(in: month(2026, 11)).map(day) == [1, 8, 15])
     }
+
+    @Test func theArrowStopsAtTodayOrTheLastRecord() {
+        let now = date(2026, 11, 10), month = Period(mode: .month, anchor: now)
+        #expect(!month.hasNext(latest: nil, now: now))
+        #expect(!month.hasNext(latest: date(2026, 11, 30), now: now))
+        #expect(month.hasNext(latest: date(2026, 12, 1), now: now))
+        #expect(month.shifted(by: -1).hasNext(latest: nil, now: now))
+        #expect(!Period(mode: .all).hasNext(latest: date(2030, 1, 1), now: now))
+    }
 }

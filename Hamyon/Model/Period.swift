@@ -109,6 +109,11 @@ struct Period: Hashable {
 
     func isCurrent(now: Date = .now) -> Bool { range.contains(now) }
 
+    /// Whether the arrow leads on: up to today, or as far as the `latest` record.
+    func hasNext(latest: Date?, now: Date = .now) -> Bool {
+        mode != .all && (range.end <= now || (latest ?? .distantPast) >= range.end)
+    }
+
     var title: String {
         let range = range
         switch mode {

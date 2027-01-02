@@ -12,7 +12,7 @@ iOS 26+, macOS 26.6.2+, Xcode 27.3, схема `Hamyon`, bundle ID `com.azizov.h
 xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Тесты логики (Swift Testing, 306):
+Тесты логики (Swift Testing, 307):
 
 ```bash
 xcodebuild test -project Hamyon.xcodeproj -scheme Hamyon -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:HamyonTests
