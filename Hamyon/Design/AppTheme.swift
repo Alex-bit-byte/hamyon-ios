@@ -87,8 +87,8 @@ enum ThemeColor: String, CaseIterable, Identifiable {
     var card: Color { Color(light: 0xFFFFFF, dark: 0x171F29) }
 
     /// The cards and their outline on the black theme.
-    var blackCard: Color { Color(light: 0x14171C, dark: 0x14171C) }
-    var blackStroke: Color { Color(light: 0x232D3A, dark: 0x232D3A) }
+    var blackCard: Color { Color(light: 0x121213, dark: 0x121213) }
+    var blackStroke: Color { Color(light: 0x1E201F, dark: 0x1E201F) }
 
     var stroke: Color { Color(light: 0xEBEEF2, dark: 0x232D3A) }
 }
