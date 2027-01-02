@@ -250,25 +250,26 @@ details summary + p { margin-top: 0; }
   @supports (animation-timeline: view()) and (timeline-scope: --a) {
     /* The phones and the two cards move apart while the first screen leaves. */
     @keyframes part { to { translate: var(--to); rotate: var(--turn-to); } }
-    .hero { --t: --phones; --while: cover 32% cover 88%; }
+    .hero { --t: --phones; --while: cover 32% cover 82%; }
     .phones { view-timeline: --phones block; }
-    .front { --to: calc(-62% - 44px) 0; --turn-to: -7deg; }
-    .back { --to: calc(-4% + 40px) 64px; --turn-to: 7deg; }
-    .one { --to: -24px 40px; --turn-to: -4deg; }
+    .front { --to: calc(-62% - 110px) 10px; --turn-to: -13deg; }
+    .back { --to: calc(-4% + 100px) 74px; --turn-to: 13deg; }
+    .one { --to: -70px 40px; --turn-to: -10deg; }
     .two { --to: 30px -40px; --turn-to: 5deg; }
-    .front { animation: rise 1s .15s var(--out) both, part linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
-    .back { animation: rise 1s .3s var(--out) both, part linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
-    .one { animation: pop .7s .95s var(--spring) both, part linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
-    .two { animation: pop .7s 1.25s var(--spring) both, part linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
+    .front { animation: rise 1s .15s var(--out) both, part cubic-bezier(.35, 0, .7, 1) both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
+    .back { animation: rise 1s .3s var(--out) both, part cubic-bezier(.35, 0, .7, 1) both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
+    .one { animation: pop .7s .95s var(--spring) both, part cubic-bezier(.35, 0, .7, 1) both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
+    .two { animation: pop .7s 1.25s var(--spring) both, part cubic-bezier(.35, 0, .7, 1) both; animation-timeline: auto, var(--t); animation-range: normal, var(--while); }
     @media (min-width: 900px) {
-      /* --room: how far the left phone may go before it reaches the text. */
-      .hero { --t: scroll(root); --while: 0px 560px; --room: clamp(0px, (100vw - 1000px) * .36, 120px); }
-      .front { --to: calc(-88% - var(--room)) 64px; --turn-to: -8deg; }
-      .back { --to: calc(-10% + 50px) 140px; --turn-to: 8deg; }
-      .one { --to: calc(var(--room) * -.75) 30px; }
-      .two { --to: 40px -50px; }
+      /* The text leaves first, so the left phone has room to go. */
+      @keyframes make-way { to { opacity: 0; translate: -90px 0; } }
+      .lead { animation: make-way ease-out both; animation-timeline: scroll(root); animation-range: 30px 270px; }
+      .hero { --t: scroll(root); --while: 0px 520px; --room: clamp(150px, 24vw, 400px); }
+      .front { --to: calc(-88% - var(--room)) 84px; --turn-to: -14deg; }
+      .back { --to: calc(-10% + var(--room) * .42) 160px; --turn-to: 14deg; }
+      .one { --to: calc(var(--room) * -1.25) 50px; --turn-to: -10deg; }
+      .two { --to: 60px -110px; --turn-to: 10deg; }
     }
-    @media (min-width: 900px) and (max-width: 1150px) { .front { --turn-to: -3deg; } }
 
     /* The banknote lines drift slower than the page. */
     @keyframes drift { to { transform: translateY(-9vh) scale(1.12); } }
