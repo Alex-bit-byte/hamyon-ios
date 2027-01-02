@@ -750,7 +750,7 @@ struct DataManager: View {
             } header: {
                 Text("Резервная копия")
             } footer: {
-                Text("Копия — один файл JSON со всеми данными. Через него можно перенести данные между Mac и iPhone.")
+                Text("Все данные одним файлом, без фото.")
             }
             .cardRows()
             if !snapshots.isEmpty {
@@ -777,7 +777,7 @@ struct DataManager: View {
                 } header: {
                     Text("Страховочные копии")
                 } footer: {
-                    Text("Hamyon сам откладывает копию данных раз в день и перед сбросом или загрузкой копии. Хранятся последние \(Store.snapshotLimit). Нажмите на копию, чтобы вернуться к ней. Фото в копии не входят.")
+                    Text("Создаются сами, хранятся последние \(Store.snapshotLimit). Нажмите, чтобы вернуться к копии. Без фото.")
                 }
                 .cardRows()
             }
@@ -791,7 +791,7 @@ struct DataManager: View {
                     }
                 } label: { Label("Выгрузить записи в CSV…", systemImage: Entitlements.shared.isPlus ? "tablecells" : "lock.fill") }
             } footer: {
-                Text("Таблица для Numbers или Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки.")
+                Text("Таблица для Numbers или Excel.")
             }
             .cardRows()
             if photoBytes > 0 {
@@ -808,7 +808,7 @@ struct DataManager: View {
             ListSection {
                 Button(role: .destructive) { resetting = true } label: { Label("Сброс данных…", systemImage: "trash") }
             } footer: {
-                Text("Можно стереть всё или только записи одного месяца. Сначала лучше сохранить резервную копию.")
+                Text("Всё или записи одного месяца.")
             }
             .cardRows()
         }

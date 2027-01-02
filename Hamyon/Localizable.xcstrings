@@ -789,28 +789,6 @@
         }
       }
     },
-    "Hamyon сам откладывает копию данных раз в день и перед сбросом или загрузкой копии. Хранятся последние %lld. Нажмите на копию, чтобы вернуться к ней. Фото в копии не входят." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Hamyon saves a safety copy daily and before a reset or restore. The last %lld copy is kept. Tap it to return to it. Photos aren't included."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Hamyon saves a safety copy daily and before a reset or restore. The last %lld are kept. Tap a copy to return to it. Photos aren't included."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "QR-код" : {
       "localizations" : {
         "en" : {
@@ -2959,6 +2937,16 @@
         }
       }
     },
+    "Все данные одним файлом, без фото." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All data in one file, without photos."
+          }
+        }
+      }
+    },
     "Все категории" : {
       "localizations" : {
         "en" : {
@@ -3095,6 +3083,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Everything for plans"
+          }
+        }
+      }
+    },
+    "Всё или записи одного месяца." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything or one month's transactions."
           }
         }
       }
@@ -6870,16 +6868,6 @@
         }
       }
     },
-    "Копия — один файл JSON со всеми данными. Через него можно перенести данные между Mac и iPhone." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A backup is a single JSON file with all your data. Use it to move data between Mac and iPhone."
-          }
-        }
-      }
-    },
     "Копия: «Настройки → Данные»" : {
       "localizations" : {
         "en" : {
@@ -7972,16 +7960,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A rough figure is fine. Add cards later."
-          }
-        }
-      }
-    },
-    "Можно стереть всё или только записи одного месяца. Сначала лучше сохранить резервную копию." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can erase everything or just one month's transactions. Save a backup first."
           }
         }
       }
@@ -13823,6 +13801,16 @@
         }
       }
     },
+    "Создаются сами, хранятся последние %lld. Нажмите, чтобы вернуться к копии. Без фото." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made automatically, the last %lld kept. Tap one to return to it. Without photos."
+          }
+        }
+      }
+    },
     "Солнечные очки" : {
       "localizations" : {
         "en" : {
@@ -14569,12 +14557,12 @@
       },
       "extractionState" : "manual"
     },
-    "Таблица для Numbers или Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки." : {
+    "Таблица для Numbers или Excel." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A table for Numbers or Excel: date, type, amount, currency, account, category, payee, note, tags."
+            "value" : "A table for Numbers or Excel."
           }
         }
       }
