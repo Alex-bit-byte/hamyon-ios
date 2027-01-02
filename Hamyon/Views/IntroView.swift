@@ -101,14 +101,19 @@ struct IntroView: View {
             }
 
             if last {
-                Button("Посмотреть цены") { showingPrices = true }
-                    .font(.app(.subheadline).weight(.semibold))
-                    .foregroundStyle(Palette.accent)
-                    .buttonStyle(.plain)
-                    .padding(.bottom, 14)
+                Button { onFinish(page) } label: {
+                    Text("Продолжить бесплатно")
+                        .font(.app(.subheadline).weight(.semibold))
+                        .foregroundStyle(Palette.accent)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, 2)
             }
-            Button { last ? onFinish(page) : move(to: page + 1) } label: {
-                PrimaryLabel(title: last ? tr("Продолжить бесплатно") : tr("Дальше"))
+            Button { if last { showingPrices = true } else { move(to: page + 1) } } label: {
+                PrimaryLabel(title: last ? tr("Посмотреть цены") : tr("Дальше"))
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.defaultAction)
