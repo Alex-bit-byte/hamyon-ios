@@ -28,7 +28,7 @@ UI-тесты (XCUITest, 34): тот же вызов с `-only-testing:HamyonUIT
 xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'generic/platform=iOS' -allowProvisioningUpdates build
 ```
 
-Установка: `xcrun devicectl list devices` показывает телефон, дальше `xcrun devicectl device install app` и `xcrun devicectl device process launch --terminate-existing`: открытое приложение само не обновится. Подписи нужны app group `group.com.azizov.hamyon` и идентификаторы `com.azizov.hamyon`, `com.azizov.hamyon.widgets`; `-allowProvisioningUpdates` регистрирует их сам. На бесплатном аккаунте подпись действует недолго, приложение приходится ставить заново.
+Установка: `xcrun devicectl list devices` показывает телефон, дальше `xcrun devicectl device install app` и `xcrun devicectl device process launch --terminate-existing`: открытое приложение само не обновится. Подписи нужны app group `group.com.azizov.hamyon` и идентификаторы `com.azizov.hamyon`, `com.azizov.hamyon.widgets`; `-allowProvisioningUpdates` регистрирует их сам. На бесплатном аккаунте подпись действует недолго, приложение приходится ставить заново. Выпускную сборку (`-configuration Release`) он не подпишет: в ней iCloud.
 
 ## Аргументы запуска
 

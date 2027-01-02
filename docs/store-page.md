@@ -66,7 +66,7 @@ Hamyon показывает, сколько у вас денег и куда о�
 
 ВАШИ ДАННЫЕ
 • Записи хранятся на устройстве, своего сервера с ними у нас нет
-• По желанию их копия хранится на вашем Google Диске и открывается на других ваших устройствах
+• По желанию их копия хранится в вашем iCloud или на вашем Google Диске и открывается на других ваших устройствах
 • Вход в приложение можно закрыть Face ID, Touch ID или код-паролем
 • Резервную копию можно сохранить в файл в любой момент
 
@@ -83,7 +83,7 @@ HAMYON ПЛЮС
 Условия использования: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 ```
 
-Когда заработает сайт, добавить в конец описания адрес политики. Когда включится iCloud, в «Ваши данные» написать «в вашем iCloud или на вашем Google Диске».
+Когда заработает сайт, добавить в конец описания адрес политики.
 
 ## Заметки для проверяющего
 
@@ -94,7 +94,7 @@ Hamyon is a personal finance tracker. All records are typed in by the user. The 
 
 No account is needed. On the first launch tap "Skip", "Continue for free", choose a currency, tap "Start", then "Not now" on the offer of reminders. The free features are open at once.
 
-Google sign-in is optional and is not an account in our app. It only gives Hamyon access to its own hidden folder in the user's Google Drive (scope drive.appdata) to keep the user's devices in sync. To see it: Plans tab, gear icon, "Sign in". Signing out and deleting the data from Google Drive are in the same place.
+Sync is optional and is not an account in our app. The user picks one: their own iCloud (private CloudKit database) or their own Google Drive (a hidden app folder, scope drive.appdata). We have no access to either. To see it: Plans tab, gear icon, "Sign in". Signing out and deleting the data from the cloud are in the same place.
 
 Subscription "Hamyon Plus" (monthly, yearly): Plans tab, gear icon, "Hamyon Plus". It lifts the limits on the number of accounts, budgets, payments, goals, debts and loans, and unlocks statistics for other periods, subcategories, colour themes, more photo space, search by amount and CSV export. Both products start with a one-month free trial (introductory offer) for new subscribers.
 

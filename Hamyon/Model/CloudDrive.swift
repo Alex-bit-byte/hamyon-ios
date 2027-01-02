@@ -100,9 +100,14 @@ nonisolated extension CloudDrive {
 
 /// The private CloudKit database of the user.
 nonisolated struct ICloudDrive: CloudDrive {
-    /// Needs a paid developer account: the container and the iCloud right of the app are made there (docs/release.md).
-    /// Without that right CloudKit stops the app, so while this is nil sync is not offered at all.
+    /// Without the iCloud right CloudKit stops the app at launch, and only a paid developer account gives that right.
+    /// So it is on in the release build, whose `Hamyon-Release.entitlements` asks for it, and off in the debug build,
+    /// which a free account can sign (docs/release.md).
+    #if DEBUG
     static let containerID: String? = nil
+    #else
+    static let containerID: String? = "iCloud.com.azizov.hamyon"
+    #endif
 
     private let container: CKContainer
     private var database: CKDatabase { container.privateCloudDatabase }

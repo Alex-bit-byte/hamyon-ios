@@ -34,7 +34,7 @@ SwiftUI, один код для iPhone, iPad и Mac. Swift 5, изоляция �
 
 ## Синхронизация
 
-Код готов для двух облаков: iCloud и Google Диск. Google включён (`GoogleAccount.registeredClient`), iCloud выключен: `ICloudDrive.containerID` пуст, пока нет платного аккаунта Apple ([что осталось](release.md#нужно-в-приложении)). Кнопки входа видны только у включённых облаков, без них входа в приложении нет. Почему устроено так, в [decisions.md](decisions.md#синхронизация-через-icloud-и-google).
+Код готов для двух облаков: iCloud и Google Диск. Google включён везде (`GoogleAccount.registeredClient`), iCloud только в выпускной сборке (`ICloudDrive.containerID`, `Hamyon-Release.entitlements`): право на него даёт платный аккаунт Apple, а обычную сборку подписывает и бесплатный ([что осталось](release.md#нужно-в-приложении)). Кнопки входа видны только у включённых облаков, без них входа в приложении нет. Почему устроено так, в [decisions.md](decisions.md#синхронизация-через-icloud-и-google).
 
 ### Обмен
 
