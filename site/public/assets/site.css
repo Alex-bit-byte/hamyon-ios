@@ -22,6 +22,7 @@
 }
 
 * { box-sizing: border-box; }
+html, body { overflow-x: clip; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--s6); }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.6 Manrope, system-ui, sans-serif; overflow-wrap: break-word; }
 h1, h2, h3 { text-wrap: balance; margin: 0; }
@@ -62,6 +63,7 @@ nav a[aria-current] { color: var(--ink); font-weight: 750; }
 .phone { --w: 260px; width: var(--w); aspect-ratio: 1090 / 2368; border: 8px solid #0b1512; box-sizing: content-box; border-radius: calc(var(--w) * .17); overflow: hidden; background: #0b1512; box-shadow: 0 30px 60px rgb(0 20 18 / .35); }
 .phone img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--w) * .14); }
 .phones { position: relative; height: 440px; margin-top: var(--s12); }
+.pin { position: relative; height: 100%; }
 .phones .phone { position: absolute; top: 0; left: 50%; }
 .front { translate: -62% 0; }
 .back { translate: -4% 64px; }
@@ -69,7 +71,7 @@ nav a[aria-current] { color: var(--ink); font-weight: 750; }
 .chip { position: absolute; padding: var(--s3) var(--s4) var(--s3) var(--s3); border-radius: 22px; background: var(--card); color: var(--ink); box-shadow: 0 16px 40px rgb(0 20 18 / .28); font-size: 15px; font-weight: 650; line-height: 1.25; white-space: nowrap; }
 .chip small { display: block; color: var(--note); font-size: 13px; font-weight: 500; }
 .chip b { font-weight: 800; margin-left: var(--s2); }
-.one { top: 356px; left: 10px; } .one b { color: var(--red); }
+.one { top: 356px; left: max(10px, 50% - 200px); } .one b { color: var(--red); }
 .chip.two { display: none; }
 
 /* Home: the story. Each part has its own phone; where the browser can, one phone stays on screen and changes its picture instead. */
@@ -236,15 +238,43 @@ details summary + p { margin-top: 0; }
   details[open]::details-content { height: auto; opacity: 1; }
 
   @supports (animation-timeline: view()) and (timeline-scope: --a) {
-    /* The hero comes apart slowly while it leaves. */
-    @keyframes lean-left { to { rotate: -5deg; } }
-    @keyframes lean-right { to { rotate: 7deg; } }
-    @keyframes lag { to { translate: 0 70px; } }
-    @keyframes lead-away { to { translate: 0 -60px; } }
-    .front { animation: rise 1s .15s var(--out) both, lean-left linear both; animation-timeline: auto, scroll(); animation-range: normal, 0 900px; }
-    .back { animation: rise 1s .3s var(--out) both, lean-right linear both; animation-timeline: auto, scroll(); animation-range: normal, 0 900px; }
-    .one { animation: pop .7s .95s var(--spring) both, lead-away linear both; animation-timeline: auto, scroll(); animation-range: normal, 0 700px; }
-    .two { animation: pop .7s 1.25s var(--spring) both, lag linear both; animation-timeline: auto, scroll(); animation-range: normal, 0 700px; }
+    /* The dive: the first screen stays in place while the phone grows, until we are through its glass and the story is there.
+       The phone grows around an empty spot of the chart (39% 33%), so the last thing seen is plain background. */
+    @media (min-height: 560px) {
+      @keyframes dive {
+        20% { scale: 1.35; } 40% { scale: 2.1; } 60% { scale: 3.6; } 80% { scale: 6.6; }
+        to { scale: 12; translate: var(--centre); }
+      }
+      @keyframes veil { from { opacity: 0; } }
+      @keyframes step-aside { to { opacity: 0; translate: var(--aside); visibility: hidden; } }
+      @keyframes unframe { from { clip-path: inset(0 round 36px); } to { clip-path: inset(-150vh -100vw round 36px); } }
+      @keyframes through { to { opacity: 0; visibility: hidden; } }
+      @keyframes surface { from { opacity: 0; } }
+      @keyframes come-up { from { scale: .55; } }
+      main { timeline-scope: --dive; }
+      .hero { z-index: 2; overflow: visible; animation: unframe linear both, through linear both; animation-timeline: var(--t); animation-range: var(--open), var(--out-of); }
+      .front { transform-origin: 39% 33%; z-index: 1; animation: rise 1s .15s var(--out) both, dive linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--whole); }
+      .front::after { content: ""; position: absolute; inset: 0; background: var(--bg); animation: veil linear both; animation-timeline: var(--t); animation-range: var(--haze); }
+      .back { --aside: 60% 140px; animation: rise 1s .3s var(--out) both, step-aside linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--open); }
+      .chip { z-index: 2; }
+      .one { --aside: -120px 60px; animation: pop .7s .95s var(--spring) both, step-aside linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--first); }
+      .two { --aside: 120px -80px; animation: pop .7s 1.25s var(--spring) both, step-aside linear both; animation-timeline: auto, var(--t); animation-range: normal, var(--first); }
+      .story { animation: surface linear both; animation-timeline: var(--t); animation-range: var(--out-of); }
+      main { --t: --dive; --whole: cover 27% cover 73%; --first: cover 27% cover 40%; --open: cover 27% cover 48%; --haze: cover 60% cover 70%; --out-of: cover 69% cover 73%; }
+      .phones { view-timeline: --dive block; height: calc(440px + 130svh); }
+      .pin { position: sticky; top: calc(50svh - 220px); height: 440px; }
+      .front { --centre: calc(-62% + 33px) 0; }
+      .story { margin-top: calc(-50svh - 120px); }
+      @media (min-width: 900px) {
+        main { --t: scroll(root); --whole: 0vh 130vh; --first: 0vh 36vh; --open: 0vh 60vh; --haze: 96vh 120vh; --out-of: 116vh 130vh; }
+        .dive::after { content: ""; display: block; height: 130vh; }
+        .hero { position: sticky; top: min(68px, 100vh - 640px); }
+        .phones { view-timeline: none; height: 620px; }
+        .pin { position: relative; top: 0; height: 100%; }
+        .lead { --aside: -140px 0; animation: step-aside linear both; animation-timeline: var(--t); animation-range: 0vh 45vh; }
+        .front { --centre: calc(-88% - 190px) 90px; }
+      }
+    }
 
     /* Things arrive as they enter the window. */
     @keyframes arrive { from { translate: 0 72px; scale: .95; opacity: 0; } }
@@ -280,7 +310,7 @@ details summary + p { margin-top: 0; }
     /* The story: one phone, the next screen slides over the previous one. */
     .story .phone { animation: arrive ease-out both; animation-timeline: view(); animation-range: entry 0% entry 50%; }
     @media (min-width: 900px) and (min-height: 560px) {
-      .story { timeline-scope: --s1, --s2, --s3, --s4; display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--s16); margin-top: 0; }
+      .story { timeline-scope: --s1, --s2, --s3, --s4; display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--s16); margin-top: -640px; }
       .story article { display: flex; flex-direction: column; justify-content: center; min-height: 92vh; }
       .story article + article { margin: 0; }
       .story article .phone { display: none; }
@@ -291,7 +321,7 @@ details summary + p { margin-top: 0; }
       .story article:nth-child(1) > * { animation-timeline: --s1; } .story article:nth-child(2) > * { animation-timeline: --s2; }
       .story article:nth-child(3) > * { animation-timeline: --s3; } .story article:nth-child(4) > * { animation-timeline: --s4; }
       .stage { display: block; }
-      .stage .phone { --w: min(300px, 37vh); position: sticky; top: calc(50vh - var(--w) * 1.086 - 8px); margin: calc(46vh - var(--w) * 1.086) auto; animation: none; }
+      .stage .phone { --w: min(300px, 37vh); position: sticky; top: calc(50vh - var(--w) * 1.086 - 8px); margin: calc(46vh - var(--w) * 1.086) auto; animation: come-up ease-out both; animation-timeline: scroll(root); animation-range: 112vh 140vh; }
       .stage img { position: absolute; inset: 0; animation: push cubic-bezier(.3, .6, .2, 1) both; animation-range: cover 18% cover 38%; }
       @keyframes push { from { transform: translateY(102%); } }
       .stage img:nth-child(1) { animation: none; } .stage img:nth-child(2) { animation-timeline: --s2; }
