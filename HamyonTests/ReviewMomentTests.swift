@@ -12,22 +12,22 @@ struct ReviewMomentTests {
         return try #require(UserDefaults(suiteName: name))
     }
 
-    @Test func asksOnlyAfterDaysAndRecords() throws {
+    @Test func asksAfterTheThirdRecordOnTheFirstDay() throws {
         let moment = ReviewMoment(defaults: try settings(), version: "1.0", allowed: true)
         #expect(!moment.isDue(now: day(0)))
-        for _ in 1..<ReviewMoment.records { moment.recorded(now: day(0)) }
-        // Enough days, one record short.
-        #expect(!moment.isDue(now: day(ReviewMoment.days)))
-        moment.recorded(now: day(1))
-        // Enough records, a day short.
-        #expect(!moment.isDue(now: day(ReviewMoment.days - 1)))
-        #expect(moment.isDue(now: day(ReviewMoment.days)))
+        moment.recorded()
+        moment.recorded()
+        #expect(!moment.isDue(now: day(0)))
+        moment.recorded()
+        #expect(moment.isDue(now: day(0)))
+        moment.asked(now: day(0))
+        #expect(!moment.isDue(now: day(0)))
     }
 
     @Test func asksAgainOnlyInANewVersionAfterThePause() throws {
         let defaults = try settings()
         let old = ReviewMoment(defaults: defaults, version: "1.0", allowed: true)
-        for _ in 0..<ReviewMoment.records { old.recorded(now: day(0)) }
+        for _ in 0..<ReviewMoment.records { old.recorded() }
         old.asked(now: day(10))
         let new = ReviewMoment(defaults: defaults, version: "1.1", allowed: true)
         #expect(!old.isDue(now: day(11)))
@@ -38,7 +38,7 @@ struct ReviewMomentTests {
 
     @Test func neverAsksInTestsAndDemos() throws {
         let moment = ReviewMoment(defaults: try settings(), version: "1.0", allowed: false)
-        for _ in 0..<ReviewMoment.records { moment.recorded(now: day(0)) }
+        for _ in 0..<ReviewMoment.records { moment.recorded() }
         #expect(!moment.isDue(now: day(30)))
     }
 }
