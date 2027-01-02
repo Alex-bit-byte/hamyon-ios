@@ -201,7 +201,13 @@ enum LegalLinks {
     static let subscriptions = URL(string: "https://apps.apple.com/account/subscriptions")!
     /// The site from `site/`, for example "https://example.com": fill in when it is up. Its links are hidden until
     /// then, and the App Store does not accept the app without the privacy page.
-    private static let site: String? = nil
+    private static let address: String? = nil
+    private static var site: String? {
+        #if DEBUG
+        if let trial = UserDefaults.standard.string(forKey: "HamyonSite") { return trial }
+        #endif
+        return address
+    }
     static let privacy = page("privacy")
     static let support = page("support")
 

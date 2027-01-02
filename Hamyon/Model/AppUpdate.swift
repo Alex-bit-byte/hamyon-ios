@@ -35,6 +35,9 @@ struct AppRelease: Codable, Equatable {
     let page: URL
     let notes: String
 
+    /// The page with the form for stars and a review already open.
+    var reviewPage: URL { page.appending(queryItems: [URLQueryItem(name: "action", value: "write-review")]) }
+
     /// Nil when this is not the answer expected, or the app is not in the store of this country.
     static func parse(_ data: Data) -> AppRelease? {
         struct Answer: Decodable {
@@ -120,6 +123,12 @@ final class AppUpdate {
 
     /// The newer version that this device can take, nil when the app is up to date.
     var release: AppRelease? { found.flatMap { $0.isNewer(than: current, on: system) ? $0 : nil } }
+
+    /// Where to leave stars. Asks the catalogue when the page is not known yet; nil while the app is not in the store.
+    func reviewPage(fetch: () async -> AppRelease? = AppRelease.fetch) async -> URL? {
+        if let found { return found.reviewPage }
+        return await fetch()?.reviewPage
+    }
 
     /// The same for the card on Home: nil once the card of this version was closed.
     var offered: AppRelease? { release.flatMap { $0.version == hidden ? nil : $0 } }

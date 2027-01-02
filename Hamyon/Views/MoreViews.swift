@@ -33,10 +33,9 @@ struct AboutView: View {
                     .foregroundStyle(Palette.accent)
             }
             .cardRows()
-            if let privacy = LegalLinks.privacy, let support = LegalLinks.support {
+            if let privacy = LegalLinks.privacy {
                 ListSection {
                     Link(destination: privacy) { Label("Политика конфиденциальности", systemImage: "hand.raised.fill") }
-                    Link(destination: support) { Label("Поддержка", systemImage: "envelope.fill") }
                 }
                 .foregroundStyle(Palette.accent)
                 .cardRows()

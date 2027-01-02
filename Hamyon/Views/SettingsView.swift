@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// Everything adjustable in one list, behind the gear on the home screen.
@@ -5,6 +6,9 @@ struct SettingsView: View {
     @Environment(Store.self) private var store
     @State private var editingWidgets = false
     @State private var showingPlus = false
+    @State private var openingStore = false
+    @Environment(\.openURL) private var openURL
+    @Environment(\.requestReview) private var requestReview
 
     private var remindersLine: String {
         let settings = ReminderSettings.shared
@@ -54,6 +58,16 @@ struct SettingsView: View {
                 row(tr("О приложении"), "info.circle.fill", AppColors.color(4), detail: AppUpdate.shared.release == nil ? nil : tr("Есть обновление")) { AboutView() }
             }
             .cardRows()
+            ListSection {
+                if let support = LegalLinks.support {
+                    Button { openURL(support) } label: { label(tr("Поддержка"), "questionmark.bubble.fill", AppColors.color(2)) }
+                        .buttonStyle(.plain)
+                }
+                Button(action: rate) { label(tr("Оценить нас"), "heart.fill", AppColors.color(5)) }
+                    .buttonStyle(.plain)
+                    .disabled(openingStore)
+            }
+            .cardRows()
             #if DEBUG
             ListSection {
                 @Bindable var entitlements = Entitlements.shared
@@ -73,6 +87,17 @@ struct SettingsView: View {
             WidgetSettings().appAppearance()
         }
         .sheet(isPresented: $showingPlus) { PaywallView(feature: nil).appAppearance() }
+    }
+
+    /// The page of the app in the App Store; before the app is there, Apple's window with the stars.
+    private func rate() {
+        openingStore = true
+        Task {
+            if let page = await AppUpdate.shared.reviewPage() { openURL(page) } else { requestReview() }
+            // The window that comes by itself has nothing more to ask for now.
+            ReviewMoment.shared.asked()
+            openingStore = false
+        }
     }
 
     private func row<Destination: View>(_ title: String, _ icon: String, _ tint: Color, detail: String? = nil,

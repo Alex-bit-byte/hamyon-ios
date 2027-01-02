@@ -10195,6 +10195,16 @@
         }
       }
     },
+    "Оценить нас" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate us"
+          }
+        }
+      }
+    },
     "Очистить" : {
       "localizations" : {
         "en" : {

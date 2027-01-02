@@ -94,4 +94,13 @@ import Testing
         #expect(NewsItem.since(nil, upTo: try #require(AppVersion("1.9"))).isEmpty)
         for release in NewsItem.releases { #expect(AppVersion(release.version) != nil) }
     }
+
+    @Test func starsOpenOnThePageOfTheApp() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "AppUpdateTests-\(UUID().uuidString)"))
+        let update = AppUpdate(defaults: defaults, current: AppVersion("1.0"), system: AppVersion("26.0"), allowed: true)
+        // Not in the store yet, then there.
+        #expect(await update.reviewPage { nil } == nil)
+        let page = AppRelease(version: "1.0", minimumSystem: "26.0", page: URL(string: "https://apps.apple.com/tj/app/id1?uo=4")!, notes: "")
+        #expect(await update.reviewPage { page }?.absoluteString == "https://apps.apple.com/tj/app/id1?uo=4&action=write-review")
+    }
 }
