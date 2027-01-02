@@ -2107,16 +2107,6 @@
         }
       }
     },
-    "В этом месяце платежей нет" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No payments this month"
-          }
-        }
-      }
-    },
     "В этом месяце трат нет" : {
       "localizations" : {
         "en" : {
@@ -10678,16 +10668,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No scheduled payments"
-          }
-        }
-      }
-    },
-    "Плановых трат за месяц" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scheduled spending this month"
           }
         }
       }

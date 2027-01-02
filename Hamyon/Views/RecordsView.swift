@@ -456,7 +456,7 @@ struct MonthCalendar: View {
     @Binding var selected: Date?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 5), count: 7)
-    static var weekdays: [String] { [tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс")] }
+    private var weekdays: [String] { [tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс")] }
 
     var body: some View {
         let calendar = AppCalendar.current
@@ -466,7 +466,7 @@ struct MonthCalendar: View {
         let totals = dailyTotals()
         VStack(spacing: 6) {
             LazyVGrid(columns: columns, spacing: 5) {
-                ForEach(Self.weekdays, id: \.self) { Text($0).font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note) }
+                ForEach(weekdays, id: \.self) { Text($0).font(.app(.caption).weight(.semibold)).foregroundStyle(Palette.note) }
                 // Blanks get negative ids, so they never clash with the days in the same grid.
                 ForEach(-firstWeekday..<0, id: \.self) { _ in Color.clear.frame(height: 66) }
                 ForEach(0..<dayCount, id: \.self) { offset in
