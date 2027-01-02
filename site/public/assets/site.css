@@ -6,7 +6,7 @@
   --bg: #f4f6f3; --card: #ffffff; --line: #dfe4e2; --soft: #eef2f0; --ink: #14181d; --note: #48515f;
   --accent: #0a6f69; --fill: #0c857f; --on-fill: #ffffff;
   --panel: linear-gradient(125deg, #04403c, #0a6a64 62%, #12857d); --on-panel: #ffffff; --on-panel-note: #d3ebe8;
-  --blue: #2f72d6; --green: #2f8a5b; --red: #c9483a; --orange: #b8651a; --purple: #7d54c0; --gold: #95690f;
+  --blue: #2f72d6; --green: #2f8a5b; --red: #c9483a; --orange: #b8651a; --gold: #95690f; --bezel: #0b1512;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px; --s16: 64px; --s24: 96px;
   --radius: 28px; --radius-small: 16px;
   --page: 1160px; --text: 700px;
@@ -16,7 +16,7 @@
   :root {
     --bg: #0c1117; --card: #161e28; --line: #2a3644; --soft: #202b38; --ink: #f2f5f8; --note: #bcc5d2;
     --accent: #2dd4bf; --fill: #2dd4bf; --on-fill: #04211f; --panel: linear-gradient(125deg, #052f2d, #08534e 62%, #0d6f68);
-    --blue: #7db0ff; --green: #63cc95; --red: #ff8f80; --orange: #f2a55e; --purple: #bd9cf5; --gold: #e3bb58;
+    --blue: #7db0ff; --green: #63cc95; --red: #ff8f80; --orange: #f2a55e; --gold: #e3bb58; --bezel: #33454a;
     --shade: none;
   }
 }
@@ -52,7 +52,7 @@ nav a[aria-current] { color: var(--ink); font-weight: 750; }
 .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shade); }
 
 /* Home: the hero */
-.hero { position: relative; isolation: isolate; display: grid; background: var(--panel); color: var(--on-panel); border-radius: 36px; overflow: hidden; }
+.hero { position: relative; isolation: isolate; display: grid; background: var(--panel); color: var(--on-panel); border-radius: 36px; overflow: clip; }
 .lead { padding: var(--s12) var(--s6) 0; }
 .hero h1 { font-size: clamp(36px, 4vw + 18px, 62px); line-height: 1.04; }
 .lead p { color: var(--on-panel-note); font-size: clamp(17px, 1vw + 12px, 20px); line-height: 1.55; margin-top: var(--s6); max-width: 30em; }
@@ -66,30 +66,35 @@ nav a[aria-current] { color: var(--ink); font-weight: 750; }
 .front { translate: -62% 0; }
 .back { translate: -4% 64px; }
 
+.chip { position: absolute; padding: var(--s3) var(--s4) var(--s3) var(--s3); border-radius: 22px; background: var(--card); color: var(--ink); box-shadow: 0 16px 40px rgb(0 20 18 / .28); font-size: 15px; font-weight: 650; line-height: 1.25; white-space: nowrap; }
+.chip small { display: block; color: var(--note); font-size: 13px; font-weight: 500; }
+.chip b { font-weight: 800; margin-left: var(--s2); }
+.one { top: 356px; left: 10px; } .one b { color: var(--red); }
+.chip.two { display: none; }
+
+/* Home: the story. Each part has its own phone; where the browser can, one phone stays on screen and changes its picture instead. */
+.story { margin-top: var(--s24); }
+.story article { display: grid; gap: var(--s4); }
+.story article + article { margin-top: var(--s16); }
+.story p { color: var(--note); font-size: clamp(18px, 1vw + 13px, 21px); max-width: 28em; }
+.story .phone { --w: 240px; border-color: var(--bezel); justify-self: center; margin-top: var(--s6); box-shadow: 0 24px 60px rgb(0 20 18 / .18); }
+.stage { display: none; }
+
 /* Home: the parts */
 .part { margin-top: var(--s24); }
 .intro { color: var(--note); margin-top: var(--s4); max-width: var(--text); font-size: 19px; }
-.steps { list-style: none; padding: 0; margin-top: var(--s8); display: grid; gap: var(--s8); }
-.steps .demo { background: var(--card); border-radius: var(--radius); box-shadow: var(--shade); height: 144px; padding: var(--s6); margin-bottom: var(--s4); }
-.steps p, .card p { color: var(--note); margin-top: var(--s1); }
+.card p { color: var(--note); margin-top: var(--s1); }
 .grid { margin-top: var(--s8); display: grid; gap: var(--s4); }
 .grid .card { padding: var(--s6); display: flex; flex-direction: column; }
 .grid .demo { min-height: 132px; margin-bottom: var(--s6); }
 
 /* Small pieces of the app's own screens */
-.c-blue { --c: var(--blue); } .c-green { --c: var(--green); } .c-orange { --c: var(--orange); } .c-purple { --c: var(--purple); } .c-gold { --c: var(--gold); } .c-teal { --c: var(--accent); }
+.c-blue { --c: var(--blue); } .c-green { --c: var(--green); } .c-orange { --c: var(--orange); } .c-gold { --c: var(--gold); } .c-teal { --c: var(--accent); }
 .demo { font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .demo b { font-weight: 800; letter-spacing: -0.02em; }
 .demo small { display: block; color: var(--note); font-size: 14px; font-weight: 500; }
-.amount { display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; justify-content: center; gap: var(--s2); color: var(--note); font-size: 24px; }
-.amount b { color: var(--ink); font-size: 72px; line-height: 96px; }
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); align-items: center; }
-.tiles span { display: grid; justify-items: center; gap: var(--s2); padding: var(--s4) 0; border-radius: var(--radius-small); font-size: 14px; }
-.tiles .on { background: color-mix(in srgb, var(--c) 14%, transparent); }
-.tiles .ic, .done .ic, .rows .ic { box-sizing: content-box; padding: 10px; border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
-.done, .rows { display: grid; grid-template-columns: auto 1fr auto; align-items: center; align-content: center; gap: var(--s3); }
-.done b { color: var(--red); font-size: 20px; }
-.done .ic, .rows .ic { display: block; }
+.chip, .rows { display: grid; grid-template-columns: auto 1fr auto; align-items: center; align-content: center; gap: var(--s3); }
+.chip .ic, .rows .ic { display: block; box-sizing: content-box; padding: 10px; border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
 .rows b { justify-self: end; }
 .accounts { display: grid; gap: var(--s2); }
 .accounts span { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--radius-small); background: color-mix(in srgb, var(--c) 13%, var(--card)); font-size: 15px; }
@@ -120,8 +125,8 @@ nav a[aria-current] { color: var(--ink); font-weight: 750; }
 .ring .track { --c: var(--soft); } .ring .fill { --c: var(--fill); stroke-linecap: round; }
 .ring b { display: block; font-size: 24px; white-space: nowrap; }
 
-.night { background: #0d1a1c; color: #f2f5f8; border-radius: 36px; padding: var(--s12) var(--s6) 0; display: grid; gap: var(--s12); overflow: hidden; }
-.night .phone { border-color: #2c3d40; justify-self: center; margin-bottom: -180px; }
+.night { background: #0d1a1c; color: #f2f5f8; border-radius: 36px; padding: var(--s12) var(--s6) 0; display: grid; gap: var(--s12); overflow: clip; }
+.night .phone { border-color: #2c3d40; background: #2c3d40; justify-self: center; margin-bottom: -180px; }
 .ticks { list-style: none; padding: 0; margin-top: var(--s6); display: grid; gap: var(--s4); }
 .ticks li { display: flex; gap: var(--s3); }
 .ticks .ic { color: var(--accent); margin-top: 2px; }
@@ -167,8 +172,6 @@ details summary + p { margin-top: 0; }
   nav { gap: 0 var(--s6); }
   nav a { font-size: 16px; }
   .lead { padding-inline: var(--s12); }
-  .steps { grid-template-columns: repeat(3, 1fr); gap: var(--s4); }
-  .steps .demo { padding: var(--s4); }
   .grid { grid-template-columns: 1fr 1fr; }
   .grid .wide, .grid .card:last-child { grid-column: span 2; }
   .balance small span:nth-child(2) { translate: -50% 0; }
@@ -182,10 +185,14 @@ details summary + p { margin-top: 0; }
   .lead { padding-block: var(--s16); align-self: center; }
   .phones { height: 620px; margin-top: 0; align-self: end; }
   .phones .phone { --w: 270px; }
+  .one { top: 440px; left: calc(50% - 290px); }
+  .chip.two { display: grid; top: 92px; right: 18px; }
+  .story article { grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: var(--s16); }
+  .story h2 { grid-row: 2; } .story p { grid-row: 3; }
+  .story .phone { --w: 290px; }
+  .story article .phone { grid-area: 1 / 2 / -1; margin: 0; }
   .front { translate: -88% 64px; }
   .back { translate: -10% 140px; }
-  .steps { gap: var(--s6); }
-  .steps .demo { height: 176px; }
   .night { grid-template-columns: 1.2fr 1fr; padding: 0 var(--s16); }
   .night > div:first-child { align-self: center; padding-block: var(--s16); }
   .night .phone { --w: 290px; margin: var(--s16) 0 -170px; }
@@ -200,12 +207,96 @@ details summary + p { margin-top: 0; }
   .grid .card { padding: var(--s8); }
 }
 
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
+
+/* Motion. Only CSS: on load, on hover, and tied to scrolling where the browser supports it. Without that, or with reduced motion, everything is simply in place. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-  @keyframes rise { from { transform: translateY(48px); opacity: 0; } }
-  .balance svg { animation: draw 1.8s cubic-bezier(.3, .7, .2, 1) both; }
-  .front { animation: rise .8s cubic-bezier(.2, .8, .2, 1) both; }
-  .back { animation: rise .8s .12s cubic-bezier(.2, .8, .2, 1) both; }
-  @supports (animation-timeline: view()) { .balance svg { animation-timeline: view(); animation-range: entry 20% cover 45%; } }
+  @view-transition { navigation: auto; }
+  :root { --out: cubic-bezier(.2, .8, .2, 1); --spring: linear(0, .5 12%, .94 23%, 1.09 33%, 1.06 45%, .99 62%, 1); interpolate-size: allow-keywords; }
+
+  @keyframes rise { from { transform: translateY(56px); opacity: 0; } }
+  @keyframes pop { from { transform: scale(.5); opacity: 0; } }
+  .hero h1 span { display: inline-block; animation: rise .8s var(--out) both; }
+  .hero h1 span:nth-child(2) { animation-delay: 60ms; } .hero h1 span:nth-child(3) { animation-delay: 120ms; }
+  .hero h1 span:nth-child(4) { animation-delay: 180ms; } .hero h1 span:nth-child(5) { animation-delay: 240ms; }
+  .hero h1 span:nth-child(6) { animation-delay: 300ms; } .hero h1 span:nth-child(7) { animation-delay: 360ms; } .hero h1 span:nth-child(8) { animation-delay: 420ms; }
+  .lead p, .facts { animation: rise .8s .35s var(--out) both; }
+  .lead .soon { animation-delay: .45s; } .facts { animation-delay: .55s; }
+  .front { animation: rise 1s .15s var(--out) both; }
+  .back { animation: rise 1s .3s var(--out) both; }
+  .chip { animation: pop .7s .95s var(--spring) both; }
+  .two { animation-delay: 1.25s; }
+
+  .card { transition: transform .35s var(--out); }
+  .button { transition: transform .2s var(--out), filter .2s; }
+  .button:active { transform: scale(.97); }
+  @media (hover: hover) { .card:hover { transform: translateY(-6px); } .button:hover { transform: translateY(-2px); } }
+  summary::after { transition: rotate .3s var(--out), margin .3s var(--out); }
+  details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .35s var(--out), opacity .35s, content-visibility .35s allow-discrete; }
+  details[open]::details-content { height: auto; opacity: 1; }
+
+  @supports (animation-timeline: view()) and (timeline-scope: --a) {
+    /* The hero comes apart slowly while it leaves. */
+    @keyframes lean-left { to { rotate: -5deg; } }
+    @keyframes lean-right { to { rotate: 7deg; } }
+    @keyframes lag { to { translate: 0 70px; } }
+    @keyframes lead-away { to { translate: 0 -60px; } }
+    .front { animation: rise 1s .15s var(--out) both, lean-left linear both; animation-timeline: auto, scroll(); animation-range: normal, 0 900px; }
+    .back { animation: rise 1s .3s var(--out) both, lean-right linear both; animation-timeline: auto, scroll(); animation-range: normal, 0 900px; }
+    .one { animation: pop .7s .95s var(--spring) both, lead-away linear both; animation-timeline: auto, scroll(); animation-range: normal, 0 700px; }
+    .two { animation: pop .7s 1.25s var(--spring) both, lag linear both; animation-timeline: auto, scroll(); animation-range: normal, 0 700px; }
+
+    /* Things arrive as they enter the window. */
+    @keyframes arrive { from { translate: 0 72px; scale: .95; opacity: 0; } }
+    .part > h2, .part > .intro, .grid .card, .plans .card, .places > div { animation: arrive cubic-bezier(.2, .7, .3, 1) both; animation-timeline: view(); animation-range: entry 0% entry min(100%, 260px); }
+    .places > div:nth-child(2), .grid .card:nth-child(3n + 2), .plans .card:nth-child(2) { animation-range: entry 40px entry 320px; }
+    .places > div:nth-child(3), .grid .card:nth-child(3n + 3) { animation-range: entry 80px entry 380px; }
+
+    /* The pieces of the interface fill up. */
+    @keyframes fill { from { scale: 0 1; } }
+    @keyframes sweep { from { stroke-dasharray: 0 100; } }
+    @keyframes turn { from { --turn: 0deg; } }
+    @keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+    @keyframes slide { from { translate: 40px 0; opacity: 0; } }
+    .grid .demo { view-timeline: --demo block; }
+    .meter i i, .donut svg, .ring .fill, .balance svg, .accounts span, .grid .rows > * { animation: fill ease-out both; animation-timeline: --demo; animation-range: entry 60% cover 42%; }
+    .meter i i { transform-origin: left; }
+    .ring .fill { animation-name: sweep; }
+    .donut svg { animation-name: turn; mask: conic-gradient(#000 var(--turn), #0000 0); }
+    .balance svg { animation-name: draw; animation-range: entry 60% cover 55%; }
+    .accounts span, .grid .rows > * { animation-name: slide; animation-range: entry 30% cover 28%; }
+    .accounts span:nth-child(2), .grid .rows > :nth-child(n + 4) { animation-range: entry 50% cover 33%; }
+    .accounts span:nth-child(3) { animation-range: entry 70% cover 38%; }
+
+    /* The dark panel opens up. */
+    @keyframes open { from { clip-path: inset(40px 4% 0 round 64px); } to { clip-path: inset(0 0 0 round 36px); } }
+    @keyframes climb { from { translate: 0 220px; } }
+    .night { view-timeline: --night block; animation: open linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .night .phone { animation: climb ease-out both; animation-timeline: --night; animation-range: entry 20% cover 50%; }
+    .night li { view-timeline: --tick block; animation: slide ease-out both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+    .night li path { stroke-dasharray: 24; animation: tick ease-out both; animation-timeline: --tick; animation-range: cover 15% cover 32%; }
+    @keyframes tick { from { stroke-dashoffset: 24; } }
+
+    /* The story: one phone, the next screen slides over the previous one. */
+    .story .phone { animation: arrive ease-out both; animation-timeline: view(); animation-range: entry 0% entry 50%; }
+    @media (min-width: 900px) and (min-height: 560px) {
+      .story { timeline-scope: --s1, --s2, --s3, --s4; display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--s16); margin-top: 0; }
+      .story article { display: flex; flex-direction: column; justify-content: center; min-height: 92vh; }
+      .story article + article { margin: 0; }
+      .story article .phone { display: none; }
+      .story article:nth-child(1) { view-timeline: --s1 block; } .story article:nth-child(2) { view-timeline: --s2 block; }
+      .story article:nth-child(3) { view-timeline: --s3 block; } .story article:nth-child(4) { view-timeline: --s4 block; }
+      @keyframes focus { 0%, 100% { opacity: .15; translate: 0 32px; } 35%, 65% { opacity: 1; translate: 0; } 100% { translate: 0 -32px; } }
+      .story h2, .story article p { animation: focus linear both; }
+      .story article:nth-child(1) > * { animation-timeline: --s1; } .story article:nth-child(2) > * { animation-timeline: --s2; }
+      .story article:nth-child(3) > * { animation-timeline: --s3; } .story article:nth-child(4) > * { animation-timeline: --s4; }
+      .stage { display: block; }
+      .stage .phone { --w: min(300px, 37vh); position: sticky; top: calc(50vh - var(--w) * 1.086 - 8px); margin: calc(46vh - var(--w) * 1.086) auto; animation: none; }
+      .stage img { position: absolute; inset: 0; animation: push cubic-bezier(.3, .6, .2, 1) both; animation-range: cover 18% cover 38%; }
+      @keyframes push { from { transform: translateY(102%); } }
+      .stage img:nth-child(1) { animation: none; } .stage img:nth-child(2) { animation-timeline: --s2; }
+      .stage img:nth-child(3) { animation-timeline: --s3; } .stage img:nth-child(4) { animation-timeline: --s4; }
+    }
+  }
 }
 @media print { .top nav, .bottom, .phones { display: none; } details > * { display: block; } }

@@ -25,7 +25,7 @@
   <main id="main">
     <section class="hero">
       <div class="lead">
-        <h1>Видно, сколько денег есть и куда они уходят</h1>
+        <h1><span>Видно,</span> <span>сколько</span> <span>денег</span> <span>есть</span> <span>и</span> <span>куда</span> <span>они</span> <span>уходят</span></h1>
         <p>Hamyon ведёт учёт личных финансов на iPhone, iPad и Mac. Записи вы вносите сами, а приложение показывает остаток и прогноз до конца месяца.</p>
         <p class="soon"><img src="/assets/icon-large.png" alt="" width="44" height="44">Скоро в App Store</p>
         <ul class="facts"><li>Без рекламы</li><li>Без подключения к банку</li><li>Без регистрации</li></ul>
@@ -33,16 +33,35 @@
       <div class="phones">
         <div class="phone back"><img src="/assets/screen-statistics.jpg" width="600" height="1304" alt="Статистика: траты за декабрь по категориям"></div>
         <div class="phone front"><img src="/assets/screen-home.jpg" width="600" height="1304" alt="Главный экран: общий баланс 18 866,70 сомони, график за месяц и три счёта"></div>
+        <div class="chip one" aria-hidden="true"><span class="c-orange"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"/></svg></span><span>Кофе<small>Карта</small></span><b>−18 смн</b></div>
+        <div class="chip two" aria-hidden="true"><span class="c-blue"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/></svg></span><span>Аренда<small>через 3 дня</small></span><b>2 500 смн</b></div>
       </div>
     </section>
 
-    <section class="part">
-      <h2>Запись занимает несколько секунд</h2>
-      <ol class="steps">
-        <li><div class="demo amount" aria-hidden="true"><b>18</b> смн</div><h3>Сумма</h3><p>Наберите, сколько потратили. Валюту можно сменить тут же.</p></li>
-        <li><div class="demo tiles" aria-hidden="true"><span class="c-orange on"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"/></svg>Кофе</span><span class="c-green"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 10h9l2-7H7"/><circle cx="9" cy="19" r="1"/><circle cx="16" cy="19" r="1"/></svg>Продукты</span><span class="c-purple"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l1.6-4.4A2 2 0 0 1 8.500 6.300h7a2 2 0 0 1 1.900 1.300L19 12v5H5z"/><path d="M5 12h14M8 15h.01M16 15h.01"/></svg>Такси</span></div><h3>Категория</h3><p>Частые траты стоят отдельно и добавляются в одно касание.</p></li>
-        <li><div class="demo done" aria-hidden="true"><span class="c-orange"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"/></svg></span><span>Кофе<small>Карта · сегодня</small></span><b>−18 смн</b></div><h3>Готово</h3><p>Баланс, бюджет и прогноз пересчитаются сами.</p></li>
-      </ol>
+    <section class="story">
+      <div>
+        <article>
+          <h2>Запись занимает несколько секунд</h2>
+          <p>Сумма, категория, готово. Частые траты стоят отдельно и добавляются в одно касание.</p>
+          <div class="phone"><img src="/assets/screen-record.jpg" width="600" height="1304" loading="lazy" alt="Ввод суммы: расход 45 сомони"></div>
+        </article>
+        <article>
+          <h2>Сразу видно, куда ушли деньги</h2>
+          <p>Категории сами складываются в круг, а рядом сравнение с прошлым месяцем.</p>
+          <div class="phone"><img src="/assets/screen-statistics.jpg" width="600" height="1304" loading="lazy" alt="Статистика: траты за декабрь по категориям"></div>
+        </article>
+        <article>
+          <h2>Бюджет говорит, хватит ли до конца месяца</h2>
+          <p>Не только сколько осталось, но и сколько останется, если тратить как обычно.</p>
+          <div class="phone"><img src="/assets/screen-budget.jpg" width="600" height="1304" loading="lazy" alt="Бюджет «Еда»: свободно 1 255 из 2 500 сомони"></div>
+        </article>
+        <article>
+          <h2>Кредит расписан до последнего платежа</h2>
+          <p>Остаток, переплата и что изменит досрочный платёж.</p>
+          <div class="phone"><img src="/assets/screen-loan.jpg" width="600" height="1304" loading="lazy" alt="Автокредит: осталось выплатить 27 888,84 сомони"></div>
+        </article>
+      </div>
+      <div class="stage" aria-hidden="true"><div class="phone"><img src="/assets/screen-record.jpg" width="600" height="1304" alt=""><img src="/assets/screen-statistics.jpg" width="600" height="1304" alt=""><img src="/assets/screen-budget.jpg" width="600" height="1304" alt=""><img src="/assets/screen-loan.jpg" width="600" height="1304" alt=""></div></div>
     </section>
 
     <section class="part">
