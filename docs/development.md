@@ -46,6 +46,7 @@ xcodebuild -project Hamyon.xcodeproj -scheme Hamyon -destination 'generic/platfo
 | `-HamyonReminderOffer` | предложение включить уведомления после выбора валюты, даже с `-HamyonInMemory` (без него в памяти напоминания включены и предложения нет) |
 | `-HamyonUpdate`, `-HamyonNews` | карточка «Вышла версия 99.0» на главной, окно «Что нового» |
 | `-HamyonSite https://example.com` | адрес сайта для «Поддержки» и политики, пока он не вписан в код |
+| `-HamyonTelegram durov` | имя канала для «Мы в Telegram», пока оно не вписано в код |
 | `-HamyonReview` | окно оценки после каждой новой записи, даже с `-HamyonInMemory` |
 | `-HamyonGuide` | гид и все подсказки, даже с `-HamyonInMemory` (без него гид в памяти выключен) |
 | `-HamyonCloudFolder <папка>` | папка вместо iCloud и вложенная в неё `google` вместо Google Диска: вход и профиль можно проверить без аккаунтов, Google сразу «впускает» выдуманного человека |

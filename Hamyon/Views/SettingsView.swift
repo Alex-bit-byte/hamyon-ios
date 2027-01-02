@@ -63,6 +63,10 @@ struct SettingsView: View {
                     Button { openURL(support) } label: { label(tr("Поддержка"), "questionmark.bubble.fill", AppColors.color(2)) }
                         .buttonStyle(.plain)
                 }
+                if let telegram = LegalLinks.telegram {
+                    Button { openURL(telegram) } label: { label(tr("Мы в Telegram"), "paperplane.fill", AppColors.color(6)) }
+                        .buttonStyle(.plain)
+                }
                 Button(action: rate) { label(tr("Оценить нас"), "heart.fill", AppColors.color(5)) }
                     .buttonStyle(.plain)
                     .disabled(openingStore)

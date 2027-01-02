@@ -8051,6 +8051,16 @@
       },
       "extractionState" : "manual"
     },
+    "Мы в Telegram" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We're on Telegram"
+          }
+        }
+      }
+    },
     "Мы их не видим, не собираем и никому не передаём." : {
       "localizations" : {
         "en" : {

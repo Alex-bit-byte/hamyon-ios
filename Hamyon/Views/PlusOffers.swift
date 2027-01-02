@@ -208,6 +208,14 @@ enum LegalLinks {
         #endif
         return address
     }
+    /// The name of the channel, without "@": fill in when it is created. Its row in the settings is hidden until then.
+    private static let channel: String? = nil
+    static var telegram: URL? {
+        #if DEBUG
+        if let trial = UserDefaults.standard.string(forKey: "HamyonTelegram") { return URL(string: "https://t.me/\(trial)") }
+        #endif
+        return channel.flatMap { URL(string: "https://t.me/\($0)") }
+    }
     static let privacy = page("privacy")
     static let support = page("support")
 
